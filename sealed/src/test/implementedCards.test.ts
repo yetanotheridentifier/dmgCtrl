@@ -145,10 +145,10 @@ describe('implementation progress', () => {
   })
 
   it('counts IC27 as printed, and credits its reprints of built cards to it', () => {
-    // 59 cards, two of them the Experience and Shield tokens. Most of the rest reprint cards already
-    // built in other sets (`data/reprints.ts`). Every card it prints is done.
-    expect(bySet.IC27.total).toEqual({ leaders: 2, bases: 4, units: 42, upgrades: 3, events: 6, tokens: 2 })
-    expect(bySet.IC27.done).toEqual(bySet.IC27.total)
+    // 194 cards and the Experience and Shield tokens. Many reprint cards already built in other sets
+    // (`data/reprints.ts`). The 79 cards still to build are listed in `oneOffCards4.test.ts`.
+    expect(bySet.IC27.total).toEqual({ leaders: 8, bases: 4, units: 150, upgrades: 8, events: 24, tokens: 2 })
+    expect(bySet.IC27.done).toEqual({ leaders: 2, bases: 4, units: 80, upgrades: 8, events: 21, tokens: 2 })
   })
 
   it('counts IBH by distinct cards, not collector numbers, and only Twin Suns of the extra sets prints tokens', () => {

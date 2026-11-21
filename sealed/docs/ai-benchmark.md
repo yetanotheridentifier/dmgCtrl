@@ -1007,8 +1007,10 @@ games open on which seat.
 **Sets under 150 cards are not swept.** The generator cannot fill a 30-card deck from one: IBH's 51
 cards built a coverage deck of 3 cards, and its games ended almost at once. `all` leaves them out and
 naming one is refused with its card count. The rule is a count rather than a list, so a small product
-released later is left out without anyone adding it, and a large product not designed for sealed
-(IC27, about 192 cards once fully released) is swept once its fixture passes the count. `coverageDecks.test.ts` asserts every sealed set builds only rule-satisfying decks.
+released later is left out without anyone adding it, and a large product not designed for sealed is
+swept anyway: IC27, at 194 cards, is a sealed set. `coverageDecks.test.ts` asserts every sealed set
+builds only rule-satisfying decks, with one named exception: on a base sharing the leader's own aspect,
+IC27's pool is too thin to keep four decks inside the 40-50% alignment split.
 
 Over the nine sealed sets, `--set all --games 5 --seed 42,43,44` is **214 decks and 3,210 games with
 none dropped, playing 2,094 of the 2,098 decked cards** (161 of 162 leaders deployed) in about 25
