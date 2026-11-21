@@ -128,12 +128,18 @@ revealed aspects. More accurate, arguably legitimate, but a different honesty cl
 **Finished for the eleven sets before IC27**: every card is built or plays as printed (the end of
 this section says how that is held, and names the one limit left).
 
-**IC27 (Icons) is complete for the 57 cards and two tokens served today**: 40 reprint cards already
-built or vanilla in earlier sets, 3 keyword-only, and its own twelve units and events and both leaders
-built, so its `STILL_TO_BUILD` is empty. IC27 is still being released and will grow to about 200
-cards; when it does, it needs a fresh assessment by the triage, as the first one was sized, before
-its new cards are batched. The triage is repeatable and fetches live, so the next set can be sized on
-release day. See [ai-benchmark.md](ai-benchmark.md).
+**IC27 (Icons) has 79 of its 194 cards still to build** (#1073): 6 leaders (Rey, Kylo Ren, Mace
+Windu, Darth Maul, Luke Skywalker, Asajj Ventress), 70 units and 3 events, listed in `STILL_TO_BUILD`
+in `oneOffCards4.test.ts`. The triage finds 8 of them blocked by `trigger:one-off` and the rest
+buildable on existing effects; batch them the way the first 14 were (existing effects first, then the
+leaders, then any new hook). Its fixture is swu-db filled from swuapi.com (`--fill-swuapi`), so the
+filled cards show no art until swu-db serves them; refresh it plainly from swu-db once it does.
+
+**Open decision: IC27's coverage decks off the alignment split.** On a base sharing the leader's own
+aspect, IC27's pool is too thin to keep 4 of its 26 coverage decks inside 40-50% alignment (they land
+at 53-67%), and the app's generator builds the same decks. `coverageDecks.test.ts` names them. The
+fixes are a change to the coverage builder (skip a base that repeats the leader's aspect when the pool
+is thin), to the generator, or to the guideline for thin pools; which one is the user's call.
 
 The shape below is kept as the map of which ticket built which mechanic.
 

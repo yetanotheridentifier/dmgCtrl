@@ -2562,7 +2562,7 @@ const SET_TOTALS: { code: string; group: SetGroup; total: Omit<TypeCounts, 'toke
   { code: 'SHD', group: 'retired', total: { leaders: 18, bases: 8, units: 160, upgrades: 30, events: 46 } },
   // SOR's listing files Snapshot Reflexes as an event. It is printed as an upgrade, and counted as one.
   { code: 'SOR', group: 'retired', total: { leaders: 18, bases: 12, units: 148, upgrades: 15, events: 59 } },
-  { code: 'IC27', group: 'out-of-cycle', total: { leaders: 2, bases: 4, units: 42, upgrades: 3, events: 6 } },
+  { code: 'IC27', group: 'out-of-cycle', total: { leaders: 8, bases: 4, units: 150, upgrades: 8, events: 24 } },
   { code: 'TS26', group: 'out-of-cycle', total: { leaders: 8, bases: 4, units: 41, upgrades: 8, events: 23 } },
   { code: 'IBH', group: 'out-of-cycle', total: { leaders: 2, bases: 2, units: 35, upgrades: 0, events: 12 } },
 ]
@@ -2627,7 +2627,7 @@ export const PLAYABLE_AS_PRINTED: Record<string, Partial<TypeCounts>> = {
   TWI: { bases: 8, units: 29 },
   SHD: { bases: 8, units: 28, upgrades: 1 },
   SOR: { bases: 8, units: 29, upgrades: 2 },
-  IC27: { bases: 4, units: 13, upgrades: 2 },
+  IC27: { bases: 4, units: 34, upgrades: 2 },
   TS26: { units: 5, upgrades: 1 },
   IBH: { bases: 2, units: 19 },
 }

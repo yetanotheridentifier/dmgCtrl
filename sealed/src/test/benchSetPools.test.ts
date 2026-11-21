@@ -66,16 +66,14 @@ describe('sealed sets', () => {
     }
   })
 
-  it('sets the minimum at 150, between the largest small product and a full Icons release', () => {
+  it('sets the minimum at 150, between the largest small product and Icons', () => {
     expect(SEALED_MIN_CARDS).toBe(150)
     expect(poolFor(['TS26']).length).toBeLessThan(SEALED_MIN_CARDS)
-    expect(192).toBeGreaterThanOrEqual(SEALED_MIN_CARDS)
+    expect(poolFor(['IC27']).length).toBeGreaterThanOrEqual(SEALED_MIN_CARDS)
   })
 
-  it('keeps the nine booster sets and leaves out TS26, IBH and IC27 while its fixture is short', () => {
-    expect(SET_CODES).toContain('IC27')
-    expect(poolFor(['IC27']).length).toBeLessThan(SEALED_MIN_CARDS)
-    expect(SEALED_SET_CODES).toEqual(['HMW', 'ASH', 'LAW', 'SEC', 'LOF', 'JTL', 'TWI', 'SHD', 'SOR'])
+  it('keeps the nine booster sets and IC27, and leaves out TS26 and IBH', () => {
+    expect(SEALED_SET_CODES).toEqual(['HMW', 'ASH', 'LAW', 'SEC', 'LOF', 'JTL', 'TWI', 'SHD', 'SOR', 'IC27'])
   })
 
   it('expands all to the sealed sets', () => {
