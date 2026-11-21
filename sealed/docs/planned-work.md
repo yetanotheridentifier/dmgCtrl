@@ -135,11 +135,13 @@ buildable on existing effects; batch them the way the first 14 were (existing ef
 leaders, then any new hook). Its fixture is swu-db filled from swuapi.com (`--fill-swuapi`), so the
 filled cards show no art until swu-db serves them; refresh it plainly from swu-db once it does.
 
-**Open decision: IC27's coverage decks off the alignment split.** On a base sharing the leader's own
-aspect, IC27's pool is too thin to keep 4 of its 26 coverage decks inside 40-50% alignment (they land
-at 53-67%), and the app's generator builds the same decks. `coverageDecks.test.ts` names them. The
-fixes are a change to the coverage builder (skip a base that repeats the leader's aspect when the pool
-is thin), to the generator, or to the guideline for thin pools; which one is the user's call.
+**Settled: IC27's 4 coverage decks off the alignment split stay as they are.** IC27's 8 doubled-aspect
+cards can only be paid by a leader on its own-aspect base, and with one base per aspect and no
+colourless cards that pool holds 11 cards without the leader's alignment, so those decks land at
+53-67% against the 40-50% guideline. They are legal and are the only decks that cover those cards.
+Skipping them would leave the 8 uncovered, and lifting the copy caps would trade one realism rule for
+another. `THIN_ALIGNMENT` in `coverageDecks.test.ts` names the 4 and fails on any other deck that
+drifts off the split; do not re-open this unless IC27 gains bases or colourless cards.
 
 The shape below is kept as the map of which ticket built which mechanic.
 
