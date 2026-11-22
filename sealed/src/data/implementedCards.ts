@@ -2485,6 +2485,21 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_103', name: 'Grand Inquisitor' },
   { id: 'IC27_146', name: 'Boba Fett' },
   { id: 'IC27_187', name: 'Jar Jar Binks' },
+  { id: 'IC27_013', name: 'Nute Gunray' },
+  { id: 'IC27_023', name: 'Grand Moff Tarkin' },
+  { id: 'IC27_034', name: "Obi-Wan's Interceptor" },
+  { id: 'IC27_037', name: 'Finn' },
+  { id: 'IC27_039', name: 'Ahsoka Tano' },
+  { id: 'IC27_062', name: 'Admiral Motti' },
+  { id: 'IC27_067', name: 'Darth Vader' },
+  { id: 'IC27_081', name: 'Mace Windu' },
+  { id: 'IC27_083', name: 'Padmé Amidala' },
+  { id: 'IC27_101', name: 'General Hux' },
+  { id: 'IC27_116', name: 'Black One' },
+  { id: 'IC27_124', name: 'K-2SO' },
+  { id: 'IC27_143', name: 'Wat Tambor' },
+  { id: 'IC27_160', name: 'Tantive IV' },
+  { id: 'IC27_162', name: 'Chewbacca' },
 ]
 
 /**
