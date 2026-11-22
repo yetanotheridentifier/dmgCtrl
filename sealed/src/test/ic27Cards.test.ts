@@ -23,7 +23,11 @@ const real = (id: string): EngineCard => {
   if (!row) throw new Error(`${id} is not in the IC27 fixture`)
   return { ...normaliseCard(row), id }
 }
-const BUILT = ['IC27_022', 'IC27_024', 'IC27_026', 'IC27_038', 'IC27_071', 'IC27_079', 'IC27_099', 'IC27_103', 'IC27_146', 'IC27_187', 'IC27_166', 'IC27_168']
+const BUILT = [
+  'IC27_022', 'IC27_024', 'IC27_026', 'IC27_038', 'IC27_071', 'IC27_079', 'IC27_099', 'IC27_103', 'IC27_146', 'IC27_187', 'IC27_166', 'IC27_168',
+  'IC27_013', 'IC27_023', 'IC27_034', 'IC27_037', 'IC27_039', 'IC27_062', 'IC27_067', 'IC27_081', 'IC27_083', 'IC27_101', 'IC27_116', 'IC27_124',
+  'IC27_143', 'IC27_160', 'IC27_162',
+]
 const LEADERS = ['IC27_001', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
 const F: Record<string, EngineCard> = {
@@ -33,6 +37,12 @@ const F: Record<string, EngineCard> = {
   TOUGH: src('TOUGH', { power: 1, hp: 9 }),
   IMP: src('IMP', { traits: ['IMPERIAL'] }),
   BIG: src('BIG', { cost: 6 }),
+  SEP: src('SEP', { traits: ['SEPARATIST'] }),
+  REP: src('REP', { traits: ['REPUBLIC'] }),
+  REB: src('REB', { traits: ['REBEL'] }),
+  FO: src('FO', { traits: ['FIRST ORDER'] }),
+  HERO: src('HERO', { aspects: ['Heroism'] }),
+  GUARD: src('GUARD', { keywords: [{ name: 'Sentinel' }] }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -345,5 +355,102 @@ describe('IC27_038 Admiral Holdo: draw 1 more card during the regroup phase', ()
   it("the search's simulated regroup draws the extra card too", () => {
     const s = toRegroup({ units: [unit('h', 'IC27_038')] }, {}, { simulatedRegroup: true })
     expect(handSizes(s)).toEqual([3, 2])
+  })
+})
+
+const has = (s: GameState, id: string, keyword: string) => unitHasKeyword(s, U(s, id)!, keyword)
+const stats = (s: GameState, id: string) => [effectivePower(s, U(s, id)!), effectiveHp(s, U(s, id)!)]
+
+describe('IC27 auras: each other friendly unit of a kind gets or gains something', () => {
+  it('IC27_013 Nute Gunray: another friendly Separatist gains Restore 1; he does not, nor an enemy Separatist', () => {
+    const s = board({ units: [unit('n', 'IC27_013'), unit('f', 'SEP'), unit('p', 'PLAIN')] }, { units: [unit('e', 'SEP')] })
+    expect([has(s, 'f', 'Restore'), has(s, 'n', 'Restore'), has(s, 'p', 'Restore'), has(s, 'e', 'Restore')]).toEqual([true, false, false, false])
+  })
+
+  it('IC27_023 Grand Moff Tarkin: each friendly unit with Sentinel gets +1/+1', () => {
+    const s = board({ units: [unit('t', 'IC27_023'), unit('g', 'GUARD'), unit('p', 'PLAIN')] }, { units: [unit('e', 'GUARD')] })
+    expect([stats(s, 'g'), stats(s, 'p'), stats(s, 'e')]).toEqual([[3, 4], [2, 3], [2, 3]])
+  })
+
+  it("IC27_034 Obi-Wan's Interceptor: other friendly Republic units get +0/+1", () => {
+    const s = board({ units: [unit('o', 'IC27_034'), unit('r', 'REP'), unit('p', 'PLAIN')] }, { units: [unit('e', 'REP')] })
+    expect([stats(s, 'r'), stats(s, 'p'), stats(s, 'e'), stats(s, 'o')]).toEqual([[2, 4], [2, 3], [2, 3], [2, 3]])
+  })
+
+  it('IC27_067 Darth Vader: each other friendly unit gains Ambush, and a unit played with him in play may attack', () => {
+    const s = board({ units: [unit('v', 'IC27_067'), unit('p', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] })
+    expect([has(s, 'p', 'Ambush'), has(s, 'e', 'Ambush')]).toEqual([true, false])
+    const played = play(board({ hand: ['PLAIN'], units: [unit('v', 'IC27_067')] }, { units: [unit('e', 'PLAIN')] }), 'PLAIN')
+    expect(declinable(played)).toBe(true)
+    noChoice(play(board({ hand: ['PLAIN'] }, { units: [unit('e', 'PLAIN')] }), 'PLAIN'))
+  })
+
+  it('IC27_083 Padmé Amidala: other friendly Heroism units get +3/+3', () => {
+    const s = board({ units: [unit('a', 'IC27_083'), unit('h', 'HERO'), unit('p', 'PLAIN')] }, { units: [unit('e', 'HERO')] })
+    expect([stats(s, 'h'), stats(s, 'p'), stats(s, 'e'), stats(s, 'a')]).toEqual([[5, 6], [2, 3], [2, 3], [5, 7]])
+  })
+
+  it('IC27_101 General Hux: other friendly First Order units get +1/+0 and gain Overwhelm', () => {
+    const s = board({ units: [unit('x', 'IC27_101'), unit('f', 'FO'), unit('p', 'PLAIN')] }, { units: [unit('e', 'FO')] })
+    expect([stats(s, 'f'), stats(s, 'x'), stats(s, 'p')]).toEqual([[3, 3], [3, 4], [2, 3]])
+    expect([has(s, 'f', 'Overwhelm'), has(s, 'x', 'Overwhelm'), has(s, 'p', 'Overwhelm'), has(s, 'e', 'Overwhelm')]).toEqual([true, true, false, false])
+  })
+
+  it('IC27_160 Tantive IV: other friendly Rebel units gain Raid 2 and Saboteur; it has neither itself', () => {
+    const s = board({ units: [unit('t', 'IC27_160'), unit('r', 'REB')] })
+    expect([has(s, 'r', 'Saboteur'), has(s, 't', 'Saboteur'), has(s, 't', 'Raid')]).toEqual([true, false, false])
+    expect(baseDamage(attackBase(s, 'r'))).toBe(4)
+  })
+})
+
+describe('IC27 units with a condition on themselves', () => {
+  it('IC27_037 Finn: Sentinel, and Restore 2 only while upgraded', () => {
+    const bare = board({ units: [unit('f', 'IC27_037')] })
+    expect([has(bare, 'f', 'Sentinel'), has(bare, 'f', 'Restore')]).toEqual([true, false])
+    const shielded = board({ units: [unit('f', 'IC27_037', { upgrades: [{ cardId: TOKEN_SHIELD, owner: 'player' }] })] })
+    expect(has(shielded, 'f', 'Restore')).toBe(true)
+  })
+
+  it('IC27_162 Chewbacca: Sentinel, and +4/+0 while damaged', () => {
+    const fresh = board({ units: [unit('c', 'IC27_162')] })
+    expect([has(fresh, 'c', 'Sentinel'), effectivePower(fresh, U(fresh, 'c')!)]).toEqual([true, 4])
+    const hurt = board({ units: [unit('c', 'IC27_162', { damage: 1 })] })
+    expect(effectivePower(hurt, U(hurt, 'c')!)).toBe(8)
+  })
+})
+
+describe('IC27 units with a When Played, On Attack or When Defeated ability', () => {
+  it('IC27_039 Ahsoka Tano: When Played, may defeat a unit that costs 3 or less, on either side', () => {
+    const s = play(board({ hand: ['IC27_039'], units: [unit('f', 'PLAIN'), unit('b', 'BIG')] }, { units: [unit('e', 'PLAIN')] }), 'IC27_039')
+    expect(unitOffers(s)).toEqual(['e', 'f'])
+    expect(declinable(s)).toBe(true)
+    expect(U(accept(s, { targetInstanceId: 'e' }), 'e')).toBeUndefined()
+  })
+
+  it('IC27_062 Admiral Motti: On Attack, an Experience token to each other friendly Imperial unit', () => {
+    const s = attackBase(board({ units: [unit('m', 'IC27_062'), unit('i', 'IMP'), unit('p', 'PLAIN')] }, { units: [unit('e', 'IMP')] }), 'm')
+    expect(['i', 'm', 'p', 'e'].map(id => tokensOn(s, id, TOKEN_EXPERIENCE))).toEqual([1, 0, 0, 0])
+  })
+
+  it('IC27_081 Mace Windu: On Attack, an Experience token to himself', () => {
+    expect(tokensOn(attackBase(board({ units: [unit('m', 'IC27_081')] }), 'm'), 'm', TOKEN_EXPERIENCE)).toBe(1)
+  })
+
+  it('IC27_116 Black One: draws a card when played and when defeated', () => {
+    expect(play(board({ hand: ['IC27_116'] }), 'IC27_116').players.player.hand).toHaveLength(1)
+    expect(defeatUnit(board({ units: [unit('b', 'IC27_116')] }), 'b').players.player.hand).toHaveLength(1)
+  })
+
+  it('IC27_124 K-2SO: When Defeated, 5 damage to each enemy unit and the enemy base, none to friendly units', () => {
+    const s = defeatUnit(board({ units: [unit('k', 'IC27_124'), unit('f', 'PLAIN')] }, { units: [unit('e', 'PLAIN'), unit('t', 'TOUGH')] }), 'k')
+    expect([U(s, 'e'), U(s, 't')!.damage, U(s, 'f')!.damage, baseDamage(s)]).toEqual([undefined, 5, 0, 5])
+  })
+
+  it('IC27_143 Wat Tambor: Sentinel, and When Played, may attack with a unit', () => {
+    const s = play(board({ hand: ['IC27_143'], units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] }), 'IC27_143')
+    expect(choice(s).kind).toBe('mayAttackAnyUnit')
+    expect(declinable(s)).toBe(true)
+    const wat = s.players.player.units.find(u => u.cardId === 'IC27_143')!
+    expect(unitHasKeyword(s, wat, 'Sentinel')).toBe(true)
   })
 })

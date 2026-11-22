@@ -15662,6 +15662,27 @@ registerCard('IC27_187', onAttack(whenPlayed('Discard a card from your deck. If 
   const [next, milled] = millTop(s, ctx.owner, 1)
   return milled.length && (next.cards[milled[0]]?.cost ?? 0) >= 6 ? forThisAttack(next, ctx.sourceInstanceId!, 4) : next
 })))
+registerCard('IC27_013', friendlyAura(isTrait('Separatist'), { keywords: [KW.restore(1)] }, true)) // Nute Gunray
+// "Each friendly unit with Sentinel": read without auras, as Kylo Ren's Command Shuttle does, since an aura may not read computed keywords.
+registerCard('IC27_023', friendlyAura((s, x) => nonAuraKeywordNames(s, x).has('Sentinel'), { power: 1, hp: 1 }, false)) // Grand Moff Tarkin
+registerCard('IC27_034', friendlyAura(isTrait('Republic'), { hp: 1 }, true)) // Obi-Wan's Interceptor
+registerCard('IC27_037', gains(upgraded, KW.restore(2))) // Finn. Sentinel is printed.
+registerCard('IC27_039', targetWp('You may defeat a unit that costs 3 or less.', 'selectUnitToDefeat', costsAtMost(3), true)) // Ahsoka Tano
+registerCard('IC27_062', attacks('Give an Experience token to each other friendly Imperial unit.', (s, ctx) => // Admiral Motti
+  expEach(s, ctx, pickAll(pickFriendly, pickOther, pickTrait('Imperial')))))
+registerCard('IC27_067', friendlyAura(() => true, { keywords: [KW.ambush] }, true)) // Darth Vader. His own Ambush is printed.
+registerCard('IC27_081', attacks('Give an Experience token to this unit.', (s, ctx) => expSelf(s, ctx))) // Mace Windu
+registerCard('IC27_083', friendlyAura(isAspect('Heroism'), { power: 3, hp: 3 }, true)) // Padmé Amidala
+registerCard('IC27_101', friendlyAura(isTrait('First Order'), { power: 1, keywords: [KW.overwhelm] }, true)) // General Hux
+registerCard('IC27_116', alsoAt(whenPlayed('Draw a card.', (s, ctx) => drawCards(s, ctx.owner, 1)), 'whenDefeated')) // Black One
+registerCard('IC27_124', whenDefeated('Deal 5 damage to each enemy unit and each enemy base.', (s, ctx) => { // K-2SO
+  const enemy = opponentOf(ctx.owner)
+  const hit = s.players[enemy].units.map(u => u.instanceId).reduce((acc, id) => dealDamageToUnit(acc, id, 5), s)
+  return dealDamageToBase(hit, enemy, 5)
+}))
+registerCard('IC27_143', attackWp('You may attack with a unit.', { optional: true })) // Wat Tambor
+registerCard('IC27_160', friendlyAura(isTrait('Rebel'), { keywords: [KW.raid(2), KW.saboteur] }, true)) // Tantive IV
+registerCard('IC27_162', { statModifier: (_s, u) => (u.damage > 0 ? { power: 4 } : {}) }) // Chewbacca. Sentinel is printed.
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
