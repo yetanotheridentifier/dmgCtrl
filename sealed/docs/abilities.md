@@ -687,7 +687,9 @@ belongs to the player whose base zone holds it:
   shaped like `leaderAbilities.aura` with the base's controller in place of a source unit, and folded
   into the same aura pass.
 - **`startingHandDelta`** changes how many cards its controller draws to start (Colossus: one fewer,
-  Nabat Village: three more), read by `initGame`.
+  Nabat Village: three more), read by `initGame`. A leader declares the same field on
+  `leaderAbilities` (IC27 Luke Skywalker: two more), and the two add. A mulligan redraws as many cards
+  as the hand holds, so it keeps the changed size.
 - **`noMulligan`** leaves its controller only keeping their hand at setup (Nabat Village).
 - **`deckMinimumDelta`** changes the smallest legal deck (Data Vault: +10), read by `minimumDeckSize`
   where a decklist is checked and by the deck generator, which builds to it. It is a deck-building

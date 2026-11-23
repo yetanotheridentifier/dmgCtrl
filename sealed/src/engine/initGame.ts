@@ -32,8 +32,10 @@ function expandDeck(deck: ParsedDeck): string[] {
 
 function initPlayer(deck: ParsedDeck, shuffle: <T>(arr: T[]) => T[]): PlayerState {
   const shuffled = shuffle(expandDeck(deck))
-  // A base may change the size of the starting hand (Colossus: one card fewer).
+  // A base or leader may change the size of the starting hand (Colossus: one card fewer; IC27 Luke: two more).
+  // A mulligan redraws as many cards as the hand holds, so it keeps the changed size.
   const opening = OPENING_HAND + (getCardDefinition(deck.base)?.baseAbilities?.startingHandDelta ?? 0)
+    + (getCardDefinition(deck.leader)?.leaderAbilities?.startingHandDelta ?? 0)
   return {
     leader: { cardId: deck.leader, deployed: false, epicActionUsed: false, exhausted: false },
     base: { cardId: deck.base, damage: 0 },

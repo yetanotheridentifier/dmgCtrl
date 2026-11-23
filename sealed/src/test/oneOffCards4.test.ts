@@ -158,7 +158,6 @@ describe('every card in every set is built or plays as printed', () => {
   // builds it, and the tests below fail until it does, so the list can only shrink.
   const STILL_TO_BUILD: Record<string, Partial<Record<'leaders' | 'units' | 'events', string[]>>> = {
     IC27: {
-      leaders: ['IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007'],
       units: [
         'IC27_014', 'IC27_019', 'IC27_021', 'IC27_029', 'IC27_031', 'IC27_035', 'IC27_040', 'IC27_042', 'IC27_043', 'IC27_045',
         'IC27_049', 'IC27_056', 'IC27_057', 'IC27_060', 'IC27_063', 'IC27_066', 'IC27_068', 'IC27_070', 'IC27_076', 'IC27_077',
