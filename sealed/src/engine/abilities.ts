@@ -749,6 +749,8 @@ export interface LeaderAbilities {
    * // Darth Sidious, `LeaderState.flipped`). Absent, the card's printed aspects.
    */
   aspects?: (state: GameState, owner: PlayerId) => string[]
+  /** Cards drawn in the starting hand, relative to the usual six (Luke Skywalker, IC27: +2). As a base's. */
+  startingHandDelta?: number
 }
 
 /**

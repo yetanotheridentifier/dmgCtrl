@@ -6,6 +6,7 @@ import { defeatUnit } from '../engine/combat'
 import { healBase } from '../engine/effects'
 import { effectiveHp, effectivePower } from '../engine/stats'
 import { normaliseCard } from '../engine/cardDb'
+import { initGame } from '../engine/initGame'
 import { poolFor } from '../bench/setPools'
 import { getCardDefinition } from '../engine/abilities'
 import { IMPLEMENTED_EVENTS, IMPLEMENTED_LEADERS, IMPLEMENTED_UNITS } from '../data/implementedCards'
@@ -28,7 +29,7 @@ const BUILT = [
   'IC27_013', 'IC27_023', 'IC27_034', 'IC27_037', 'IC27_039', 'IC27_062', 'IC27_067', 'IC27_081', 'IC27_083', 'IC27_101', 'IC27_116', 'IC27_124',
   'IC27_143', 'IC27_160', 'IC27_162',
 ]
-const LEADERS = ['IC27_001', 'IC27_008']
+const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
 const F: Record<string, EngineCard> = {
   ...CARDS,
@@ -43,6 +44,7 @@ const F: Record<string, EngineCard> = {
   FO: src('FO', { traits: ['FIRST ORDER'] }),
   HERO: src('HERO', { aspects: ['Heroism'] }),
   GUARD: src('GUARD', { keywords: [{ name: 'Sentinel' }] }),
+  BRUTE: src('BRUTE', { power: 5, hp: 9 }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -289,6 +291,114 @@ describe('IC27_008 Princess Leia: draw a card, then put a card from your hand on
 
   it('back: On Attack', () => {
     placed(attackBase(back('IC27_008', { hand: ['TOUGH'], deck: ['PLAIN', 'IMP'] }), 'L'))
+  })
+})
+
+const deploy = (s: GameState) => resolve(s, { type: 'deployLeader' })
+
+describe('IC27_002 Rey: an Experience token to a damaged unit, as her action and On Attack', () => {
+  it('front: not offered with no damaged unit; pays 1 and offers damaged units on either side, not optional', () => {
+    expect(usable(front('IC27_002', { units: [unit('f', 'PLAIN')] }))).toBe(false)
+    const s = use(front('IC27_002', { units: [unit('f', 'PLAIN', { damage: 1 }), unit('p', 'PLAIN')] }, { units: [unit('e', 'PLAIN', { damage: 1 })] }))
+    expect([readyResources(s), s.players.player.leader.exhausted]).toEqual([19, true])
+    expect(unitOffers(s)).toEqual(['e', 'f'])
+    expect(declinable(s)).toBe(false)
+    expect(tokensOn(accept(s, { targetInstanceId: 'f' }), 'f', TOKEN_EXPERIENCE)).toBe(1)
+  })
+
+  it('back: On Attack, may give one to a damaged unit', () => {
+    const s = attackBase(back('IC27_002', { units: [unit('f', 'PLAIN', { damage: 1 }), unit('p', 'PLAIN')] }), 'L')
+    expect(unitOffers(s)).toEqual(['f'])
+    expect(declinable(s)).toBe(true)
+  })
+})
+
+describe('IC27_003 Kylo Ren: discard a card to give an Experience token to a unit; deployed, may return a unit from your discard pile', () => {
+  it('front: not offered with an empty hand; discards the picked card, then gives the token to any unit', () => {
+    expect(usable(front('IC27_003', { units: [unit('f', 'PLAIN')] }))).toBe(false)
+    const s = use(front('IC27_003', { hand: ['TOUGH', 'BIG'], units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] }))
+    expect(readyResources(s)).toBe(20)
+    expect(s.players.player.leader.exhausted).toBe(true)
+    const discarded = accept(s, { handIndex: 1 })
+    expect([discarded.players.player.hand, discarded.players.player.discard]).toEqual([['TOUGH'], ['BIG']])
+    expect(unitOffers(discarded)).toEqual(['e', 'f'])
+    expect(tokensOn(accept(discarded, { targetInstanceId: 'e' }), 'e', TOKEN_EXPERIENCE)).toBe(1)
+  })
+
+  it('back: When Deployed, may return a unit card from your discard pile to your hand', () => {
+    const s = deploy(front('IC27_003', { discard: ['TOUGH', 'IC27_166'] }))
+    expect(choice(s)).toMatchObject({ kind: 'selectFromDiscard', candidates: ['TOUGH'] })
+    expect(declinable(s)).toBe(true)
+  })
+})
+
+describe('IC27_004 Mace Windu: attack with a unit that gains Restore 2 for the attack; deployed, Restore 2 and resource the top card', () => {
+  it('front: pays 1, and the attacker heals 2 from your base', () => {
+    const s = use(front('IC27_004', { units: [unit('f', 'PLAIN')], base: { ...player().base, damage: 5 } }))
+    expect(readyResources(s)).toBe(19)
+    const attacked = resolve(s, { type: 'attack', attackerId: 'f', choiceId: choice(s).id, target: { kind: 'base' } })
+    expect([ownBase(attacked), baseDamage(attacked)]).toEqual([3, 2])
+    expect(has(attacked, 'f', 'Restore')).toBe(false)
+  })
+
+  it('back: Restore 2, and When Deployed resources the top card of the deck, exhausted', () => {
+    const s = deploy(front('IC27_004', { deck: ['IMP', 'PLAIN'] }))
+    expect(s.players.player.resources).toHaveLength(21)
+    expect(s.players.player.resources.at(-1)).toMatchObject({ cardId: 'IMP', exhausted: true })
+    expect(has(s, s.players.player.units[0].instanceId, 'Restore')).toBe(true)
+  })
+})
+
+describe('IC27_005 Darth Maul: 1 damage to a unit, as his action and (optionally) On Attack', () => {
+  it('front: pays 1 and deals 1 to a unit on either side, not optional', () => {
+    const s = use(front('IC27_005', { units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] }))
+    expect(choice(s)).toMatchObject({ kind: 'selectDamageTarget', amount: 1, baseTargets: [] })
+    expect(unitOffers(s)).toEqual(['e', 'f'])
+    expect(declinable(s)).toBe(false)
+    expect(U(accept(s, { targetInstanceId: 'e' }), 'e')!.damage).toBe(1)
+  })
+
+  it('back: On Attack, may deal 1 to a unit', () => {
+    const s = attackBase(back('IC27_005', {}, { units: [unit('e', 'PLAIN')] }), 'L')
+    expect(choice(s)).toMatchObject({ kind: 'selectDamageTarget', amount: 1 })
+    expect(declinable(s)).toBe(true)
+  })
+})
+
+describe('IC27_006 Luke Skywalker: 2 more cards in the starting hand; deployed, Overwhelm and may discard for +2/+0', () => {
+  it('front: his controller starts with 8 cards, the other player 6', () => {
+    const deckOf = (leader: string) => ({ name: leader, leader, base: 'TST_B', cards: [{ id: 'PLAIN', count: 30 }] })
+    const s = initGame(deckOf('IC27_006'), deckOf('TST_L'), F, { firstPlayer: 'player', shuffle: <T,>(a: T[]) => a })
+    expect([s.players.player.hand.length, s.players.player.deck.length, s.players.opponent.hand.length]).toEqual([8, 22, 6])
+  })
+
+  it('back: Overwhelm, and On Attack may discard a card for +2/+0', () => {
+    const s = attackBase(back('IC27_006', { hand: ['PLAIN'] }), 'L')
+    expect(has(s, 'L', 'Overwhelm')).toBe(true)
+    expect(declinable(s)).toBe(true)
+    const done = resolve(accept(s, { handIndex: 0 }), { type: 'pass' })
+    expect(baseDamage(done)).toBe(6)
+  })
+})
+
+describe('IC27_007 Asajj Ventress: attack with a unit, and ready a resource if it survived; deployed, Saboteur and ready a resource On Attack', () => {
+  const spent = () => ready(20).map((r, i) => (i < 5 ? { ...r, exhausted: true } : r))
+  const attackWith = (s: GameState, attacker: string, target: string) =>
+    resolve(s, { type: 'attack', attackerId: attacker, choiceId: choice(s).id, target: { kind: 'unit', instanceId: target } })
+
+  it('front: readies a resource after an attacker that survives, and none after one that is defeated', () => {
+    const survives = use(front('IC27_007', { units: [unit('t', 'TOUGH')], resources: spent() }, { units: [unit('e', 'PLAIN')] }))
+    expect(readyResources(attackWith(survives, 't', 'e'))).toBe(16)
+    const dies = use(front('IC27_007', { units: [unit('p', 'PLAIN')], resources: spent() }, { units: [unit('e', 'BRUTE')] }))
+    const after = attackWith(dies, 'p', 'e')
+    expect(U(after, 'p')).toBeUndefined()
+    expect(readyResources(after)).toBe(15)
+  })
+
+  it('back: Saboteur, and On Attack readies a resource', () => {
+    const s = back('IC27_007', { resources: spent() })
+    expect(has(s, 'L', 'Saboteur')).toBe(true)
+    expect(readyResources(attackBase(s, 'L'))).toBe(16)
   })
 })
 

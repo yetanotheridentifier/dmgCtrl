@@ -372,6 +372,12 @@ export const IMPLEMENTED_LEADERS: LeaderStatus[] = [
   // IC27's own leaders.
   { id: 'IC27_001', name: 'Darth Vader', front: true, back: true },
   { id: 'IC27_008', name: 'Princess Leia', front: true, back: true },
+  { id: 'IC27_002', name: 'Rey', front: true, back: true },
+  { id: 'IC27_003', name: 'Kylo Ren', front: true, back: true },
+  { id: 'IC27_004', name: 'Mace Windu', front: true, back: true },
+  { id: 'IC27_005', name: 'Darth Maul', front: true, back: true },
+  { id: 'IC27_006', name: 'Luke Skywalker', front: true, back: true },
+  { id: 'IC27_007', name: 'Asajj Ventress', front: true, back: true },
 ]
 
 /**

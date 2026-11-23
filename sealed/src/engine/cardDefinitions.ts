@@ -1229,8 +1229,10 @@ registerCard('ASH_253', { abilities: [{ trigger: 'onAttack', description: 'If th
 registerCard('ASH_059', { abilities: [{ trigger: 'onAttack', description: 'You may deal 1 damage to this unit. If you do, heal 2 damage from your base.', effect: (s, ctx) => // Leia Organa
   pushChoice(s, { kind: 'maySelfDamageHealBase', id: ctx.sourceInstanceId!, controller: ctx.owner, unitId: ctx.sourceInstanceId!, selfDamage: 1, healBase: 2 }) }] })
 
-registerCard('ASH_172', { abilities: [{ trigger: 'onAttack', description: 'You may discard a card from your hand. If you do, this unit gets +2/+0 for this attack.', effect: (s, ctx) => // Razor Crest
-  s.players[ctx.owner].hand.length > 0 ? pushChoice(s, { kind: 'selectDiscard', id: ctx.sourceInstanceId!, controller: ctx.owner, count: 1, optional: true, then: { buffUnit: ctx.sourceInstanceId!, power: 2, hp: 0 } }) : s }] })
+/** "On Attack: You may discard a card from your hand. If you do, this unit gets +2/+0 for this attack." (Razor Crest, IC27 Luke Skywalker) */
+const discardForTwoPower: CardDefinition = { abilities: [{ trigger: 'onAttack', description: 'You may discard a card from your hand. If you do, this unit gets +2/+0 for this attack.', effect: (s, ctx) =>
+  s.players[ctx.owner].hand.length > 0 ? pushChoice(s, { kind: 'selectDiscard', id: ctx.sourceInstanceId!, controller: ctx.owner, count: 1, optional: true, then: { buffUnit: ctx.sourceInstanceId!, power: 2, hp: 0 } }) : s }] }
+registerCard('ASH_172', discardForTwoPower) // Razor Crest
 
 registerCard('ASH_203', { abilities: [{ trigger: 'onAttack', description: 'You may exhaust a friendly leader. If you do, this unit gets +2/+0 for this attack.', effect: (s, ctx) => // Mando's N-1 Starfighter
   // `leaderCanExhaust`, not the base-zone flag: this is a UNIT ability, so unlike the four
@@ -15713,4 +15715,44 @@ registerCard('IC27_008', { // Princess Leia
   ...leaderFront('Draw a card, then put a card from your hand on the top or bottom of your deck.', { cost: 1, effect: drawThenStack }),
   ...attacks('Draw a card, then put a card from your hand on the top or bottom of your deck.', drawThenStack),
   ifYouDo: (s, ctx) => stackStep(s, ctx) ?? s,
+})
+registerCard('IC27_002', { // Rey
+  ...leaderFront('Give an Experience token to a damaged unit.', {
+    cost: 1,
+    usable: anyUnitPasses(damaged),
+    effect: (s, ctx) => expChoice(s, ctx, pickedIds(s, ctx, damaged)),
+  }),
+  ...attacks('You may give an Experience token to a damaged unit.', (s, ctx) => expChoice(s, ctx, pickedIds(s, ctx, damaged), 1, true)),
+})
+registerCard('IC27_003', { // Kylo Ren
+  ...leaderFront('[discard a card from your hand]: Give an Experience token to a unit.', {
+    usable: (s, ctx) => s.players[ctx.owner].hand.length > 0 && allUnits(s).length > 0,
+    effect: (s, ctx) => discards(s, ctx.owner, 1, ctx.sourceInstanceId!, resume(ctx)),
+  }),
+  ifYouDo: (s, ctx) => expChoice(s, ctx, allUnits(s).map(u => u.instanceId)),
+  ...whenDeployed('You may return a unit from your discard pile to your hand.', (s, ctx) => {
+    const candidates = s.players[ctx.owner].discard.filter(id => printedUnit(s.cards[id]))
+    return candidates.length ? pushChoice(s, { kind: 'selectFromDiscard', id: ctx.sourceInstanceId!, controller: ctx.owner, candidates, optional: true }) : s
+  }),
+})
+const GRANT_MACE_BACKUP = 'GRANT_MACE_BACKUP'
+registerCard(GRANT_MACE_BACKUP, { sourceCardId: 'IC27_004', conditionalKeywords: () => [KW.restore(2)] })
+registerCard('IC27_004', { // Mace Windu. Restore 2 is printed on the unit side.
+  ...leaderAttack('Attack with a unit. It gains Restore 2 for this attack.', () => ({ grantCardId: GRANT_MACE_BACKUP }), { cost: 1 }),
+  ...whenDeployed('Resource the top card of your deck.', (s, ctx) => resourceTopOfDeck(s, ctx.owner)),
+})
+registerCard('IC27_005', { // Darth Maul
+  ...leaderFront('Deal 1 damage to a unit.', { cost: 1, usable: anyUnitPasses(pickAny), effect: (s, ctx) => damageChoice(s, ctx, 1, allUnits(s)) }),
+  ...attacks('You may deal 1 damage to a unit.', (s, ctx) => damageChoice(s, ctx, 1, allUnits(s), [], true)),
+})
+registerCard('IC27_006', { // Luke Skywalker. Overwhelm is printed on the unit side.
+  leaderAbilities: { startingHandDelta: 2 },
+  ...discardForTwoPower,
+})
+const GRANT_ASAJJ_ICONS = 'GRANT_ASAJJ_ICONS'
+registerCard(GRANT_ASAJJ_ICONS, { sourceCardId: 'IC27_007', abilities: [{ trigger: 'onAttackEnd', description: 'If the attacker survived, you may ready a resource.', effect: (s, ctx) =>
+  (survivedAttack(s, ctx) ? readyResource(s, ctx.owner) : s) }] })
+registerCard('IC27_007', { // Asajj Ventress. Saboteur is printed on the unit side.
+  ...leaderAttack('Attack with a unit. After completing this attack, if the attacker survived, you may ready a resource.', () => ({ grantCardId: GRANT_ASAJJ_ICONS })),
+  ...attacks('You may ready a resource.', (s, ctx) => readyResource(s, ctx.owner)),
 })
