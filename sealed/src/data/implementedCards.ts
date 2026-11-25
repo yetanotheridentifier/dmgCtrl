@@ -2506,6 +2506,18 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_143', name: 'Wat Tambor' },
   { id: 'IC27_160', name: 'Tantive IV' },
   { id: 'IC27_162', name: 'Chewbacca' },
+  { id: 'IC27_014', name: 'Dryden Vos' },
+  { id: 'IC27_031', name: 'BB-8' },
+  { id: 'IC27_040', name: 'Rose Tico' },
+  { id: 'IC27_056', name: 'Allegiant General Pryde' },
+  { id: 'IC27_076', name: 'Clone Commander Cody' },
+  { id: 'IC27_109', name: 'Supreme Leader Snoke' },
+  { id: 'IC27_110', name: 'Supremacy' },
+  { id: 'IC27_115', name: 'Poe Dameron' },
+  { id: 'IC27_117', name: 'Hera Syndulla' },
+  { id: 'IC27_163', name: 'Bo-Katan Kryze' },
+  { id: 'IC27_165', name: 'Luke Skywalker' },
+  { id: 'IC27_179', name: 'Morgan Elsbeth' },
 ]
 
 /**

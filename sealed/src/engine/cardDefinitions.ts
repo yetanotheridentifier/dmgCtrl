@@ -15686,6 +15686,58 @@ registerCard('IC27_143', attackWp('You may attack with a unit.', { optional: tru
 registerCard('IC27_160', friendlyAura(isTrait('Rebel'), { keywords: [KW.raid(2), KW.saboteur] }, true)) // Tantive IV
 registerCard('IC27_162', { statModifier: (_s, u) => (u.damage > 0 ? { power: 4 } : {}) }) // Chewbacca. Sentinel is printed.
 
+// IC27 units, second batch. Printed keywords (Shielded, Overwhelm) come from the card text.
+registerCard('IC27_109', whenPlayed('Deal 4 damage to each other unit. Draw a card for each friendly unit defeated this way.', (s, ctx) => { // Supreme Leader Snoke
+  const others = allUnits(s).filter(u => u.instanceId !== ctx.sourceInstanceId)
+  const friendly = others.filter(u => s.players[ctx.owner].units.includes(u)).map(u => u.instanceId)
+  const hit = others.reduce((acc, u) => dealDamageToUnit(acc, u.instanceId, 4), s)
+  return drawCards(hit, ctx.owner, friendly.filter(id => !findUnit(hit, id)).length)
+}))
+registerCard('IC27_110', { // Supremacy
+  ...whenPlayed('Deal damage to a base equal to half its remaining HP, rounded down.', (s, ctx) => choosePlayer(s, ctx, 'deal damage to their base equal to half its remaining HP')),
+  ifYouDo: (s, ctx) => dealDamageToBase(s, ctx.playerChosen!, Math.floor(baseHpLeft(s, ctx.playerChosen!) / 2), { cardId: ctx.cardId, controller: ctx.owner }),
+})
+registerCard('IC27_163', whenPlayed('Give each enemy unit -7/-0 for this phase.', (s, ctx) => lastingOnEach(s, enemyUnitsOf(s, ctx.owner), { power: -7 }))) // Bo-Katan Kryze
+registerCard('IC27_165', unitThenWp("You may put an enemy non-leader unit on the bottom of its owner's deck. Its owner draws 2 cards.", pickAll(pickEnemy, nonLeader), // Luke Skywalker
+  "put an enemy non-leader unit on the bottom of its owner's deck", 'harm', true, (s, ctx) => {
+    const found = findUnit(s, ctx.targetInstanceId!)
+    return found ? drawCards(unitToDeckBottom(s, found.unit.instanceId), found.unit.owner ?? found.owner, 2) : s
+  }))
+registerCard('IC27_014', unitThenOa('You may deal 1 damage to a friendly unit. If it survives, give an Experience token to it.', pickFriendly, // Dryden Vos
+  'deal 1 damage to a friendly unit', 'harm', true, (s, ctx) => {
+    const next = dealDamageToUnit(s, ctx.targetInstanceId!, 1)
+    // A prevention offer still pending means the damage has not landed yet, so there is nothing to survive.
+    const pending = (next.pendingChoices?.length ?? 0) > (s.pendingChoices?.length ?? 0)
+    return !pending && findUnit(next, ctx.targetInstanceId!) ? giveToken(next, ctx.targetInstanceId!, TOKEN_EXPERIENCE) : next
+  }))
+// Only a damaged friendly unit can be healed, so offering those alone is what makes "if you do" always true.
+registerCard('IC27_031', unitThenOa('Heal 1 damage from a friendly unit. If you do, deal 1 damage to an enemy unit.', pickAll(pickFriendly, damaged), // BB-8
+  'heal 1 damage from a friendly unit', 'help', false, (s, ctx) => damageChoice(healUnit(s, ctx.targetInstanceId!, 1), ctx, 1, enemyUnitsOf(s, ctx.owner))))
+registerCard('IC27_040', attacks('You may give a Shield token to another Resistance unit.', (s, ctx) => // Rose Tico
+  shieldChoice(s, ctx, pickedIds(s, ctx, pickAll(pickOther, pickTrait('Resistance'))), true)))
+registerCard('IC27_179', attacks('Reveal the top card of your deck. If it costs 6 or more, draw it. Otherwise, discard it.', (s, ctx) => { // Morgan Elsbeth
+  const top = s.cards[s.players[ctx.owner].deck[0]]
+  if (!top) return s
+  return top.cost >= 6 ? drawCards(s, ctx.owner, 1) : millTop(s, ctx.owner, 1)[0]
+}))
+registerCard('IC27_056', whenDefeated('Give an Experience token to the friendly unit with the most power. (If multiple units are tied, choose one.)', (s, ctx) => { // Allegiant General Pryde
+  const friendly = s.players[ctx.owner].units
+  const most = Math.max(...friendly.map(u => effectivePower(s, u)))
+  return expChoice(s, ctx, friendly.filter(u => effectivePower(s, u) === most).map(u => u.instanceId))
+}))
+// Entering play, the arriving unit is in `targetInstanceId` and the point leaves the arriving unit itself out.
+registerCard('IC27_076', { abilities: [{ trigger: 'whenFriendlyEntersPlay', description: 'When another friendly Republic unit enters play: Give an Experience token to it.', effect: (s, ctx) => { // Clone Commander Cody
+  const arrived = ctx.targetInstanceId ? findUnit(s, ctx.targetInstanceId)?.unit : undefined
+  return arrived && unitHasTrait(s, arrived, 'Republic') ? giveToken(s, arrived.instanceId, TOKEN_EXPERIENCE) : s
+} }] })
+/** "When you play another <trait> card": a played unit names itself as `targetInstanceId`, so this one's own play is left out. */
+const playsAnother = (trait: string) => (s: GameState, ctx: EffectContext): boolean =>
+  ctx.playingPlayer === ctx.owner && ctx.targetInstanceId !== ctx.sourceInstanceId && cardHasTrait(s, ctx.playedCardId ?? '', trait, ctx.owner)
+registerCard('IC27_115', { abilities: [{ trigger: 'whenPlayCard', description: 'When you play another Resistance card: This unit gets +1/+0 for this phase.', effect: (s, ctx) => // Poe Dameron
+  (playsAnother('Resistance')(s, ctx) ? addLastingEffect(s, { targetInstanceId: ctx.sourceInstanceId!, power: 1 }) : s) }] })
+registerCard('IC27_117', { abilities: [{ trigger: 'whenPlayCard', description: 'When you play another Rebel card: Deal 1 damage to a base.', effect: (s, ctx) => // Hera Syndulla
+  (playsAnother('Rebel')(s, ctx) ? damageChoice(s, ctx, 1, [], BOTH_BASES) : s) }] })
+
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
   ...whenPlayed("Return a non-leader unit to its owner's hand. Give a Shield token to a friendly unit.", (s, ctx) =>

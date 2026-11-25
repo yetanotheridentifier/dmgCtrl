@@ -28,6 +28,7 @@ const BUILT = [
   'IC27_022', 'IC27_024', 'IC27_026', 'IC27_038', 'IC27_071', 'IC27_079', 'IC27_099', 'IC27_103', 'IC27_146', 'IC27_187', 'IC27_166', 'IC27_168',
   'IC27_013', 'IC27_023', 'IC27_034', 'IC27_037', 'IC27_039', 'IC27_062', 'IC27_067', 'IC27_081', 'IC27_083', 'IC27_101', 'IC27_116', 'IC27_124',
   'IC27_143', 'IC27_160', 'IC27_162',
+  'IC27_014', 'IC27_031', 'IC27_040', 'IC27_056', 'IC27_076', 'IC27_109', 'IC27_110', 'IC27_115', 'IC27_117', 'IC27_163', 'IC27_165', 'IC27_179',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -45,6 +46,8 @@ const F: Record<string, EngineCard> = {
   HERO: src('HERO', { aspects: ['Heroism'] }),
   GUARD: src('GUARD', { keywords: [{ name: 'Sentinel' }] }),
   BRUTE: src('BRUTE', { power: 5, hp: 9 }),
+  RES: src('RES', { traits: ['RESISTANCE'] }),
+  WEAK: src('WEAK', { power: 1, hp: 1 }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -562,5 +565,116 @@ describe('IC27 units with a When Played, On Attack or When Defeated ability', ()
     expect(declinable(s)).toBe(true)
     const wat = s.players.player.units.find(u => u.cardId === 'IC27_143')!
     expect(unitHasKeyword(s, wat, 'Sentinel')).toBe(true)
+  })
+})
+
+const played = (s: GameState, cardId: string) => s.players.player.units.find(u => u.cardId === cardId)!
+
+describe('IC27 units: When Played', () => {
+  it('IC27_109 Supreme Leader Snoke: 4 damage to each other unit, and a card for each friendly unit defeated', () => {
+    const s = play(board({ hand: ['IC27_109'], units: [unit('w', 'WEAK'), unit('p', 'PLAIN'), unit('t', 'TOUGH')] }, { units: [unit('e', 'WEAK')] }), 'IC27_109')
+    expect([U(s, 'w'), U(s, 'p'), U(s, 'e'), U(s, 't')!.damage, played(s, 'IC27_109').damage]).toEqual([undefined, undefined, undefined, 4, 0])
+    expect(s.players.player.hand).toHaveLength(2)
+    expect(has(s, played(s, 'IC27_109').instanceId, 'Overwhelm')).toBe(true)
+  })
+
+  it("IC27_110 Supremacy: damage to the chosen base equal to half its remaining HP, rounded down", () => {
+    const s = play(board({ hand: ['IC27_110'], base: { ...player().base, damage: 3 } }, { base: { ...player().base, damage: 9 } }), 'IC27_110')
+    expect(choice(s).kind).toBe('choosePlayerThen')
+    expect(declinable(s)).toBe(false)
+    expect(baseDamage(accept(s, { optionIndex: 0 }))).toBe(9 + 10)
+    expect(ownBase(accept(s, { optionIndex: 1 }))).toBe(3 + 13)
+  })
+
+  it('IC27_163 Bo-Katan Kryze: Shielded, and each enemy unit gets -7/-0 for the phase', () => {
+    const s = play(board({ hand: ['IC27_163'], units: [unit('f', 'BRUTE')] }, { units: [unit('e', 'BRUTE')] }), 'IC27_163')
+    expect([effectivePower(s, U(s, 'e')!), effectivePower(s, U(s, 'f')!)]).toEqual([0, 5])
+    expect(tokensOn(s, played(s, 'IC27_163').instanceId, TOKEN_SHIELD)).toBe(1)
+  })
+
+  it("IC27_165 Luke Skywalker: may put an enemy non-leader unit on the bottom of its owner's deck, and its owner draws 2", () => {
+    const s = play(board({ hand: ['IC27_165'], units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'TOUGH')] }), 'IC27_165')
+    expect(unitOffers(s)).toEqual(['e'])
+    expect(declinable(s)).toBe(true)
+    const done = accept(s, { targetInstanceId: 'e' })
+    expect(U(done, 'e')).toBeUndefined()
+    expect(done.players.opponent.deck.at(-1)).toBe('TOUGH')
+    expect([done.players.opponent.hand.length, done.players.player.hand.length]).toEqual([2, 0])
+  })
+})
+
+describe('IC27 units: On Attack', () => {
+  it('IC27_014 Dryden Vos: may deal 1 to a friendly unit, and an Experience token to it if it survives', () => {
+    const s = attackBase(board({ units: [unit('d', 'IC27_014'), unit('p', 'PLAIN'), unit('w', 'WEAK')] }, { units: [unit('e', 'PLAIN')] }), 'd')
+    expect(unitOffers(s)).toEqual(['d', 'p', 'w'])
+    expect(declinable(s)).toBe(true)
+    const survived = accept(s, { targetInstanceId: 'p' })
+    expect([U(survived, 'p')!.damage, tokensOn(survived, 'p', TOKEN_EXPERIENCE)]).toEqual([1, 1])
+    expect(U(accept(s, { targetInstanceId: 'w' }), 'w')).toBeUndefined()
+  })
+
+  it('IC27_031 BB-8: heals 1 from a friendly unit, and if it does, deals 1 to an enemy unit', () => {
+    const s = attackBase(board({ units: [unit('b', 'IC27_031'), unit('p', 'PLAIN', { damage: 2 }), unit('q', 'PLAIN')] }, { units: [unit('e', 'TOUGH')] }), 'b')
+    expect(unitOffers(s)).toEqual(['p'])
+    expect(declinable(s)).toBe(false)
+    const healed = accept(s, { targetInstanceId: 'p' })
+    expect(U(healed, 'p')!.damage).toBe(1)
+    expect(choice(healed)).toMatchObject({ kind: 'selectDamageTarget', amount: 1, unitTargets: ['e'], baseTargets: [] })
+    noChoice(attackBase(board({ units: [unit('b', 'IC27_031'), unit('q', 'PLAIN')] }, { units: [unit('e', 'TOUGH')] }), 'b'))
+  })
+
+  it('IC27_040 Rose Tico: Shielded, and may give a Shield token to another Resistance unit', () => {
+    const rose = play(board({ hand: ['IC27_040'] }), 'IC27_040')
+    expect(tokensOn(rose, played(rose, 'IC27_040').instanceId, TOKEN_SHIELD)).toBe(1)
+    const s = attackBase(board({ units: [unit('r', 'IC27_040'), unit('f', 'RES'), unit('p', 'PLAIN')] }, { units: [unit('e', 'RES')] }), 'r')
+    expect(unitOffers(s)).toEqual(['e', 'f'])
+    expect(declinable(s)).toBe(true)
+    expect(tokensOn(accept(s, { targetInstanceId: 'f' }), 'f', TOKEN_SHIELD)).toBe(1)
+  })
+
+  it('IC27_179 Morgan Elsbeth: reveals the top card, draws it if it costs 6 or more, and otherwise discards it', () => {
+    const big = attackBase(board({ units: [unit('m', 'IC27_179')], deck: ['BIG', 'PLAIN'] }), 'm')
+    expect([big.players.player.hand, big.players.player.deck]).toEqual([['BIG'], ['PLAIN']])
+    const small = attackBase(board({ units: [unit('m', 'IC27_179')], deck: ['PLAIN', 'BIG'] }), 'm')
+    expect([small.players.player.hand, small.players.player.discard, small.players.player.deck]).toEqual([[], ['PLAIN'], ['BIG']])
+  })
+})
+
+describe('IC27 units: When Defeated', () => {
+  it('IC27_056 Allegiant General Pryde: an Experience token to the friendly unit with the most power, a tie chosen', () => {
+    const one = defeatUnit(board({ units: [unit('g', 'IC27_056'), unit('p', 'PLAIN'), unit('b', 'BRUTE')] }, { units: [unit('e', 'BRUTE', { damage: 0 })] }), 'g')
+    expect(unitOffers(one)).toEqual(['b'])
+    expect(declinable(one)).toBe(false)
+    const tied = defeatUnit(board({ units: [unit('g', 'IC27_056'), unit('p', 'PLAIN'), unit('q', 'PLAIN')] }), 'g')
+    expect(unitOffers(tied)).toEqual(['p', 'q'])
+    noChoice(defeatUnit(board({ units: [unit('g', 'IC27_056')] }), 'g'))
+  })
+})
+
+describe('IC27 units: when another card enters play', () => {
+  it('IC27_076 Clone Commander Cody: an Experience token to another friendly Republic unit entering play', () => {
+    const rep = play(board({ hand: ['REP'], units: [unit('c', 'IC27_076')] }), 'REP')
+    expect(tokensOn(rep, played(rep, 'REP').instanceId, TOKEN_EXPERIENCE)).toBe(1)
+    const plain = play(board({ hand: ['PLAIN'], units: [unit('c', 'IC27_076')] }), 'PLAIN')
+    expect(tokensOn(plain, played(plain, 'PLAIN').instanceId, TOKEN_EXPERIENCE)).toBe(0)
+    const self = play(board({ hand: ['IC27_076'] }), 'IC27_076')
+    expect(tokensOn(self, played(self, 'IC27_076').instanceId, TOKEN_EXPERIENCE)).toBe(0)
+  })
+
+  it('IC27_115 Poe Dameron: +1/+0 for the phase when you play another Resistance card', () => {
+    const s = play(board({ hand: ['RES'], units: [unit('p', 'IC27_115')] }), 'RES')
+    expect(effectivePower(s, U(s, 'p')!)).toBe(3)
+    const plain = play(board({ hand: ['PLAIN'], units: [unit('p', 'IC27_115')] }), 'PLAIN')
+    expect(effectivePower(plain, U(plain, 'p')!)).toBe(2)
+    const self = play(board({ hand: ['IC27_115'] }), 'IC27_115')
+    expect(effectivePower(self, played(self, 'IC27_115'))).toBe(2)
+  })
+
+  it('IC27_117 Hera Syndulla: 1 damage to a base when you play another Rebel card', () => {
+    const s = play(board({ hand: ['REB'], units: [unit('h', 'IC27_117')] }), 'REB')
+    expect(choice(s)).toMatchObject({ kind: 'selectDamageTarget', amount: 1, unitTargets: [] })
+    expect(declinable(s)).toBe(false)
+    noChoice(play(board({ hand: ['PLAIN'], units: [unit('h', 'IC27_117')] }), 'PLAIN'))
+    noChoice(play(board({ hand: ['IC27_117'] }), 'IC27_117'))
   })
 })
