@@ -29,6 +29,7 @@ const BUILT = [
   'IC27_013', 'IC27_023', 'IC27_034', 'IC27_037', 'IC27_039', 'IC27_062', 'IC27_067', 'IC27_081', 'IC27_083', 'IC27_101', 'IC27_116', 'IC27_124',
   'IC27_143', 'IC27_160', 'IC27_162',
   'IC27_014', 'IC27_031', 'IC27_040', 'IC27_056', 'IC27_076', 'IC27_109', 'IC27_110', 'IC27_115', 'IC27_117', 'IC27_163', 'IC27_165', 'IC27_179',
+  'IC27_045', 'IC27_070', 'IC27_102', 'IC27_104', 'IC27_107', 'IC27_113', 'IC27_126', 'IC27_157',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -676,5 +677,87 @@ describe('IC27 units: when another card enters play', () => {
     expect(declinable(s)).toBe(false)
     noChoice(play(board({ hand: ['PLAIN'], units: [unit('h', 'IC27_117')] }), 'PLAIN'))
     noChoice(play(board({ hand: ['IC27_117'] }), 'IC27_117'))
+  })
+})
+
+const useAction = (s: GameState, id: string) => resolve(s, { type: 'useAbility', instanceId: id, cardId: U(s, id)!.cardId, index: 0 })
+
+describe('IC27 units: an Action that exhausts the unit', () => {
+  it('IC27_107 Aurra Sing: Hidden, and exhausts to deal 4 damage to a unit on either side', () => {
+    const s = useAction(board({ units: [unit('a', 'IC27_107'), unit('f', 'TOUGH')] }, { units: [unit('e', 'TOUGH')] }), 'a')
+    expect(U(s, 'a')!.exhausted).toBe(true)
+    expect(choice(s)).toMatchObject({ kind: 'selectDamageTarget', amount: 4, baseTargets: [] })
+    expect(unitOffers(s)).toEqual(['a', 'e', 'f'])
+    expect(U(accept(s, { targetInstanceId: 'e' }), 'e')!.damage).toBe(4)
+    expect(has(board({ units: [unit('a', 'IC27_107')] }), 'a', 'Hidden')).toBe(true)
+  })
+
+  it('IC27_070 C-3PO: exhausts to give an Experience token to another unit, and draws if it then has 6 or more power', () => {
+    const s = useAction(board({ units: [unit('c', 'IC27_070'), unit('b', 'BRUTE'), unit('p', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] }), 'c')
+    expect(unitOffers(s)).toEqual(['b', 'e', 'p'])
+    const big = accept(s, { targetInstanceId: 'b' })
+    expect([tokensOn(big, 'b', TOKEN_EXPERIENCE), big.players.player.hand.length]).toEqual([1, 1])
+    const small = accept(s, { targetInstanceId: 'p' })
+    expect([tokensOn(small, 'p', TOKEN_EXPERIENCE), small.players.player.hand.length]).toEqual([1, 0])
+  })
+})
+
+describe('IC27 units: On Attack, second batch', () => {
+  it('IC27_102 Third Sister: 1 damage to a friendly ground unit and 1 to an enemy ground unit', () => {
+    const s = attackBase(board({ units: [unit('t', 'IC27_102'), unit('f', 'TOUGH'), unit('sp', 'PLAIN', { arena: 'space' })] }, { units: [unit('e', 'TOUGH')] }), 't')
+    // Two choices are owed at once, one per side, both mandatory.
+    expect(s.pendingChoices!.map(c => (c as Extract<PendingChoice, { kind: 'selectDamageTarget' }>).unitTargets)).toEqual([['t', 'f'], ['e']])
+    expect(declinable(s)).toBe(false)
+    const second = resolve(s, { type: 'acceptChoice', choiceId: s.pendingChoices![0].id, targetInstanceId: 'f' })
+    const done = resolve(second, { type: 'acceptChoice', choiceId: second.pendingChoices![0].id, targetInstanceId: 'e' })
+    expect([U(done, 'f')!.damage, U(done, 'e')!.damage]).toEqual([1, 1])
+  })
+
+  it("IC27_104 The Inquisitor's TIE: each player with 4 or more cards in hand discards a card", () => {
+    const four = ['PLAIN', 'PLAIN', 'PLAIN', 'PLAIN']
+    const s = attackBase(board({ units: [unit('t', 'IC27_104', { arena: 'space' })], hand: four }, { hand: ['PLAIN', 'PLAIN', 'PLAIN'] }), 't')
+    expect(s.pendingChoices).toHaveLength(1)
+    expect(choice(s)).toMatchObject({ kind: 'selectDiscard', controller: 'player' })
+    const both = attackBase(board({ units: [unit('t', 'IC27_104', { arena: 'space' })], hand: four }, { hand: four }), 't')
+    expect(both.pendingChoices!.map(c => c.controller).sort()).toEqual(['opponent', 'player'])
+  })
+
+  it('IC27_113 Ezra Bridger: Raid 2, and gives another friendly Heroism unit Raid 2 for the phase', () => {
+    const s = attackBase(board({ units: [unit('z', 'IC27_113'), unit('h', 'HERO'), unit('p', 'PLAIN')] }, { units: [unit('e', 'HERO')] }), 'z')
+    expect(unitOffers(s)).toEqual(['h'])
+    expect(declinable(s)).toBe(false)
+    expect(has(accept(s, { targetInstanceId: 'h' }), 'h', 'Raid')).toBe(true)
+  })
+
+  it("IC27_126 Saw Gerrera: may double another friendly unit's power for the phase", () => {
+    const s = attackBase(board({ units: [unit('g', 'IC27_126'), unit('b', 'BRUTE')] }, { units: [unit('e', 'PLAIN')] }), 'g')
+    expect(unitOffers(s)).toEqual(['b'])
+    expect(declinable(s)).toBe(true)
+    const done = accept(s, { targetInstanceId: 'b' })
+    expect(effectivePower(done, U(done, 'b')!)).toBe(10)
+  })
+
+  it('IC27_157 The Mandalorian: Shielded, and an exhausted defender gets -4/-0 for the attack', () => {
+    const tired = attackUnit(board({ units: [unit('m', 'IC27_157')] }, { units: [unit('e', 'BRUTE', { exhausted: true })] }), 'm', 'e')
+    expect(U(tired, 'm')!.damage).toBe(1)
+    const fresh = attackUnit(board({ units: [unit('m', 'IC27_157')] }, { units: [unit('e', 'BRUTE')] }), 'm', 'e')
+    expect(U(fresh, 'm')).toBeUndefined()
+  })
+})
+
+describe("IC27_045 Qi'ra: two Experience tokens when played, and when defeated may give that many to a unit", () => {
+  it('When Played: two Experience tokens to herself', () => {
+    const s = play(board({ hand: ['IC27_045'] }), 'IC27_045')
+    expect(tokensOn(s, played(s, 'IC27_045').instanceId, TOKEN_EXPERIENCE)).toBe(2)
+  })
+
+  it('When Defeated: may give a unit one Experience token for each that was on her', () => {
+    const xp = (n: number) => Array.from({ length: n }, () => ({ cardId: TOKEN_EXPERIENCE, owner: 'player' as const }))
+    const s = defeatUnit(board({ units: [unit('q', 'IC27_045', { upgrades: xp(3) }), unit('f', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] }), 'q')
+    expect(choice(s)).toMatchObject({ kind: 'mayGiveTokens', count: 3 })
+    expect(unitOffers(s)).toEqual(['e', 'f'])
+    expect(declinable(s)).toBe(true)
+    expect(tokensOn(accept(s, { targetInstanceId: 'f' }), 'f', TOKEN_EXPERIENCE)).toBe(3)
+    noChoice(defeatUnit(board({ units: [unit('q', 'IC27_045'), unit('f', 'PLAIN')] }), 'q'))
   })
 })
