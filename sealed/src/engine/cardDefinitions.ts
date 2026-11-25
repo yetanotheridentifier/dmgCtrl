@@ -15738,6 +15738,55 @@ registerCard('IC27_115', { abilities: [{ trigger: 'whenPlayCard', description: '
 registerCard('IC27_117', { abilities: [{ trigger: 'whenPlayCard', description: 'When you play another Rebel card: Deal 1 damage to a base.', effect: (s, ctx) => // Hera Syndulla
   (playsAnother('Rebel')(s, ctx) ? damageChoice(s, ctx, 1, [], BOTH_BASES) : s) }] })
 
+// IC27 units, third batch. Printed keywords (Hidden, Shielded, Raid) come from the card text.
+registerCard('IC27_107', { actionAbilities: [{ // Aurra Sing
+  description: 'Deal 4 damage to a unit.',
+  exhaustCost: true,
+  usable: s => allUnits(s).length > 0,
+  effect: (s, ctx) => damageChoice(s, ctx, 4, allUnits(s)),
+}] })
+registerCard('IC27_070', { // C-3PO
+  actionAbilities: [{
+    description: 'Give an Experience token to another unit. Then, if it has 6 or more power, draw a card.',
+    exhaustCost: true,
+    usable: (s, u) => allUnits(s).some(x => x.instanceId !== u.instanceId),
+    effect: (s, ctx) => unitThen(s, ctx as Resumable, pickedIds(s, ctx, pickOther), 'give an Experience token to another unit', 'help', false),
+  }],
+  ifYouDo: (s, ctx) => {
+    const next = giveToken(s, ctx.targetInstanceId!, TOKEN_EXPERIENCE)
+    const it = findUnit(next, ctx.targetInstanceId!)?.unit
+    return it && effectivePower(next, it) >= 6 ? drawCards(next, ctx.owner, 1) : next
+  },
+})
+registerCard('IC27_102', attacks('Deal 1 damage to a friendly ground unit and 1 damage to an enemy ground unit.', (s, ctx) => { // Third Sister
+  const ground = (side: PlayerId) => s.players[side].units.filter(u => u.arena === 'ground').map(u => u.instanceId)
+  const pick = (st: GameState, side: PlayerId, tag: string) => {
+    const targets = ground(side)
+    return targets.length ? pushChoice(st, { kind: 'selectDamageTarget', id: `${ctx.sourceInstanceId}-${tag}`, controller: ctx.owner, amount: 1, unitTargets: targets, baseTargets: [] }) : st
+  }
+  return pick(pick(s, ctx.owner, 'friendly'), opponentOf(ctx.owner), 'enemy')
+}))
+registerCard('IC27_104', attacks('Each player with 4 or more cards in their hand discards a card from their hand.', (s, ctx) => // The Inquisitor's TIE
+  BOTH_BASES.reduce((acc, p) => (acc.players[p].hand.length >= 4 ? discards(acc, p, 1, `${ctx.sourceInstanceId}-${p}`) : acc), s)))
+registerCard('IC27_113', onAttack(buffWp('Give another friendly Heroism unit Raid 2 for this phase.', pickAll(pickFriendly, pickOther, pickAspect('Heroism')), () => ({ keywords: [KW.raid(2)] }), false))) // Ezra Bridger
+// "Double its power" adds its power as it stands when the ability resolves, for the phase.
+registerCard('IC27_126', unitThenOa("You may double another friendly unit's power for this phase.", pickAll(pickFriendly, pickOther), // Saw Gerrera
+  "double another friendly unit's power for this phase", 'help', true, (s, ctx) => {
+    const it = findUnit(s, ctx.targetInstanceId!)?.unit
+    return it ? addLastingEffect(s, { targetInstanceId: it.instanceId, power: effectivePower(s, it) }) : s
+  }))
+registerCard('IC27_157', attacks('If the defending unit is exhausted, it gets -4/-0 for this attack.', (s, ctx) => { // The Mandalorian
+  const d = defenderOf(s, ctx)
+  return d?.exhausted ? forThisAttack(s, d.instanceId, -4) : s
+}))
+registerCard('IC27_045', { abilities: [ // Qi'ra
+  ...expSelfWp('Give 2 Experience tokens to this unit.', 2).abilities,
+  ...whenDefeated('Choose a unit. You may give an Experience token to it for each Experience token that was on this unit.', (s, ctx) => {
+    const n = ctx.defeatedUnit?.upgrades.filter(up => up.cardId === TOKEN_EXPERIENCE).length ?? 0
+    return n > 0 ? expChoice(s, ctx, allUnits(s).map(u => u.instanceId), n, true) : s
+  }).abilities,
+] })
+
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
   ...whenPlayed("Return a non-leader unit to its owner's hand. Give a Shield token to a friendly unit.", (s, ctx) =>
