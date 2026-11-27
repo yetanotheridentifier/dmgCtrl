@@ -30,6 +30,7 @@ const BUILT = [
   'IC27_143', 'IC27_160', 'IC27_162',
   'IC27_014', 'IC27_031', 'IC27_040', 'IC27_056', 'IC27_076', 'IC27_109', 'IC27_110', 'IC27_115', 'IC27_117', 'IC27_163', 'IC27_165', 'IC27_179',
   'IC27_045', 'IC27_070', 'IC27_102', 'IC27_104', 'IC27_107', 'IC27_113', 'IC27_126', 'IC27_157',
+  'IC27_029', 'IC27_068', 'IC27_077', 'IC27_084', 'IC27_119', 'IC27_144', 'IC27_155',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -49,6 +50,8 @@ const F: Record<string, EngineCard> = {
   BRUTE: src('BRUTE', { power: 5, hp: 9 }),
   RES: src('RES', { traits: ['RESISTANCE'] }),
   WEAK: src('WEAK', { power: 1, hp: 1 }),
+  VIL: src('VIL', { cost: 12, aspects: ['Villainy'] }),
+  EV: card({ id: 'EV', type: 'event', cost: 1 }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -759,5 +762,81 @@ describe("IC27_045 Qi'ra: two Experience tokens when played, and when defeated m
     expect(declinable(s)).toBe(true)
     expect(tokensOn(accept(s, { targetInstanceId: 'f' }), 'f', TOKEN_EXPERIENCE)).toBe(3)
     noChoice(defeatUnit(board({ units: [unit('q', 'IC27_045'), unit('f', 'PLAIN')] }), 'q'))
+  })
+})
+
+const xpOn = (n: number) => Array.from({ length: n }, () => ({ cardId: TOKEN_EXPERIENCE, owner: 'player' as const }))
+
+describe('IC27 units: When Played, fourth batch', () => {
+  it('IC27_029 Chimaera: Shielded; an Experience token to each friendly unit per upgrade on it, then heal 1 from your base per friendly upgrade', () => {
+    const s = play(board({ hand: ['IC27_029'], base: { ...player().base, damage: 10 }, units: [unit('a', 'PLAIN', { upgrades: xpOn(2) }), unit('p', 'PLAIN')] },
+      { units: [unit('e', 'PLAIN', { upgrades: xpOn(1) })] }), 'IC27_029')
+    // Shielded and the When Played are both owed, and their controller orders them.
+    expect(choice(s).kind).toBe('chooseNextTrigger')
+    const outcome = (optionIndex: number) => {
+      const done = accept(s, { optionIndex })
+      noChoice(done)
+      const chimaera = played(done, 'IC27_029').instanceId
+      return [...['a', chimaera, 'p', 'e'].map(id => tokensOn(done, id, TOKEN_EXPERIENCE)), tokensOn(done, chimaera, TOKEN_SHIELD), ownBase(done)]
+    }
+    // Shield first: a gets 2 more, Chimaera 1 for its Shield, p none; then 4 + 2 friendly upgrades heal 6.
+    // Ability first: Chimaera has nothing yet; 4 friendly upgrades heal 4, then the Shield arrives.
+    expect([outcome(0), outcome(1)]).toEqual(expect.arrayContaining([[4, 1, 0, 1, 1, 4], [4, 0, 0, 1, 1, 6]]))
+  })
+
+  it('IC27_068 Devastator: Overwhelm; searches the top 5 for a Villainy unit costing 12 or less and plays it free', () => {
+    const s = play(board({ hand: ['IC27_068'], deck: ['PLAIN', 'VIL', 'BIG'] }), 'IC27_068')
+    expect(choice(s)).toMatchObject({ kind: 'searchPlayFree', revealed: ['PLAIN', 'VIL', 'BIG'], eligibleIndices: [1], budget: 12, playOne: true })
+    expect(has(s, played(s, 'IC27_068').instanceId, 'Overwhelm')).toBe(true)
+  })
+
+  it("IC27_077 Mon Mothma: may attack with another unit, even exhausted; it gains Overwhelm and can't attack bases", () => {
+    const s = play(board({ hand: ['IC27_077'], units: [unit('b', 'BRUTE', { exhausted: true })] }, { units: [unit('e', 'WEAK')] }), 'IC27_077')
+    expect(declinable(s)).toBe(true)
+    expect(legalMoves(s).some(m => m.type === 'attack' && m.attackerId === 'b' && m.target.kind === 'base')).toBe(false)
+    const done = resolve(s, { type: 'attack', attackerId: 'b', choiceId: choice(s).id, target: { kind: 'unit', instanceId: 'e' } })
+    expect([U(done, 'e'), baseDamage(done), has(done, 'b', 'Overwhelm')]).toEqual([undefined, 4, false])
+  })
+
+  it("IC27_119 Sabine Wren: Saboteur; discards 2 from a chosen deck, then may deal the difference in their costs to a unit", () => {
+    const s = play(board({ hand: ['IC27_119'] }, { deck: ['BIG', 'PLAIN', 'PLAIN'], units: [unit('e', 'TOUGH')] }), 'IC27_119')
+    expect(choice(s).kind).toBe('choosePlayerThen')
+    const milled = accept(s, { optionIndex: 0 })
+    expect(milled.players.opponent.discard).toEqual(['BIG', 'PLAIN'])
+    expect(choice(milled)).toMatchObject({ kind: 'selectDamageTarget', amount: 4 })
+    expect(declinable(milled)).toBe(true)
+    const same = accept(play(board({ hand: ['IC27_119'] }, { deck: ['PLAIN', 'PLAIN'], units: [unit('e', 'TOUGH')] }), 'IC27_119'), { optionIndex: 0 })
+    noChoice(same)
+  })
+
+  it('IC27_155 Han Solo: Saboteur; draws any card from the top 10, then discards a random card from hand', () => {
+    const s = play(board({ hand: ['IC27_155', 'PLAIN'], deck: ['TOUGH', 'BIG'] }), 'IC27_155')
+    expect(choice(s)).toMatchObject({ kind: 'searchDraw', eligibleIndices: [0, 1] })
+    const done = accept(s, { deckIndex: 1 })
+    expect([done.players.player.hand.length, done.players.player.discard.length]).toEqual([1, 1])
+  })
+})
+
+describe('IC27 units: On Attack and When Defeated, fourth batch', () => {
+  it('IC27_084 Negotiator: Sentinel; On Attack and When Defeated, resources the top card, then may return a friendly resource to hand', () => {
+    const s = attackBase(board({ units: [unit('n', 'IC27_084', { arena: 'space' })], resources: ready(3), deck: ['BIG', 'PLAIN'] }), 'n')
+    expect(s.players.player.resources).toHaveLength(4)
+    expect(declinable(s)).toBe(true)
+    expect(choice(s).kind).toBe('selectCardThen')
+    const back = accept(s, { optionIndex: 0 })
+    expect([back.players.player.resources.length, back.players.player.hand.length]).toEqual([3, 1])
+    const died = defeatUnit(board({ units: [unit('n', 'IC27_084', { arena: 'space' })], resources: ready(3), deck: ['BIG'] }), 'n')
+    expect(died.players.player.resources).toHaveLength(4)
+    expect(has(board({ units: [unit('n', 'IC27_084', { arena: 'space' })] }), 'n', 'Sentinel')).toBe(true)
+  })
+
+  it('IC27_144 Jango Fett: Ambush; When Defeated, may discard a card to return an event from your discard pile to hand', () => {
+    const s = defeatUnit(board({ units: [unit('j', 'IC27_144')], hand: ['PLAIN'], discard: ['EV'] }), 'j')
+    expect(choice(s)).toMatchObject({ kind: 'selectDiscard' })
+    expect(declinable(s)).toBe(true)
+    const discarded = accept(s, { handIndex: 0 })
+    expect(choice(discarded)).toMatchObject({ kind: 'selectFromDiscard', candidates: ['EV'] })
+    expect(accept(discarded, { optionIndex: 0 }).players.player.hand).toEqual(['EV'])
+    noChoice(defeatUnit(board({ units: [unit('j', 'IC27_144')], discard: ['EV'] }), 'j'))
   })
 })
