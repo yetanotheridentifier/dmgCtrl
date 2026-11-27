@@ -3364,11 +3364,12 @@ registerCard('SHD_198', { // Omega
 
 /**
  * "Search the top N for any number of <X> units with combined cost C or less and play each free."
+ * `playOne` is the single-unit form, "for a <X> unit that costs C or less and play it for free".
  *
  * The window is held OUT of the deck while the choice stands, as Admiral Ackbar's is: leaving it in
  * place duplicated the cards, since the choice bottoms its own leftovers when it ends.
  */
-const searchPlayFreeWp = (description: string, depth: number, budget: number, filter: { trait?: string; aspect?: string }) =>
+const searchPlayFreeWp = (description: string, depth: number, budget: number, filter: { trait?: string; aspect?: string }, playOne = false) =>
   whenPlayed(description, (s: GameState, ctx: EventCtx) => {
     const p = s.players[ctx.owner]
     const revealed = p.deck.slice(0, searchCount(s, ctx.owner, depth))
@@ -3381,7 +3382,7 @@ const searchPlayFreeWp = (description: string, depth: number, budget: number, fi
       return [i]
     })
     const pulled = updatePlayer(s, ctx.owner, { deck: p.deck.slice(revealed.length) })
-    return pushChoice(pulled, { kind: 'searchPlayFree', id: ctx.sourceInstanceId!, controller: ctx.owner, revealed, eligibleIndices, budget, filter })
+    return pushChoice(pulled, { kind: 'searchPlayFree', id: ctx.sourceInstanceId!, controller: ctx.owner, revealed, eligibleIndices, budget, filter, ...(playOne ? { playOne } : {}) })
   })
 
 registerCard('LAW_063', searchPlayFreeWp('Search the top 10 cards of your deck for any number of Droid units with combined cost 5 or less and play each of them for free.', 10, 5, { trait: 'Droid' })) // L3-37
@@ -15786,6 +15787,44 @@ registerCard('IC27_045', { abilities: [ // Qi'ra
     return n > 0 ? expChoice(s, ctx, allUnits(s).map(u => u.instanceId), n, true) : s
   }).abilities,
 ] })
+
+// IC27 units, fourth batch. Printed keywords (Shielded, Overwhelm, Saboteur, Sentinel, Ambush) come from the card text.
+// "Then" counts the friendly upgrades after the Experience tokens, so the new tokens heal too.
+registerCard('IC27_029', whenPlayed('Give an Experience token to each friendly unit for each upgrade on it. Then, heal 1 damage from your base for each friendly upgrade.', (s, ctx) => { // Chimaera
+  const given = s.players[ctx.owner].units.reduce((acc, u) => (u.upgrades.length ? giveTokens(acc, u.instanceId, TOKEN_EXPERIENCE, u.upgrades.length) : acc), s)
+  const upgrades = given.players[ctx.owner].units.reduce((n, u) => n + u.upgrades.length, 0)
+  return upgrades ? healBase(given, ctx.owner, upgrades) : given
+}))
+registerCard('IC27_068', searchPlayFreeWp('Search the top 5 cards of your deck for a Villainy unit that costs 12 or less and play it for free.', 5, 12, { aspect: 'Villainy' }, true)) // Devastator
+const GRANT_MOTHMA_ABYSS = 'GRANT_MOTHMA_ABYSS'
+registerCard(GRANT_MOTHMA_ABYSS, { sourceCardId: 'IC27_077', cannotAttackBases: () => true, conditionalKeywords: () => [KW.overwhelm] })
+registerCard('IC27_077', attackWp("You may attack with another unit, even if it's exhausted. For this attack, it gains Overwhelm and can't attack bases.", // Mon Mothma
+  { optional: true, another: true, exhausted: true, grantCardId: GRANT_MOTHMA_ABYSS }))
+registerCard('IC27_119', { // Sabine Wren
+  ...whenPlayed("Discard 2 cards from a deck. You may deal damage to a unit equal to the difference in those cards' costs.", (s, ctx) => choosePlayer(s, ctx, 'discard 2 cards from their deck')),
+  ifYouDo: (s, ctx) => {
+    const [next, milled] = millTop(s, ctx.playerChosen!, 2)
+    const amount = milled.length === 2 ? Math.abs((s.cards[milled[0]]?.cost ?? 0) - (s.cards[milled[1]]?.cost ?? 0)) : 0
+    return amount > 0 ? damageChoice(next, ctx, amount, allUnits(next), [], true) : next
+  },
+})
+registerCard('IC27_155', { // Han Solo
+  ...whenPlayed('Search the top 10 cards of your deck for a card and draw it, then discard a random card from your hand.', (s, ctx) => searchDrawChoice(s, ctx, 10, () => true, 1, resume(ctx))),
+  ifYouDo: (s, ctx) => discardAtRandom(s, ctx.owner),
+})
+registerCard('IC27_084', { // Negotiator
+  ...onAttack(alsoAt(whenPlayed('Resource the top card of your deck. Then, you may return a friendly resource to its owner\'s hand.', (s, ctx) =>
+    resourceThen(resourceTopOfDeck(s, ctx.owner), ctx, { holder: ctx.owner, optional: true, step: 'negotiator', text: "return a friendly resource to its owner's hand" })), 'whenDefeated')),
+  ifYouDo: (s, ctx) => { const pick = resourcePicked(s, ctx); return pick ? returnResourceToHand(s, pick.holder, pick.index) : s },
+})
+registerCard('IC27_144', { // Jango Fett
+  ...whenDefeated('You may discard a card from your hand. If you do, return an event from your discard pile to your hand.', (s, ctx) =>
+    (s.players[ctx.owner].hand.length ? pushChoice(s, { kind: 'selectDiscard', id: `${ctx.sourceInstanceId}-jango`, controller: ctx.owner, count: 1, optional: true, then: { ifYouDo: resume(ctx as Resumable, 'jango') } }) : s)),
+  ifYouDo: (s, ctx) => {
+    const events = s.players[ctx.owner].discard.filter(id => s.cards[id]?.type === 'event')
+    return events.length ? pushChoice(s, { kind: 'selectFromDiscard', id: `${ctx.sourceInstanceId}-event`, controller: ctx.owner, candidates: events, optional: false }) : s
+  },
+})
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling

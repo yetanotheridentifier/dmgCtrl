@@ -2526,6 +2526,13 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_113', name: 'Ezra Bridger' },
   { id: 'IC27_126', name: 'Saw Gerrera' },
   { id: 'IC27_157', name: 'The Mandalorian' },
+  { id: 'IC27_029', name: 'Chimaera' },
+  { id: 'IC27_068', name: 'Devastator' },
+  { id: 'IC27_077', name: 'Mon Mothma' },
+  { id: 'IC27_084', name: 'Negotiator' },
+  { id: 'IC27_119', name: 'Sabine Wren' },
+  { id: 'IC27_144', name: 'Jango Fett' },
+  { id: 'IC27_155', name: 'Han Solo' },
 ]
 
 /**
