@@ -17,21 +17,13 @@ order is a decision about attention rather than a dependency.
 Ordered on one principle: **correctness, then structure, then calibration.** Anything that changes the
 engine or the horizon invalidates a calibration done before it.
 
-1. **Re-read the leader ratings on pool decks, over several suites.** The matrix suites are now built
-   from opened sealed pools by the pool deck builder (turn-1 and removal guidelines, deliberate
-   splashes), so the ratings in [experiments.md](experiments.md), measured on whole-set decks, want
-   re-measuring on those built decks before they are relied on. Most of the bottom of that ranking was
-   **pool-dependent rather than misplayed** (Grogu, Bo-Katan Kryze, Moff Gideon, The Mandalorian, Vane),
-   and Sabine Wren's rating predates the closing pass being modelled.
-
-   **Whether a different deck suite moves a leader's rating is still open**, and is now worth asking:
-   a pool varies which cards a leader can have at all, where a seed used to vary only the draw from the
-   whole set. Each suite is a separate seed, and a payload played on different decks is refused. Per-card
-   win rates need far more decks than 52 before a card-sized effect clears the noise, and several pool
-   suites are how they get them. The pack model's three estimates (rare leader rate, foil rarity, no
-   repeats within a pack) are the place to calibrate against real openings.
-
 ## Deferred
+
+**Per-card win rates from pool suites.** A pool varies which cards a leader can have at all, so the
+pool suites already banked are a sample of decks as well as of games. Per-card win rates need far more
+decks than one suite's 52 before a card-sized effect clears the noise, and several pool suites are how
+they get them. The pack model's three estimates (rare leader rate, foil rarity, no repeats within a
+pack) are the place to calibrate against real openings.
 
 **One table of bench games across builds**, so "which decks degraded between build X and build Y" is a
 query over stored games rather than another run, keyed on deck source so populations never pool (the

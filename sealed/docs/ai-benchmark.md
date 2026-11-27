@@ -1681,8 +1681,9 @@ included). First player is alternated so seat advantage cancels, which means "i 
 
 **`--seed` picks the deck suite as well as the games.** A different seed builds different cards for the
 same 52 pairings, and the run directory keys on the seed, so several suites bank and resume separately.
-Read one suite's leader ratings as describing that suite: a change to how the generator picks cards
-has moved leaders by up to 12 points (see `experiments.md`). Ratings from runs before the suites were
+Read one suite's leader ratings as describing that suite: a different suite from the same generator
+moves a leader's rating by 3.7 to 6.1 points (sd, set by set), 3 to 5 times its game noise, so ranking
+the middle of a set takes several suites (see `experiments.md`). Ratings from runs before the suites were
 built from pools describe whole-set decks, and do not compare with later ones.
 
 **`--set` picks the set the decks are built from**, ASH when absent. The matrix takes exactly one set,
@@ -1697,9 +1698,14 @@ npm run bench --prefix sealed -- --matrix --games 14 --seed 42 greedy   # ~14 ga
 npm run bench --prefix sealed -- --matrix --set HMW --shard 10 --games 10 --seed 101 beam-reply
 ```
 
-`--games` is games *per cell*, and **the model dominates the cost**: under 40 min at 14 for `greedy`,
-against a **measured 7h 50m** a suite for `beam-reply` at 10 a cell over 10 shards (13,780 games; four
-runs finished within 4 minutes of each other).
+`--games` is games *per cell*, and **the model dominates the cost and the set moves it**. At 10 a cell
+over 10 shards, a `greedy` suite takes **20 to 110 minutes** depending on the set and the suite (LAW and
+HMW 20 to 27, most sets 23 to 40, SEC 26 to 63, JTL 76 to 110), and a `beam-reply` suite takes **15 to 39 hours** a set
+at 8 to 10 shards (HMW 15 h, SOR and LAW 15 to 16 h, ASH, LOF and SHD 21 to 23 h, JTL and TWI 27 h,
+SEC 39 h). **Memory, not cores, sets the `beam-reply` shard count on a long matrix run**: a shard
+grows to about 520 to 640 MB over a run of that length, so on this 8 GB machine 8 shards is the count
+that keeps 1.5 GB free. A JTL `greedy` shard holds about 430 MB, and 15 of them ran the machine into
+swap.
 Budget for the model being measured, not for the example above. It prints strongest/weakest decks,
 by-leader and by-base strength (each deck's average win rate across all opponents) and saves every
 ordered pair to the SQLite `matchups` table. It answers three questions:
