@@ -18,6 +18,8 @@ import minefieldArenaChoice from '../fixtures/reports/minefieldArenaChoice.json'
 import nestedDeployShieldTarget from '../fixtures/reports/nestedDeployShieldTarget.json'
 import palpatinesReturnTwoPlays from '../fixtures/reports/palpatinesReturnTwoPlays.json'
 import plotSpendsBeforePlayUnit from '../fixtures/reports/plotSpendsBeforePlayUnit.json'
+import plotChainStaleCandidate from '../fixtures/reports/plotChainStaleCandidate.json'
+import secSet from '../fixtures/secSet.json'
 import rampResourceReady from '../fixtures/reports/rampResourceReady.json'
 import shieldedSentinelLockout from '../fixtures/reports/shieldedSentinelLockout.json'
 import sabineNothingToPlay from '../fixtures/reports/sabineNothingToPlay.json'
@@ -62,7 +64,7 @@ const ashCards = ashSet as SwuCard[]
 const REPORTS: Record<string, unknown> = {
   advantageToEnemy, attackBuffPersists, baylanExhaust, cassianBaseAttackerAttacked, debuffOnOwnUnit, deployedLeaderExhaust,
   exhaustedLeaderDraw, grassrootsHeal, haulcraftPrompt, hondoDeckTopGreedy, hondoTopCard, kimogilaArena, maeShieldAmbush, minefieldArenaChoice,
-  nestedDeployShieldTarget, palpatinesReturnTwoPlays, plotSpendsBeforePlayUnit, rampResourceReady,
+  nestedDeployShieldTarget, palpatinesReturnTwoPlays, plotChainStaleCandidate, plotSpendsBeforePlayUnit, rampResourceReady,
   sabineNothingToPlay, sabineThenUnit, shieldedSentinelLockout, shieldedSentinelPing, sloaneSelfSentinel, triggerOrderNotOffered,
   triggerProbeOverflow, vaneFriendlyUpgrade, warriorAmbushDecline,
 }
@@ -74,6 +76,7 @@ const REPORTS: Record<string, unknown> = {
 export const REPORT_CARDS: Record<string, SwuCard[]> = {
   vaneFriendlyUpgrade: vaneFriendlyUpgradeCards as SwuCard[],
   hondoDeckTopGreedy: lawSet as unknown as SwuCard[],
+  plotChainStaleCandidate: secSet as unknown as SwuCard[],
 }
 
 /**

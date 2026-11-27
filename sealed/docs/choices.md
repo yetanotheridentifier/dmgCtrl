@@ -714,7 +714,14 @@ card offered out of more than one place at once: `handOrResources`, `handOrDisca
 A paired zone is one zone holding one list, in the order the card names them, so an index past the
 first part names the next. **A card that plays one card out of several places raises one choice over
 a paired zone, never one choice per place**: two choices are two plays, and a mandatory one left
-behind with nothing affordable leaves the player no legal move.
+behind with nothing affordable could only be declined.
+
+**A mandatory play is declined once nothing it names can be played.** Its candidates are re-read when
+it is answered, and another play answered first can take the card it names or spend what it needed:
+a leader's deploy offers every Plot card in resources, and When Has Become Now played out of that
+offer raises its own play over the same cards, so whichever is answered first can empty the other.
+With no candidate left, `skipTrigger` is offered and the play does nothing, rather than leaving the
+player with no legal move.
 
 `free` bypasses the cost and the aspect penalty (CR 8.5), `costDelta` adjusts it, and `waive` forgives
 aspect penalties: all of them, the ones from named icons (Osha's Villainy), or exactly one of the
