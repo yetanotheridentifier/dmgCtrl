@@ -1,0 +1,598 @@
+{
+  "initialState": {
+    "players": {
+      "player": {
+        "leader": {
+          "cardId": "HMW_003",
+          "deployed": false,
+          "epicActionUsed": false,
+          "exhausted": false
+        },
+        "base": {
+          "cardId": "HMW_025",
+          "damage": 0
+        },
+        "hand": [
+          "HMW_245",
+          "HMW_088",
+          "HMW_093",
+          "HMW_103",
+          "HMW_084",
+          "HMW_055"
+        ],
+        "deck": [
+          "HMW_111",
+          "HMW_105",
+          "HMW_109",
+          "HMW_098",
+          "HMW_245",
+          "HMW_150",
+          "HMW_101",
+          "HMW_247",
+          "HMW_253",
+          "HMW_142",
+          "HMW_135",
+          "HMW_131",
+          "SOR_070",
+          "HMW_039",
+          "HMW_084",
+          "HMW_107",
+          "HMW_137",
+          "HMW_090",
+          "SOR_070",
+          "HMW_242",
+          "HMW_245",
+          "HMW_252",
+          "HMW_248",
+          "HMW_086"
+        ],
+        "discard": [],
+        "resources": [],
+        "units": []
+      },
+      "opponent": {
+        "leader": {
+          "cardId": "HMW_008",
+          "deployed": false,
+          "epicActionUsed": false,
+          "exhausted": false
+        },
+        "base": {
+          "cardId": "HMW_021",
+          "damage": 0
+        },
+        "hand": [
+          "HMW_245",
+          "HMW_270",
+          "HMW_104",
+          "HMW_131",
+          "HMW_145",
+          "HMW_069"
+        ],
+        "deck": [
+          "HMW_095",
+          "HMW_110",
+          "HMW_246",
+          "HMW_143",
+          "HMW_252",
+          "HMW_182",
+          "HMW_247",
+          "HMW_036",
+          "HMW_059",
+          "HMW_087",
+          "HMW_270",
+          "HMW_098",
+          "HMW_137",
+          "HMW_242",
+          "HMW_246",
+          "HMW_064",
+          "HMW_119",
+          "HMW_086",
+          "HMW_269",
+          "HMW_059",
+          "HMW_102",
+          "HMW_102",
+          "HMW_151",
+          "HMW_106"
+        ],
+        "discard": [],
+        "resources": [],
+        "units": []
+      }
+    },
+    "initiative": "player",
+    "initiativeTakenBy": null,
+    "activePlayer": "player",
+    "phase": "setup",
+    "round": 1,
+    "consecutivePasses": 0,
+    "regroupResourced": {
+      "player": false,
+      "opponent": false
+    },
+    "instanceCounter": 1,
+    "rngSeed": 1696637547,
+    "setupStage": "mulligan",
+    "winner": null
+  },
+  "moves": [
+    {
+      "by": "player",
+      "action": {
+        "type": "keepHand"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "keepHand"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u2",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u1"
+        },
+        "choiceId": "u2"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "useLeaderAbility",
+        "index": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "HMW_003-leader",
+        "targetInstanceId": "u2"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u4",
+        "targetInstanceId": "u2"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "useLeaderAbility",
+        "index": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "HMW_008-leader",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "HMW_008-leader",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u4",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u3",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u7",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u6",
+        "target": {
+          "kind": "base"
+        },
+        "choiceId": "u7-next"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "deployLeader"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "useLeaderAbility",
+        "index": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "HMW_003-leader",
+        "targetInstanceId": "u7"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u10",
+        "targetInstanceId": "u4"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u5",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u9",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u3",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playEvent",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "deployLeader"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u6",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u8",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u9",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u5"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u15",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u10"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u15",
+        "targetInstanceId": "u9"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u3",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playFromDiscard",
+        "grantIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 0
+      }
+    }
+  ]
+}

@@ -1412,7 +1412,10 @@ function choiceMoves(state: GameState): Action[] {
       }
       case 'chooseNumber': {
         // Sense Through the Force: name any cost from 0 to `max`.
-        for (let n = 0; n <= choice.max; n++) moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: n })
+        // A count of payments is re-priced here: another play answered first can spend what it was
+        // raised against (General Grievous's second unit, before Kelnacca's "pay 3" is answered).
+        const max = choice.costEach ? Math.min(choice.max, Math.floor(payable(state, choice.controller) / choice.costEach)) : choice.max
+        for (let n = 0; n <= max; n++) moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: n })
         break
       }
       case 'chooseMode': {

@@ -893,7 +893,8 @@ one writer in `bench/reports.ts`. A matrix drop is written by the child process 
 payload it hands its parent names the file rather than carrying the game, so the merged run records
 each drop's cell, seed, reason, the error message for a `threw`, and its fixture's path. The readout
 groups the drops by reason and message, most frequent first. A fixture from a set other than ASH
-replays with that set's cards passed as `extra` (`replay(fixture, poolFor(['SEC']))`).
+replays with that set's cards passed as `extra`, under the ids its games played reprints as
+(`replay(fixture, sweepPool(poolFor(['HMW'])))`); `REPORT_CARDS` holds them for a kept report.
 
 **Load it with that harness, never by parsing the JSON.** `cards` is stripped when a fixture is
 written and the harness rebuilds it from the ASH snapshot on load; a hand-rolled loader throws on the

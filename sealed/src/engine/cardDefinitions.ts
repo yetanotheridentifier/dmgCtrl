@@ -7788,21 +7788,21 @@ registerCard('TS26_60', { // Take Charge
 const readyResources = payable
 /** `owner` pays `n`, through the door every payment goes through. */
 const payResources = pay
-const chooseNumberUpTo = (s: GameState, ctx: Resumable, max: number, text: string, step?: string, unit?: string): GameState =>
-  (max > 0 ? pushChoice(s, { kind: 'chooseNumber', id: ctx.sourceInstanceId!, controller: ctx.owner, max, text, then: resume(ctx, step, unit) }) : s)
+const chooseNumberUpTo = (s: GameState, ctx: Resumable, max: number, text: string, step?: string, unit?: string, costEach?: number): GameState =>
+  (max > 0 ? pushChoice(s, { kind: 'chooseNumber', id: ctx.sourceInstanceId!, controller: ctx.owner, max, text, then: resume(ctx, step, unit), ...(costEach ? { costEach } : {}) }) : s)
 
 registerCard('SEC_040', { // Emergency Powers
   ...whenPlayed('Choose a non-leader unit and pay any number of resources. For each resource paid this way, give an Experience token to the chosen unit.',
     (s, ctx) => unitThen(s, ctx, pickedIds(s, ctx, nonLeader), 'choose a non-leader unit', 'help', false, 'target')),
   ifYouDo: (s, ctx) => {
-    if (ctx.step === 'target') return chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay', 'pay', ctx.targetInstanceId)
+    if (ctx.step === 'target') return chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay', 'pay', ctx.targetInstanceId, 1)
     const n = ctx.optionIndex ?? 0
     return giveTokens(payResources(s, ctx.owner, n), ctx.unitChosen!, TOKEN_EXPERIENCE, n)
   },
 })
 registerCard('LOF_255', { // Curious Flock
   ...whenPlayed('Pay up to 6. For each resource paid this way, give an Experience token to this unit.',
-    (s, ctx) => chooseNumberUpTo(s, ctx, Math.min(6, readyResources(s, ctx.owner)), 'choose how many resources to pay (up to 6)')),
+    (s, ctx) => chooseNumberUpTo(s, ctx, Math.min(6, readyResources(s, ctx.owner)), 'choose how many resources to pay (up to 6)', undefined, undefined, 1)),
   ifYouDo: (s, ctx) => {
     const n = ctx.optionIndex ?? 0
     return expSelf(payResources(s, ctx.owner, n), ctx, n)
@@ -8570,7 +8570,7 @@ registerCard('TWI_088', { // Reprocess
 })
 registerCard('TWI_125', { // The Clone Wars
   ...whenPlayed('Pay any number of resources. Create that many Clone Trooper tokens. Each opponent creates that many Battle Droid tokens.', (s, ctx) =>
-    chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay')),
+    chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay', undefined, undefined, 1)),
   ifYouDo: (s, ctx) => {
     const n = ctx.optionIndex ?? 0
     return create(create(payResources(s, ctx.owner, n), ctx.owner, TOKEN_CLONE_TROOPER, n), opponentOf(ctx.owner), TOKEN_BATTLE_DROID, n)
@@ -9177,7 +9177,7 @@ registerCard('HMW_035', { // Hunter
 registerCard('HMW_036', { // Kelnacca
   // Paying a number of resources that is not a multiple of 3 buys nothing, so the count asked is of hits.
   ...whenPlayed("You may pay any number of resources. For every 3 resources paid this way, deal damage equal to this unit's power to an enemy unit.",
-    (s, ctx) => chooseNumberUpTo(s, ctx, Math.floor(readyResources(s, ctx.owner) / 3), 'choose how many times to pay 3 resources', 'pay')),
+    (s, ctx) => chooseNumberUpTo(s, ctx, Math.floor(readyResources(s, ctx.owner) / 3), 'choose how many times to pay 3 resources', 'pay', undefined, 3)),
   ifYouDo: (s, ctx) => {
     const left = ctx.step === 'pay' ? ctx.optionIndex ?? 0 : stepCount(ctx.step)
     let next = s
@@ -13865,7 +13865,7 @@ registerCard('SOR_138', { // Force Lightning
       const id = ctx.targetInstanceId!
       const blanked = loseAllAbilities(s, [id])
       return controlsTrait(blanked, ctx.owner, 'Force')
-        ? chooseNumberUpTo(blanked, ctx, readyResources(blanked, ctx.owner), 'choose how many resources to pay (2 damage each)', 'pay', id)
+        ? chooseNumberUpTo(blanked, ctx, readyResources(blanked, ctx.owner), 'choose how many resources to pay (2 damage each)', 'pay', id, 1)
         : blanked
     }),
 })

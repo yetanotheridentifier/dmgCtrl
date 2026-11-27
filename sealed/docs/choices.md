@@ -124,7 +124,9 @@ unit, upgrade or hand card, or the discarded card.
 - **`choosePlayerThen`** ("choose a player": the opponent, then yourself) and **`chooseArenaThen`**
   (ground, then space) are never optional and hand on `playerChosen` or `arenaChosen`.
 - **`chooseNumber`** with an `IfYouDo` hands on the number as `optionIndex` (Choke on Aspirations'
-  "up to 5").
+  "up to 5"). A number that counts payments ("pay any number of resources", Kelnacca's "for every 3")
+  carries `costEach`, and the numbers offered are capped by what can be paid when it is answered:
+  another play answered first can spend what it was raised against.
 - A **`selectDiscard`** with `then.ifYouDo` hands on the card discarded (R2-D2, Ahsoka Tano).
 - **`disclose`** ("reveal cards from your hand with these aspect icons among them", SEC's set
   mechanic) accumulates hand indices one at a time like `exploit`'s picks — nothing leaves hand — and
