@@ -888,6 +888,13 @@ position plus every move, in the exact `{ initialState, moves }` shape the bug-r
 replay it, and step through to the exact move where things went wrong, then file it as a bug. This is
 how the bench found and pinned two real hangs during its own construction.
 
+The sweep, the generalisation diagnostic, the head-to-head and the **matrix** all write them, with the
+one writer in `bench/reports.ts`. A matrix drop is written by the child process that played it, and the
+payload it hands its parent names the file rather than carrying the game, so the merged run records
+each drop's cell, seed, reason, the error message for a `threw`, and its fixture's path. The readout
+groups the drops by reason and message, most frequent first. A fixture from a set other than ASH
+replays with that set's cards passed as `extra` (`replay(fixture, poolFor(['SEC']))`).
+
 **Load it with that harness, never by parsing the JSON.** `cards` is stripped when a fixture is
 written and the harness rebuilds it from the ASH snapshot on load; a hand-rolled loader throws on the
 first move, inside `defeated`, for reasons that have nothing to do with the bug being chased. Code

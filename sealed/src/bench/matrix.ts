@@ -9,6 +9,8 @@ import { runGames, newTally, addToTally, mergeTallies, reverseTally, type Schedu
 import { buildMatchupDecks, type MatchupDeck } from './matchupDecks'
 import { poolFor } from './setPools'
 import { engineDeck, sweepCardDb } from './sweep'
+import { writeFailures, FAILURES_DIR } from './reports'
+import type { DropReason, GameResult } from './selfPlay'
 
 /**
  * Deck-vs-deck matchup matrix (#392 follow-up): with one fixed AI model, play every deck against
@@ -50,6 +52,18 @@ export interface MatchupCell {
   winsOnPlay: number
 }
 
+/** One dropped game: its cell, its seed, why it dropped, and once written, its replayable fixture. */
+export interface MatrixFailure {
+  aLabel: string
+  bLabel: string
+  seed: number
+  reason: DropReason
+  /** The thrown error's message, for a 'threw' drop. */
+  error?: string
+  /** The fixture's path in `bench-results/failures/`, set by {@link writeMatrixDrops}. */
+  fixture?: string
+}
+
 export interface MatrixResult {
   commitId: string
   model: string
@@ -72,6 +86,14 @@ export interface MatrixResult {
   gamesPlayed?: number
   /** N*N ordered pairs (row deck vs column deck). */
   cells: MatchupCell[]
+  /** Every dropped game, in play order: `dropped` says how many, this says which and why. */
+  failures: MatrixFailure[]
+}
+
+/** A matrix as played: the result, plus the dropped games whole, to be written out as fixtures. */
+export interface MatrixRun extends MatrixResult {
+  /** Parallel to `failures`. */
+  droppedGames: GameResult[]
 }
 
 /** A cell from the row deck's tally. Its `games` are the completed ones. */
@@ -164,7 +186,7 @@ export function runMatchupMatrix(
     /** The set the decks were built from. ASH when absent. */
     pool?: SwuCard[]
   },
-): MatrixResult {
+): MatrixRun {
   // Reprints are played under the id the engine implements them as, exactly as the sweep plays them.
   // ASH holds only canonical printings, so for ASH this is the plain card database.
   const cardDb = sweepCardDb(config.pool ?? POOL)
@@ -187,8 +209,19 @@ export function runMatchupMatrix(
   }
 
   const byPair = new Map<[number, number], Tally>(pairs.map(p => [p, newTally()]))
+  const failures: MatrixFailure[] = []
+  const droppedGames: GameResult[] = []
   runGames(schedule(), { aiA: ai, aiB: ai, cardDb, stepCeiling: config.stepCeiling, onProgress: config.onProgress },
-    g => addToTally(byPair.get(g.key)!, g))
+    g => {
+      addToTally(byPair.get(g.key)!, g)
+      if (g.result.status !== 'dropped') return
+      const [i, j] = g.key
+      failures.push({
+        aLabel: decks[i].label, bLabel: decks[j].label, seed: g.seed, reason: g.result.dropReason!,
+        ...(g.result.dropError !== undefined ? { error: g.result.dropError } : {}),
+      })
+      droppedGames.push(g.result)
+    })
 
   const cells: MatchupCell[] = []
   for (const [[i, j], t] of byPair) {
@@ -208,7 +241,41 @@ export function runMatchupMatrix(
     dropped: all.dropped,
     gamesPlayed: all.games,
     cells,
+    failures,
+    droppedGames,
   }
+}
+
+/**
+ * The drops grouped by cause: one line per reason and error message, most frequent first, so a run
+ * that dropped games says at a glance whether it met one defect or several.
+ */
+export function dropSummary(failures: MatrixFailure[]): string[] {
+  const counts = new Map<string, number>()
+  for (const f of failures) {
+    const key = f.error !== undefined ? `${f.reason}: ${f.error}` : f.reason
+    counts.set(key, (counts.get(key) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([key, n]) => `${n}  ${key}`)
+}
+
+/**
+ * Write each dropped game as a replayable fixture, with the sweep's own writer, and name the file on
+ * its failure. Returns the payload without the games, which is what a child hands its parent and what
+ * the store saves: the fixtures are on disk, and a payload carrying every move of every drop would
+ * grow with the defect it reports.
+ */
+export function writeMatrixDrops(
+  run: MatrixRun,
+  runId: string,
+  dir: string = FAILURES_DIR,
+): { payload: MatrixResult; written: string[] } {
+  const written = writeFailures(runId, run.droppedGames, dir)
+  const { droppedGames, ...rest } = run
+  void droppedGames
+  return { payload: { ...rest, failures: run.failures.map((f, k) => ({ ...f, fixture: written[k] })) }, written }
 }
 
 /**
@@ -325,6 +392,7 @@ export function mergeMatrixParts(
       dropped: parts.reduce((n, p) => n + p.dropped, 0),
       gamesPlayed: parts.reduce((n, p) => n + (p.gamesPlayed ?? 0), 0),
       cells,
+      failures: parts.flatMap(p => p.failures ?? []),
     },
   }
 }
