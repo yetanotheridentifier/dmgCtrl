@@ -16059,6 +16059,31 @@ registerCard('IC27_138', attacks('You may search the top 5 cards of your deck fo
 }))
 registerCard('IC27_142', { dealsDamageLast: () => true }) // Greedo
 
+// IC27 units, tenth batch. Restore is printed.
+registerCard('IC27_043', { enemyCostDelta: (_s, source) => (source.exhausted ? 3 : 0) }) // Raddus
+registerCard('IC27_145', { // Poggle the Lesser
+  ...attacks('You may pay 1 resource and discard a card from your hand. If you do, the next card you play this phase costs 3 resources less.', (s, ctx) =>
+    (canPay(s, ctx.owner, 1) && s.players[ctx.owner].hand.length
+      ? pushChoice(s, { kind: 'mayPayThen', id: `${ctx.sourceInstanceId}-poggle`, controller: ctx.owner, cost: 1, text: 'pay 1 and discard a card: the next card you play this phase costs 3 less', then: resume(ctx as Resumable) })
+      : s)),
+  // Both halves are the cost: the resource is paid on accepting, then the discard, then the discount.
+  ifYouDo: (s, ctx) => (ctx.step === 'discount'
+    ? grantNextUnit(s, ctx.owner, { anyCard: true, costDelta: -3 })
+    : discards(s, ctx.owner, 1, `${ctx.sourceInstanceId}-poggle-discard`, resume(ctx, 'discount'))),
+})
+registerCard('IC27_149', alsoAt(whenPlayed('The next card you play this phase costs 9 resources less.', (s, ctx) => // The Invisible Hand
+  grantNextUnit(s, ctx.owner, { anyCard: true, costDelta: -9 })), 'whenDefeated'))
+registerCard('IC27_078', { // Anakin Skywalker
+  // "Search your deck": the whole deck, shuffled after, as Search Your Feelings does.
+  ...whenDefeated('Search your deck for a card named Darth Vader, reveal it, and draw it.', (s, ctx) => {
+    const revealed = s.players[ctx.owner].deck
+    if (revealed.length === 0) return s
+    const eligibleIndices = revealed.flatMap((id, i) => (s.cards[id]?.name === 'Darth Vader' ? [i] : []))
+    return pushChoice(s, { kind: 'searchDraw', id: `${ctx.sourceInstanceId}-vader`, controller: ctx.owner, revealed, eligibleIndices, shuffle: true })
+  }),
+  waivesAspectPenaltyFromDiscard: (_s, ctx) => ctx.card.name === 'Darth Vader',
+})
+
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling

@@ -255,6 +255,7 @@ export function effectiveCost(state: GameState, playerId: PlayerId, card: Engine
       if (def?.waivesAspectPenalty?.(state, u, discountCtx)) waivePenalty = true
     }
   }
+  if (p.discard.some(cid => getCardDefinition(cid)?.waivesAspectPenaltyFromDiscard?.(state, discountCtx))) waivePenalty = true
   // Units an OPPONENT controls that change what this player pays (Del Meeko's +1 on each event).
   // Kept apart from `costDiscount` because that hook is only ever asked about its own controller's
   // payments, and a card reaching across the table has to say so.

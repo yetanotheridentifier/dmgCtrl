@@ -36,6 +36,7 @@ const BUILT = [
   'IC27_019', 'IC27_063', 'IC27_106',
   'IC27_035', 'IC27_042', 'IC27_066', 'IC27_123', 'IC27_159',
   'IC27_021', 'IC27_049', 'IC27_138', 'IC27_142',
+  'IC27_043', 'IC27_078', 'IC27_145', 'IC27_149',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -62,6 +63,7 @@ const F: Record<string, EngineCard> = {
   NIGHT3: src('NIGHT3', { cost: 3, aspects: ['Villainy'], traits: ['NIGHT'] }),
   SP: src('SP', { arena: 'space' }),
   UPG: card({ id: 'UPG', type: 'upgrade', cost: 1, power: 1, hp: 1 }),
+  VADER: src('VADER', { name: 'Darth Vader', aspects: ['Aggression', 'Villainy'] }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -1141,5 +1143,45 @@ describe('IC27 units, ninth batch', () => {
     const defending = attackUnit(board({ units: [unit('a', 'BRUTE')] }, { units: [unit('g', 'IC27_142')] }), 'a', 'g')
     expect([U(defending, 'g'), U(defending, 'a')!.damage]).toEqual([undefined, 0])
     expect(has(board({ units: [unit('g', 'IC27_142')] }), 'g', 'Ambush')).toBe(true)
+  })
+})
+
+describe('IC27 units, tenth batch: costs', () => {
+  it("IC27_043 Raddus: Restore 3; while he is exhausted, opponents' cards cost 3 more", () => {
+    const raddus = (exhausted: boolean) => board({}, { units: [unit('r', 'IC27_043', { arena: 'space', exhausted })] })
+    expect(effectiveCost(raddus(true), 'player', F.PLAIN) - effectiveCost(raddus(false), 'player', F.PLAIN)).toBe(3)
+    expect(effectiveCost(raddus(true), 'opponent', F.PLAIN)).toBe(effectiveCost(raddus(false), 'opponent', F.PLAIN))
+    expect(has(raddus(false), 'r', 'Restore')).toBe(true)
+  })
+
+  it('IC27_145 Poggle the Lesser: On Attack, may pay 1 and discard a card; then the next card you play this phase costs 3 less', () => {
+    const s = attackBase(board({ units: [unit('p', 'IC27_145')], hand: ['TOUGH'] }), 'p')
+    expect(choice(s)).toMatchObject({ kind: 'mayPayThen', cost: 1 })
+    expect(declinable(s)).toBe(true)
+    const paid = accept(s)
+    expect(choice(paid)).toMatchObject({ kind: 'selectDiscard' })
+    const done = accept(paid, { handIndex: 0 })
+    expect([readyResources(done), done.players.player.discard]).toEqual([19, ['TOUGH']])
+    expect(effectiveCost(done, 'player', F.BIG)).toBe(effectiveCost(board(), 'player', F.BIG) - 3)
+    noChoice(attackBase(board({ units: [unit('p', 'IC27_145')] }), 'p'))
+  })
+
+  it('IC27_149 The Invisible Hand: When Played and When Defeated, the next card you play this phase costs 9 less', () => {
+    const fullBig = effectiveCost(board(), 'player', F.HUGE)
+    const s = play(board({ hand: ['IC27_149'] }), 'IC27_149')
+    expect(effectiveCost(s, 'player', F.HUGE)).toBe(Math.max(0, fullBig - 9))
+    const died = defeatUnit(board({ units: [unit('h', 'IC27_149', { arena: 'space' })] }), 'h')
+    expect(effectiveCost(died, 'player', F.HUGE)).toBe(Math.max(0, fullBig - 9))
+  })
+
+  it('IC27_078 Anakin Skywalker: When Defeated, searches the deck for Darth Vader; in your discard pile, your Darth Vader cards have no aspect penalty', () => {
+    const s = defeatUnit(board({ units: [unit('a', 'IC27_078')], deck: ['PLAIN', 'VADER', 'TOUGH'] }), 'a')
+    expect(choice(s)).toMatchObject({ kind: 'searchDraw', revealed: ['PLAIN', 'VADER', 'TOUGH'], eligibleIndices: [1], shuffle: true })
+    expect(accept(s, { deckIndex: 1 }).players.player.hand).toEqual(['VADER'])
+    const penalty = effectiveCost(board(), 'player', F.VADER) - F.VADER.cost
+    expect(penalty).toBeGreaterThan(0)
+    expect(effectiveCost(board({ discard: ['IC27_078'] }), 'player', F.VADER)).toBe(F.VADER.cost)
+    expect(effectiveCost(board({ discard: ['IC27_078'] }), 'player', F.BIG)).toBe(effectiveCost(board(), 'player', F.BIG))
+    expect(effectiveCost(board({}, { discard: ['IC27_078'] }), 'player', F.VADER)).toBe(F.VADER.cost + penalty)
   })
 })

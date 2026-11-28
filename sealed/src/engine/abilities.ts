@@ -377,6 +377,11 @@ export interface CardDefinition {
    */
   waivesAspectPenalty?: (state: GameState, source: UnitState, ctx: CostDiscountContext) => boolean
   /**
+   * The same waiver from a card in its owner's *discard pile* ("While this unit is in your discard
+   * pile, ignore the aspect penalties on cards you play named Darth Vader", Anakin Skywalker).
+   */
+  waivesAspectPenaltyFromDiscard?: (state: GameState, ctx: CostDiscountContext) => boolean
+  /**
    * Aspect icons whose penalty this card ignores while `player` plays it (Rey: "ignore her Heroism
    * aspect penalty if you control Kylo Ren"). Only those icons: any other missing icon still costs.
    * `target` is the unit an upgrade is being played on (The Darksaber, on a Mandalorian unit).
