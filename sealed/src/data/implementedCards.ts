@@ -2544,6 +2544,9 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_122', name: 'The Ghost' },
   { id: 'IC27_158', name: 'Millennium Falcon' },
   { id: 'IC27_167', name: 'Lando Calrissian' },
+  { id: 'IC27_019', name: 'Soulless One' },
+  { id: 'IC27_063', name: "Kylo's TIE Silencer" },
+  { id: 'IC27_106', name: 'Kylo Ren' },
 ]
 
 /**

@@ -4079,10 +4079,10 @@ registerCard('TWI_219', whenPlayed('Attached unit can\'t be attacked this phase 
   addLastingEffect(s, { targetInstanceId: ctx.sourceInstanceId!, cannotBeAttacked: true })))
 
 // Lasting effects the buff choice cannot carry
-/** "Choose another friendly unit. While this unit is in play, the chosen unit gets ...". */
-const whileInPlayBuff = (description: string, contribution: { power?: number; hp?: number; keywords?: KeywordInstance[] }): CardDefinition => ({
-  ...whenPlayed(description, (s, ctx) =>
-    unitThen(s, ctx, pickedIds(s, ctx, pickAll(pickFriendly, pickOther)), 'choose another friendly unit to buff while this unit is in play', 'help', false)),
+/** "Choose another friendly unit (or `pick`). While this unit is in play, the chosen unit gets ...". */
+const whileInPlayBuff = (description: string, contribution: { power?: number; hp?: number; keywords?: KeywordInstance[] },
+  pick: Pick = pickAll(pickFriendly, pickOther), text = 'choose another friendly unit to buff while this unit is in play', intent: TargetIntent = 'help'): CardDefinition => ({
+  ...whenPlayed(description, (s, ctx) => unitThen(s, ctx, pickedIds(s, ctx, pick), text, intent, false)),
   ifYouDo: (s, ctx) => {
     const self = findUnit(s, ctx.sourceInstanceId!)
     if (!self) return s
@@ -15922,6 +15922,24 @@ registerCard('IC27_167', { // Lando Calrissian
       : handCardThen(next, ctx, `${LANDO_RESOURCE} (1 of up to 3)`, 'res1', undefined, true)
   },
 })
+
+// IC27 units, seventh batch. Restore and Hidden are printed.
+registerCard('IC27_019', whileInPlayBuff('Choose an enemy ground unit. While this unit is in play, the chosen unit gets -3/-0.', { power: -3 }, // Soulless One
+  pickAll(pickEnemy, pickGround), 'choose an enemy ground unit to get -3/-0 while this unit is in play', 'harm'))
+registerCard('IC27_063', { abilities: [{ // Kylo's TIE Silencer
+  trigger: 'whenDiscarded',
+  description: 'When this unit is discarded from your hand: For this phase, you may play it from your discard pile (paying its cost).',
+  effect: (s, ctx) => (ctx.discard?.from === 'hand' && s.players[ctx.owner].discard.includes(ctx.cardId)
+    ? addDiscardPlayGrant(s, { player: ctx.owner, owner: ctx.owner, cardId: ctx.cardId })
+    : s),
+}] })
+// "This phase": attacks happen only in the action phase, and the unit's used-ability record clears as it readies at regroup.
+const KYLO_RELENTLESS_KEY = 'IC27_106#attacked'
+registerCard('IC27_106', attacks('If this is the first time this unit has attacked this phase, ready him.', (s, ctx) => { // Kylo Ren
+  const self = findUnit(s, ctx.sourceInstanceId!)
+  if (!self || self.unit.usedAbilities?.includes(KYLO_RELENTLESS_KEY)) return s
+  return readyUnit(markAbilityUsed(s, self.owner, self.unit.instanceId, KYLO_RELENTLESS_KEY), self.unit.instanceId)
+}))
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
