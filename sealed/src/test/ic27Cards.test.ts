@@ -38,6 +38,7 @@ const BUILT = [
   'IC27_021', 'IC27_049', 'IC27_138', 'IC27_142',
   'IC27_043', 'IC27_078', 'IC27_145', 'IC27_149',
   'IC27_089', 'IC27_172',
+  'IC27_148',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -1207,5 +1208,55 @@ describe('IC27 units, eleventh batch', () => {
     // Defeated together, the Razor Crest's text still applies to the unit going down with it.
     const together = defeatUnits(board({ units: [unit('b', 'IC27_116', { arena: 'space' }), unit('c', 'IC27_172', { arena: 'space' })] }), ['b', 'c'])
     expect(together.players.player.hand).toHaveLength(0)
+  })
+})
+
+describe('IC27 units, twelfth batch', () => {
+  describe('IC27_148 Count Dooku', () => {
+    const tired = { exhausted: true }
+    const theirs = () => [unit('g1', 'PLAIN', tired), unit('g2', 'BRUTE', tired), unit('s1', 'SP', { arena: 'space', exhausted: true }), unit('ok', 'PLAIN')]
+    /** The ready step, reached by the opponent's regroup resource decision. */
+    const readyStep = (mine: Side) => resolve(board(mine, { units: theirs() }, {
+      phase: 'regroup', regroupResourced: { player: true, opponent: false }, activePlayer: 'opponent',
+    }), { type: 'skipResource' })
+    const exhausted = (s: GameState) => all(s).filter(u => u.exhausted).map(u => u.instanceId).sort()
+
+    it("his controller's opponent chooses the 1 ground unit that readies; their 1 space unit and his side ready as usual", () => {
+      const s = readyStep({ units: [unit('d', 'IC27_148', tired), unit('mine', 'PLAIN', tired)] })
+      expect(s.phase).toBe('regroup')
+      expect(choice(s)).toMatchObject({ kind: 'selectUnitThen', controller: 'opponent', targets: ['g1', 'g2'] })
+      expect(s.activePlayer).toBe('opponent')
+      const done = accept(s, { targetInstanceId: 'g1' })
+      noChoice(done)
+      expect(done.phase).toBe('action')
+      expect(exhausted(done)).toEqual(['g2'])
+    })
+
+    it('asks nothing without him, and nothing when an arena has only one unit to ready', () => {
+      const without = readyStep({ units: [unit('mine', 'PLAIN', tired)] })
+      noChoice(without)
+      expect(without.phase).toBe('action')
+      expect(exhausted(without)).toEqual([])
+      const one = resolve(board({ units: [unit('d', 'IC27_148')] }, { units: [unit('g1', 'PLAIN', tired), unit('s1', 'SP', { arena: 'space', exhausted: true })] }, {
+        phase: 'regroup', regroupResourced: { player: true, opponent: false }, activePlayer: 'opponent',
+      }), { type: 'skipResource' })
+      noChoice(one)
+      expect(exhausted(one)).toEqual([])
+    })
+
+    it('readies the strongest unit of the arena where no choice is put to the player (a simulated regroup)', () => {
+      const s = board({ units: [unit('d', 'IC27_148')] }, { units: theirs() }, { simulatedRegroup: true, consecutivePasses: 1, activePlayer: 'opponent' })
+      const done = resolve(s, { type: 'pass' })
+      expect(done.phase).toBe('action')
+      expect(exhausted(done)).toEqual(['g1'])
+    })
+
+    it('When Played: may exhaust a unit, either side', () => {
+      const s = play(board({ hand: ['IC27_148'], units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'PLAIN')] }), 'IC27_148')
+      expect(choice(s)).toMatchObject({ kind: 'mayExhaustUnit' })
+      expect(declinable(s)).toBe(true)
+      expect(unitOffers(s)).toEqual(expect.arrayContaining(['e', 'f']))
+      expect(U(accept(s, { targetInstanceId: 'e' }), 'e')!.exhausted).toBe(true)
+    })
   })
 })

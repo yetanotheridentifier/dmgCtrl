@@ -2562,6 +2562,7 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_149', name: 'The Invisible Hand' },
   { id: 'IC27_089', name: 'Maz Kanata' },
   { id: 'IC27_172', name: 'Razor Crest' },
+  { id: 'IC27_148', name: 'Count Dooku' },
 ]
 
 /**

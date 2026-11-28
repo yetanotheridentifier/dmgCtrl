@@ -16087,6 +16087,14 @@ registerCard('IC27_078', { // Anakin Skywalker
 // IC27 units, eleventh batch. Hidden is printed.
 registerCard('IC27_089', { whenYouResource: (s, self) => giveToken(s, self.instanceId, TOKEN_EXPERIENCE) }) // Maz Kanata
 registerCard('IC27_172', { blanksWhenDefeated: true }) // Razor Crest
+registerCard('IC27_148', { // Count Dooku
+  ...targetWp('You may exhaust a unit.', 'mayExhaustUnit', pickAny, true),
+  limitsOpponentRegroupReady: true,
+  // The ready step's choice of which unit readies, held until that step runs.
+  ifYouDo: (s, ctx) => (ctx.step === 'regroupReady' && ctx.targetInstanceId
+    ? { ...s, regroupReadyPicks: [...(s.regroupReadyPicks ?? []), ctx.targetInstanceId] }
+    : s),
+})
 
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.

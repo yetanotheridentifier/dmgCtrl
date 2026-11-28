@@ -477,6 +477,11 @@ export interface CardDefinition {
   extraRegroupDraw?: number
   /** Whether this unit readies in the regroup phase; absent means it does (Rampart needs 4 power). */
   readiesInRegroup?: (state: GameState, unit: UnitState) => boolean
+  /**
+   * "Each opponent can't ready more than 1 ground unit and 1 space unit during the regroup phase"
+   * (Count Dooku). The limited player chooses which unit of each arena readies.
+   */
+  limitsOpponentRegroupReady?: boolean
   /** "This unit isn't defeated by having no remaining HP" while this holds (Chirrut Îmwe, during the action phase). */
   survivesNoHp?: (state: GameState, unit: UnitState) => boolean
   /** "Attached unit can't ready" (Frozen in Carbonite): neither in the regroup phase nor by an ability. */

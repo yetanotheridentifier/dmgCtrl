@@ -511,6 +511,7 @@ Card-type-agnostic, all on `CardDefinition`:
 | `preventUnitDamage` | stops some of an instance of damage, with nothing to decide |
 | `suppressesBaseHealing` | bases can't be healed while this card is in play |
 | `readiesInRegroup` | whether this unit readies at regroup; absent means it does |
+| `limitsOpponentRegroupReady` | each opponent readies at most 1 ground and 1 space unit at regroup. The ready step waits while the limited player chooses which unit of an over-full arena readies; a search's simulated regroup, which puts no choice, readies the strongest |
 | `extraRegroupDraw` | its controller draws this many more at regroup (Admiral Holdo); copies add up, and a search's simulated regroup draws them too |
 | `survivesNoHp` | the unit isn't defeated by having no remaining HP while this holds; the state-based sweep defeats it once it stops |
 | `cannotReady` | the unit readies neither at regroup nor by an ability (Frozen in Carbonite) |
