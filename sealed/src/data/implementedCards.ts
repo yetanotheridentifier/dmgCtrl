@@ -2538,6 +2538,12 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_155', name: 'Han Solo' },
   { id: 'IC27_086', name: 'Enfys Nest' },
   { id: 'IC27_151', name: 'R2-D2' },
+  { id: 'IC27_057', name: 'Director Krennic' },
+  { id: 'IC27_060', name: 'Jabba the Hutt' },
+  { id: 'IC27_120', name: 'Rey' },
+  { id: 'IC27_122', name: 'The Ghost' },
+  { id: 'IC27_158', name: 'Millennium Falcon' },
+  { id: 'IC27_167', name: 'Lando Calrissian' },
 ]
 
 /**
