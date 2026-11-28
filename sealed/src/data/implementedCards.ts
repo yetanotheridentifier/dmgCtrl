@@ -2556,6 +2556,10 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_049', name: 'Dexter Jettster' },
   { id: 'IC27_138', name: 'Banshee' },
   { id: 'IC27_142', name: 'Greedo' },
+  { id: 'IC27_043', name: 'Raddus' },
+  { id: 'IC27_078', name: 'Anakin Skywalker' },
+  { id: 'IC27_145', name: 'Poggle the Lesser' },
+  { id: 'IC27_149', name: 'The Invisible Hand' },
 ]
 
 /**
