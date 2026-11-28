@@ -15941,6 +15941,70 @@ registerCard('IC27_106', attacks('If this is the first time this unit has attack
   return readyUnit(markAbilityUsed(s, self.owner, self.unit.instanceId, KYLO_RELENTLESS_KEY), self.unit.instanceId)
 }))
 
+// IC27 units, eighth batch. Saboteur is printed.
+registerCard('IC27_035', unitThenOa('You may choose an enemy unit. Prevent all combat damage that would be dealt to and dealt by that unit for this phase.', pickEnemy, // Yoda
+  'choose an enemy unit: no combat damage to or by it this phase', 'cunning', true,
+  (s, ctx) => addLastingEffect(s, { targetInstanceId: ctx.targetInstanceId!, preventCombat: true, noCombatDamage: true })))
+const obiWanReplay = (s: GameState, owner: PlayerId): PlayFromZoneOptions =>
+  ({ zone: 'discard', test: c => printedUnit(c) && defeatedThisPhase(s, owner).includes(c!.id), costDelta: -5 })
+const enteredAndInPlay = (s: GameState): string[] =>
+  BOTH_BASES.flatMap(p => enteredPlayThisPhase(s, p)).filter(id => findUnit(s, id) !== undefined)
+registerCard('IC27_042', { // Obi-Wan Kenobi
+  // "You may choose one": the two modes, each offered only while it has something to act on, and the decline.
+  ...whenPlayed('You may choose one: Play a unit that was defeated this phase from your discard pile. It costs 5 resources less. Choose a unit that entered play this phase. It gets -5/-5 for this phase.', (s, ctx) =>
+    chooseModeThen(s, ctx, ctx.sourceInstanceId!, [
+      ...(canPlayFromZone(s, ctx.owner, obiWanReplay(s, ctx.owner)) ? [['play', 'Play a unit defeated this phase from your discard pile for 5 less.'] as [string, string]] : []),
+      ...(enteredAndInPlay(s).length ? [['shrink', 'Give a unit that entered play this phase -5/-5 for this phase.'] as [string, string]] : []),
+      ['none', 'Choose neither.'],
+    ])),
+  ifYouDo: (s, ctx) => {
+    if (ctx.step === 'play') return playFromZoneChoice(s, ctx, obiWanReplay(s, ctx.owner))
+    if (ctx.step === 'shrink') return lastingBuffChoice(s, ctx, enteredAndInPlay(s), { power: -5, hp: -5 })
+    return s
+  },
+})
+const talzinPlay: PlayFromZoneOptions = { zone: 'discard', free: true, optional: true, test: c => printedUnit(c) && printedAspect(c, 'Villainy') && (c?.cost ?? 0) <= 4 }
+registerCard('IC27_066', { // Mother Talzin
+  ...whenPlayed("You may play a Villainy unit that costs 4 or less from your discard pile for free. If it's not a Night or Undead unit, deal damage equal to its cost to this unit.", (s, ctx) =>
+    playFromZoneChoice(s, ctx, { ...talzinPlay, then: { ifYouDo: resume(ctx) } })),
+  // The unit just played is the latest to enter play under her controller, as Major Vonreg reads it.
+  ifYouDo: (s, ctx) => {
+    const it = findUnit(s, enteredPlayThisPhase(s, ctx.owner).at(-1) ?? '')?.unit
+    if (!it || unitHasTrait(s, it, 'Night') || unitHasTrait(s, it, 'Undead')) return s
+    return dealDamageToUnit(s, ctx.sourceInstanceId!, printedCost(s, it))
+  },
+})
+/** Units passing `test` that still fit `budget`, one pick at a time with the budget carried in the step (Qui-Gon Jinn's Lightsaber). */
+const withinBudget = (s: GameState, ctx: EventCtx, budget: number, test: Pick): string[] =>
+  pickedIds(s, ctx, (st, u, c) => test(st, u, c) && printedCost(st, u) <= budget)
+const jynTargets = (s: GameState, ctx: EventCtx, budget: number) => withinBudget(s, ctx, budget, (_s, u) => u.exhausted)
+registerCard('IC27_123', { // Jyn Erso
+  ...whenPlayed('Ready up to 3 units with combined cost 7 or less. They each gain Saboteur for this phase.', (s, ctx) =>
+    unitThen(s, ctx, jynTargets(s, ctx, 7), 'ready a unit (up to 3, combined cost 7 or less)', 'help', true, '7:3')),
+  ifYouDo: (s, ctx) => {
+    const target = findUnit(s, ctx.targetInstanceId!)?.unit
+    if (!target) return s
+    const [budget, count] = (ctx.step ?? '0:0').split(':').map(Number)
+    const left = budget - printedCost(s, target)
+    const next = addLastingEffect(readyUnit(s, target.instanceId), { targetInstanceId: target.instanceId, keywords: [KW.saboteur] })
+    return count > 1 ? unitThen(next, ctx, jynTargets(next, ctx, left), `ready another unit (cost ${left} or less)`, 'help', true, `${left}:${count - 1}`) : next
+  },
+})
+const leiaTargets = (s: GameState, ctx: EventCtx, budget: number, arena?: string) =>
+  withinBudget(s, ctx, budget, (_s, u) => !u.exhausted && (arena === undefined || u.arena === arena))
+registerCard('IC27_159', alsoAt({ // Princess Leia
+  ...whenPlayed('Exhaust up to 2 units in the same arena with combined cost 4 or less.', (s, ctx) =>
+    unitThen(s, ctx, leiaTargets(s, ctx, 4), 'exhaust a unit (up to 2 in one arena, combined cost 4 or less)', 'cunning', true, 'first')),
+  ifYouDo: (s, ctx) => {
+    const target = findUnit(s, ctx.targetInstanceId!)?.unit
+    if (!target) return s
+    const next = exhaustUnit(s, target.instanceId)
+    if (ctx.step !== 'first') return next
+    const left = 4 - printedCost(s, target)
+    return unitThen(next, ctx, leiaTargets(next, ctx, left, target.arena), `exhaust another unit in that arena (cost ${left} or less)`, 'cunning', true, 'second')
+  },
+}, 'onAttack'))
+
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
   ...whenPlayed("Return a non-leader unit to its owner's hand. Give a Shield token to a friendly unit.", (s, ctx) =>

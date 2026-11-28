@@ -2547,6 +2547,11 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_019', name: 'Soulless One' },
   { id: 'IC27_063', name: "Kylo's TIE Silencer" },
   { id: 'IC27_106', name: 'Kylo Ren' },
+  { id: 'IC27_035', name: 'Yoda' },
+  { id: 'IC27_042', name: 'Obi-Wan Kenobi' },
+  { id: 'IC27_066', name: 'Mother Talzin' },
+  { id: 'IC27_123', name: 'Jyn Erso' },
+  { id: 'IC27_159', name: 'Princess Leia' },
 ]
 
 /**

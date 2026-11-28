@@ -34,6 +34,7 @@ const BUILT = [
   'IC27_046', 'IC27_086', 'IC27_087', 'IC27_127', 'IC27_151',
   'IC27_057', 'IC27_060', 'IC27_120', 'IC27_122', 'IC27_158', 'IC27_167',
   'IC27_019', 'IC27_063', 'IC27_106',
+  'IC27_035', 'IC27_042', 'IC27_066', 'IC27_123', 'IC27_159',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -56,6 +57,9 @@ const F: Record<string, EngineCard> = {
   VIL: src('VIL', { cost: 12, aspects: ['Villainy'] }),
   EV: card({ id: 'EV', type: 'event', cost: 1 }),
   HUGE: src('HUGE', { cost: 7, power: 7, hp: 7 }),
+  VIL3: src('VIL3', { cost: 3, aspects: ['Villainy'] }),
+  NIGHT3: src('NIGHT3', { cost: 3, aspects: ['Villainy'], traits: ['NIGHT'] }),
+  SP: src('SP', { arena: 'space' }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -1013,5 +1017,67 @@ describe('IC27 units, seventh batch', () => {
     const again = attackBase({ ...s, activePlayer: 'player' }, 'k')
     expect(U(again, 'k')!.exhausted).toBe(true)
     expect(has(board({ units: [unit('k', 'IC27_106')] }), 'k', 'Hidden')).toBe(true)
+  })
+})
+
+describe('IC27 units, eighth batch', () => {
+  it('IC27_035 Yoda: On Attack, may choose an enemy unit; combat damage to and by it is prevented this phase', () => {
+    const s = attackUnit(board({ units: [unit('y', 'IC27_035')] }, { units: [unit('e', 'BRUTE')] }), 'y', 'e')
+    expect(unitOffers(s)).toEqual(['e'])
+    expect(declinable(s)).toBe(true)
+    const shielded = accept(s, { targetInstanceId: 'e' })
+    expect([U(shielded, 'y')!.damage, U(shielded, 'e')!.damage]).toEqual([0, 0])
+    const plain = skip(s)
+    expect([U(plain, 'y'), U(plain, 'e')!.damage]).toEqual([undefined, 3])
+  })
+
+  it('IC27_042 Obi-Wan Kenobi: may play a unit defeated this phase from discard for 5 less, or give a unit that entered play this phase -5/-5', () => {
+    const over = { phaseEvents: phaseEvents({ defeated: { player: ['PLAIN'], opponent: [] }, enteredPlay: { player: [], opponent: ['e'] } }) }
+    const s = play(board({ hand: ['IC27_042'], discard: ['PLAIN', 'TOUGH'] }, { units: [unit('e', 'BRUTE'), unit('o', 'BRUTE')] }, over), 'IC27_042')
+    expect(choice(s)).toMatchObject({ kind: 'chooseMode', modes: ['play', 'shrink', 'none'] })
+    const replay = accept(s, { optionIndex: 0 })
+    expect(choice(replay)).toMatchObject({ kind: 'playCardFrom', zone: 'discard', costDelta: -5, candidates: [expect.objectContaining({ cardId: 'PLAIN' })] })
+    const shrink = accept(s, { optionIndex: 1 })
+    expect(choice(shrink)).toMatchObject({ kind: 'mayLastingBuff', power: -5, hp: -5 })
+    expect(unitOffers(shrink)).toEqual([played(shrink, 'IC27_042').instanceId, 'e'].sort())
+    noChoice(accept(s, { optionIndex: 2 }))
+  })
+
+  it('IC27_066 Mother Talzin: may play a Villainy unit costing 4 or less from discard free; damage to her equal to its cost unless it is Night or Undead', () => {
+    const s = play(board({ hand: ['IC27_066'], discard: ['VIL3', 'NIGHT3', 'VIL', 'PLAIN'] }), 'IC27_066')
+    expect(choice(s)).toMatchObject({ kind: 'playCardFrom', zone: 'discard', free: true })
+    expect(declinable(s)).toBe(true)
+    const indexOf = (st: GameState, id: string) => (choice(st) as Extract<PendingChoice, { kind: 'playCardFrom' }>).candidates.findIndex(c => c.cardId === id)
+    expect((choice(s) as Extract<PendingChoice, { kind: 'playCardFrom' }>).candidates.map(c => c.cardId).sort()).toEqual(['NIGHT3', 'VIL3'])
+    const plain = accept(s, { optionIndex: indexOf(s, 'VIL3') })
+    expect(played(plain, 'IC27_066').damage).toBe(3)
+    const night = accept(s, { optionIndex: indexOf(s, 'NIGHT3') })
+    expect(played(night, 'IC27_066').damage).toBe(0)
+  })
+
+  it('IC27_123 Jyn Erso: Saboteur; readies up to 3 units with combined cost 7 or less, each gaining Saboteur for the phase', () => {
+    const tired = { exhausted: true }
+    const s = play(board({ hand: ['IC27_123'], units: [unit('a', 'PLAIN', tired), unit('w', 'WEAK', tired), unit('b', 'BIG', tired), unit('h', 'HUGE', tired), unit('r', 'PLAIN')] }), 'IC27_123')
+    expect(unitOffers(s)).toEqual(['a', 'b', 'h', 'w'])
+    expect(declinable(s)).toBe(true)
+    const first = accept(s, { targetInstanceId: 'a' })
+    expect([U(first, 'a')!.exhausted, has(first, 'a', 'Saboteur')]).toEqual([false, true])
+    expect(unitOffers(first)).toEqual(['w'])
+    const second = accept(first, { targetInstanceId: 'w' })
+    noChoice(second)
+    expect(has(second, 'r', 'Saboteur')).toBe(false)
+  })
+
+  it('IC27_159 Princess Leia: When Played and On Attack, exhausts up to 2 units in one arena with combined cost 4 or less', () => {
+    const s = play(board({ hand: ['IC27_159'] }, { units: [unit('p', 'PLAIN'), unit('w', 'WEAK'), unit('b', 'BIG'), unit('sp', 'SP', { arena: 'space' })] }), 'IC27_159')
+    expect(unitOffers(s)).toEqual(['p', 'sp', 'w'])
+    expect(declinable(s)).toBe(true)
+    const first = accept(s, { targetInstanceId: 'p' })
+    expect(U(first, 'p')!.exhausted).toBe(true)
+    expect(unitOffers(first)).toEqual(['w'])
+    const second = accept(first, { targetInstanceId: 'w' })
+    noChoice(second)
+    expect(U(second, 'w')!.exhausted).toBe(true)
+    expect(unitOffers(attackBase(board({ units: [unit('l', 'IC27_159')] }, { units: [unit('p', 'PLAIN')] }), 'l'))).toEqual(['p'])
   })
 })
