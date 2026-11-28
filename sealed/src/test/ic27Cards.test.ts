@@ -32,6 +32,7 @@ const BUILT = [
   'IC27_045', 'IC27_070', 'IC27_102', 'IC27_104', 'IC27_107', 'IC27_113', 'IC27_126', 'IC27_157',
   'IC27_029', 'IC27_068', 'IC27_077', 'IC27_084', 'IC27_119', 'IC27_144', 'IC27_155',
   'IC27_046', 'IC27_086', 'IC27_087', 'IC27_127', 'IC27_151',
+  'IC27_057', 'IC27_060', 'IC27_120', 'IC27_122', 'IC27_158', 'IC27_167',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -53,6 +54,7 @@ const F: Record<string, EngineCard> = {
   WEAK: src('WEAK', { power: 1, hp: 1 }),
   VIL: src('VIL', { cost: 12, aspects: ['Villainy'] }),
   EV: card({ id: 'EV', type: 'event', cost: 1 }),
+  HUGE: src('HUGE', { cost: 7, power: 7, hp: 7 }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -906,5 +908,79 @@ describe('IC27 units, fifth batch', () => {
     const look = accept(s, { optionIndex: 2 })
     expect(choice(look)).toMatchObject({ kind: 'peekTopDiscard', decks: ['player'] })
     expect(declinable(look)).toBe(true)
+  })
+})
+
+describe('IC27 units, sixth batch: Actions', () => {
+  it('IC27_057 Director Krennic: exhausts to play a unit costing 7 or more from hand for 2 less; not offered without one', () => {
+    const s = useAction(board({ units: [unit('k', 'IC27_057')], hand: ['PLAIN', 'HUGE'] }), 'k')
+    expect(U(s, 'k')!.exhausted).toBe(true)
+    expect(choice(s)).toMatchObject({ kind: 'playCardFrom', zone: 'hand', costDelta: -2 })
+    expect(legalMoves(s).filter(m => m.type === 'acceptChoice')).toHaveLength(1)
+    const done = accept(s, { optionIndex: 0 })
+    expect(done.players.player.units.some(u => u.cardId === 'HUGE')).toBe(true)
+    expect(readyResources(done)).toBe(15)
+    const none = board({ units: [unit('k', 'IC27_057')], hand: ['PLAIN'] })
+    expect(legalMoves(none).some(m => m.type === 'useAbility' && m.instanceId === 'k')).toBe(false)
+  })
+
+  it('IC27_060 Jabba the Hutt: exhausts to choose an enemy unit; attackers get +4/+0 against it this phase', () => {
+    const s = useAction(board({ units: [unit('j', 'IC27_060'), unit('p', 'PLAIN')] }, { units: [unit('e', 'TOUGH')] }), 'j')
+    expect(unitOffers(s)).toEqual(['e'])
+    expect(declinable(s)).toBe(false)
+    // The action ends the player's turn, so the attack is set up as their next action.
+    const marked: GameState = { ...accept(s, { targetInstanceId: 'e' }), activePlayer: 'player' }
+    expect(U(attackUnit(marked, 'p', 'e'), 'e')!.damage).toBe(6)
+  })
+
+  it('IC27_120 Rey: pay 1 and discard a card to attack with a unit that gets +2/+0 for the attack', () => {
+    const s = useAction(board({ units: [unit('r', 'IC27_120'), unit('p', 'PLAIN')], hand: ['TOUGH'] }), 'r')
+    expect(readyResources(s)).toBe(19)
+    expect(choice(s)).toMatchObject({ kind: 'selectDiscard' })
+    const discarded = accept(s, { handIndex: 0 })
+    expect(discarded.players.player.discard).toEqual(['TOUGH'])
+    const attacked = resolve(discarded, { type: 'attack', attackerId: 'p', choiceId: choice(discarded).id, target: { kind: 'base' } })
+    expect(baseDamage(attacked)).toBe(4)
+    const empty = board({ units: [unit('r', 'IC27_120'), unit('p', 'PLAIN')] })
+    expect(legalMoves(empty).some(m => m.type === 'useAbility' && m.instanceId === 'r')).toBe(false)
+  })
+})
+
+describe('IC27 units, sixth batch: triggers', () => {
+  it('IC27_122 The Ghost: Overwhelm; a friendly unit damaging the enemy base draws a card while you hold 7 or fewer', () => {
+    const s = attackBase(board({ units: [unit('g', 'IC27_122', { arena: 'space' }), unit('p', 'PLAIN')] }), 'p')
+    expect(s.players.player.hand).toHaveLength(1)
+    const full = Array.from({ length: 8 }, () => 'PLAIN')
+    expect(attackBase(board({ units: [unit('g', 'IC27_122', { arena: 'space' }), unit('p', 'PLAIN')], hand: full }), 'p').players.player.hand).toHaveLength(8)
+    // An enemy Ghost does not draw when its own base is the one damaged.
+    const theirs = attackBase(board({ units: [unit('p', 'PLAIN')] }, { units: [unit('g', 'IC27_122', { arena: 'space' })] }), 'p')
+    expect([baseDamage(theirs), theirs.players.opponent.hand.length]).toEqual([2, 0])
+  })
+
+  it('IC27_158 Millennium Falcon: When Attack Ends, may pay 1 to return a friendly unit costing 3 or less, then may play it free', () => {
+    const s = attackBase(board({ units: [unit('m', 'IC27_158', { arena: 'space' }), unit('p', 'PLAIN'), unit('h', 'HUGE')] }), 'm')
+    expect(choice(s)).toMatchObject({ kind: 'mayPayThen', cost: 1 })
+    expect(declinable(s)).toBe(true)
+    const paid = accept(s)
+    expect(readyResources(paid)).toBe(19)
+    expect(unitOffers(paid)).toEqual(['p'])
+    const returned = accept(paid, { targetInstanceId: 'p' })
+    expect(returned.players.player.hand).toEqual(['PLAIN'])
+    expect(choice(returned)).toMatchObject({ kind: 'playUnitFromHand', optional: true })
+  })
+
+  it("IC27_167 Lando Calrissian: returns 3 friendly resources to hand, then may resource up to 3 cards from hand", () => {
+    // 10 resources: he costs 7 here with the off-aspect penalty, and all 10 stay in play once paid.
+    const s = play(board({ hand: ['IC27_167'], resources: ready(10) }), 'IC27_167')
+    const pick = (st: GameState) => accept(st, { optionIndex: 0 })
+    expect(declinable(s)).toBe(false)
+    const back = pick(pick(pick(s)))
+    expect([back.players.player.resources.length, back.players.player.hand.length]).toEqual([7, 3])
+    expect(choice(back)).toMatchObject({ kind: 'selectHandCardThen', optional: true })
+    const one = accept(back, { handIndex: 0 })
+    expect([one.players.player.resources.length, one.players.player.hand.length]).toEqual([8, 2])
+    const stopped = skip(one)
+    noChoice(stopped)
+    expect(stopped.players.player.resources).toHaveLength(8)
   })
 })

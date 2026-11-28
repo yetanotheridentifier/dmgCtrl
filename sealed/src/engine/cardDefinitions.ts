@@ -15852,6 +15852,77 @@ registerCard('IC27_151', { // R2-D2
   },
 })
 
+// IC27 units, sixth batch. Overwhelm is printed.
+const krennicPlay: PlayFromZoneOptions = { zone: 'hand', test: c => printedUnit(c) && (c?.cost ?? 0) >= 7, costDelta: -2 }
+registerCard('IC27_057', { actionAbilities: [{ // Director Krennic
+  description: 'Play a unit that costs 7 or more from your hand. It costs 2 resources less.',
+  exhaustCost: true,
+  usable: s => canPlayFromZone(s, s.activePlayer, krennicPlay),
+  effect: (s, ctx) => playFromZoneChoice(s, ctx, krennicPlay),
+}] })
+registerCard('IC27_060', { // Jabba the Hutt
+  actionAbilities: [{
+    description: 'Choose an enemy unit. For this phase, while that unit is defending, the attacker gets +4/+0.',
+    exhaustCost: true,
+    usable: (s, u) => enemiesOf(s, u).length > 0,
+    effect: (s, ctx) => unitThen(s, ctx as Resumable, pickedIds(s, ctx, pickEnemy), 'choose an enemy unit: attackers get +4/+0 against it this phase', 'harm', false),
+  }],
+  ifYouDo: (s, ctx) => addLastingEffect(s, { targetInstanceId: ctx.targetInstanceId!, attackersPower: 4 }),
+})
+const GRANT_REY_DESTINY = 'GRANT_REY_DESTINY'
+registerCard(GRANT_REY_DESTINY, { sourceCardId: 'IC27_120', ...attackBonus(2) })
+registerCard('IC27_120', { // Rey
+  actionAbilities: [{
+    description: '[C=1, discard a card from your hand]: Attack with a unit. It gets +2/+0 for this attack.',
+    cost: 1,
+    usable: s => s.players[s.activePlayer].hand.length > 0,
+    effect: (s, ctx) => discards(s, ctx.owner, 1, `${ctx.sourceInstanceId}-rey`, resume(ctx as Resumable)),
+  }],
+  ifYouDo: (s, ctx) => offerAttack(s, ctx.owner, `${ctx.sourceInstanceId}-attack`, { grantCardId: GRANT_REY_DESTINY }),
+})
+registerCard('IC27_122', { abilities: [{ // The Ghost
+  trigger: 'whenDamageDealt',
+  description: 'When a friendly unit deals damage to an enemy base: If you have 7 or fewer cards in your hand, draw a card.',
+  hears: (_s, ctx) => ctx.damageDealt?.owner === opponentOf(ctx.owner) && (ctx.damageDealt.base ?? 0) > 0
+    && ctx.damageDealt.dealer?.unitId !== undefined && ctx.damageDealt.dealer.controller === ctx.owner,
+  effect: (s, ctx) => (s.players[ctx.owner].hand.length <= 7 ? drawCards(s, ctx.owner, 1) : s),
+}] })
+registerCard('IC27_158', { // Millennium Falcon
+  abilities: [{
+    trigger: 'onAttackEnd',
+    description: "You may pay 1 resource. If you do, return a friendly unit that costs 3 or less to its owner's hand. If it's returned to your hand, you may play it for free.",
+    effect: (s, ctx) => (canPay(s, ctx.owner, 1) && youControl(s, ctx, nonLeader, costsAtMost(3))
+      ? pushChoice(s, { kind: 'mayPayThen', id: `${ctx.sourceInstanceId}-falcon`, controller: ctx.owner, cost: 1, text: 'return a friendly unit that costs 3 or less to hand', then: resume(ctx as Resumable) })
+      : s),
+  }],
+  ifYouDo: (s, ctx) => {
+    if (ctx.step !== 'return') return unitThen(s, ctx, pickedIds(s, ctx, pickAll(pickFriendly, nonLeader, costsAtMost(3))), "return a friendly unit that costs 3 or less to its owner's hand", 'cunning', false, 'return')
+    // Only a unit you own comes back to your hand, so only that one can be played from it.
+    const target = findUnit(s, ctx.targetInstanceId!)
+    return target && (target.unit.owner ?? target.owner) === ctx.owner ? returnThenOwnerMayPlayFree(s, ctx, false) : returnUnitToHand(s, ctx.targetInstanceId!)
+  },
+})
+const LANDO_BACK = "return a friendly resource to its owner's hand"
+const LANDO_RESOURCE = 'you may resource a card from your hand'
+registerCard('IC27_167', { // Lando Calrissian
+  ...whenPlayed("Return 3 friendly resources to their owners' hands. Then, you may resource up to 3 cards from your hand.", (s, ctx) =>
+    (s.players[ctx.owner].resources.length ? resourceThen(s, ctx, { holder: ctx.owner, step: 'back1', text: `${LANDO_BACK} (1 of 3)` }) : handCardThen(s, ctx, `${LANDO_RESOURCE} (1 of up to 3)`, 'res1', undefined, true))),
+  ifYouDo: (s, ctx) => {
+    if (ctx.step?.startsWith('res')) {
+      const n = Number(ctx.step.slice(3))
+      const next = resourceFromHand(s, ctx.owner, ctx.handIndex)
+      return n < 3 ? handCardThen(next, ctx, `${LANDO_RESOURCE} (${n + 1} of up to 3)`, `res${n + 1}`, undefined, true) : next
+    }
+    const pick = resourcePicked(s, ctx)
+    if (!pick) return s
+    const next = returnResourceToHand(s, pick.holder, pick.index)
+    const n = Number(pick.step.slice(4))
+    return n < 3 && next.players[ctx.owner].resources.length
+      ? resourceThen(next, ctx, { holder: ctx.owner, step: `back${n + 1}`, text: `${LANDO_BACK} (${n + 1} of 3)` })
+      : handCardThen(next, ctx, `${LANDO_RESOURCE} (1 of up to 3)`, 'res1', undefined, true)
+  },
+})
+
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
   ...whenPlayed("Return a non-leader unit to its owner's hand. Give a Shield token to a friendly unit.", (s, ctx) =>
