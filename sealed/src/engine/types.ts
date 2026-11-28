@@ -1805,7 +1805,9 @@ type ChoiceVariant =
   // Sense Through the Force: name a number from 0 to `max`, then search — the guess is checked
   // against the drawn card's cost.
   // `then` is Sense Through the Force's search, or the card's `ifYouDo` hook, told the number as `optionIndex`.
-  | { kind: 'chooseNumber'; id: string; controller: PlayerId; max: number; then: 'senseThroughTheForce' | IfYouDo; text?: string }
+  /** `costEach`: each unit of the number is a payment of that many resources, so the count offered is
+   *  capped by what can be paid when it is answered, not only when it was raised. */
+  | { kind: 'chooseNumber'; id: string; controller: PlayerId; max: number; then: 'senseThroughTheForce' | IfYouDo; text?: string; costEach?: number }
   // Hold Them Off: pick the unit that will deal the damage; its power becomes the pool to spread
   // among units in its own arena.
   | { kind: 'selectDistributeSource'; id: string; controller: PlayerId; targets: string[]; optional?: boolean }

@@ -1194,12 +1194,16 @@ function choiceMoves(state: GameState): Action[] {
         // Pick a card to play out of the zone. Affordability is re-read here rather than trusted
         // from the raise: a card's own When Played can spend resources before the re-offer of a
         // "one at a time", and the host an upgrade needs can leave play in between.
+        const before = moves.length
         choice.candidates.forEach((ref, i) => {
           if (canPlayFrom(state, choice.controller, choice.zone, ref, choice, choice.targetUnits)) {
             moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: i })
           }
         })
-        if (choice.optional) moves.push({ type: 'skipTrigger', choiceId: choice.id })
+        // A mandatory play is declined once nothing it names can be played: another play answered
+        // first can take its card (two Plot offers naming one card) or spend what it needed, and a
+        // play that cannot happen does nothing rather than leaving the player without a move.
+        if (choice.optional || moves.length === before) moves.push({ type: 'skipTrigger', choiceId: choice.id })
         break
       }
       case 'attachPlayedCard': {
@@ -1408,7 +1412,10 @@ function choiceMoves(state: GameState): Action[] {
       }
       case 'chooseNumber': {
         // Sense Through the Force: name any cost from 0 to `max`.
-        for (let n = 0; n <= choice.max; n++) moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: n })
+        // A count of payments is re-priced here: another play answered first can spend what it was
+        // raised against (General Grievous's second unit, before Kelnacca's "pay 3" is answered).
+        const max = choice.costEach ? Math.min(choice.max, Math.floor(payable(state, choice.controller) / choice.costEach)) : choice.max
+        for (let n = 0; n <= max; n++) moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: n })
         break
       }
       case 'chooseMode': {
