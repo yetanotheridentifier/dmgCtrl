@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { resolve } from '../engine/resolve'
 import { effectiveCost, legalMoves } from '../engine/legalMoves'
 import { unitHasKeyword } from '../engine/keywords'
-import { defeatUnit } from '../engine/combat'
-import { discardCards, healBase } from '../engine/effects'
+import { defeatUnit, defeatUnits } from '../engine/combat'
+import { addResource, discardCards, healBase, resourceTopOfDeck } from '../engine/effects'
 import { effectiveHp, effectivePower } from '../engine/stats'
 import { normaliseCard } from '../engine/cardDb'
 import { initGame } from '../engine/initGame'
@@ -37,6 +37,7 @@ const BUILT = [
   'IC27_035', 'IC27_042', 'IC27_066', 'IC27_123', 'IC27_159',
   'IC27_021', 'IC27_049', 'IC27_138', 'IC27_142',
   'IC27_043', 'IC27_078', 'IC27_145', 'IC27_149',
+  'IC27_089', 'IC27_172',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -1183,5 +1184,28 @@ describe('IC27 units, tenth batch: costs', () => {
     expect(effectiveCost(board({ discard: ['IC27_078'] }), 'player', F.VADER)).toBe(F.VADER.cost)
     expect(effectiveCost(board({ discard: ['IC27_078'] }), 'player', F.BIG)).toBe(effectiveCost(board(), 'player', F.BIG))
     expect(effectiveCost(board({}, { discard: ['IC27_078'] }), 'player', F.VADER)).toBe(F.VADER.cost + penalty)
+  })
+})
+
+describe('IC27 units, eleventh batch', () => {
+  it('IC27_089 Maz Kanata: Hidden; an Experience token each time her controller resources a card, the regroup phase included', () => {
+    const maz = (theirs = false) => board(theirs ? {} : { units: [unit('m', 'IC27_089')] }, theirs ? { units: [unit('m', 'IC27_089')] } : {})
+    expect(tokensOn(addResource(maz(), 'player', 'PLAIN'), 'm', TOKEN_EXPERIENCE)).toBe(1)
+    expect(tokensOn(resourceTopOfDeck(maz(), 'player'), 'm', TOKEN_EXPERIENCE)).toBe(1)
+    expect(tokensOn(addResource(maz(true), 'player', 'PLAIN'), 'm', TOKEN_EXPERIENCE)).toBe(0)
+    const regroup: GameState = { ...maz(), phase: 'regroup', regroupResourced: { player: false, opponent: false }, players: { ...maz().players, player: { ...maz().players.player, hand: ['PLAIN'] } } }
+    expect(tokensOn(resolve(regroup, { type: 'resourceCard', handIndex: 0 }), 'm', TOKEN_EXPERIENCE)).toBe(1)
+    expect(tokensOn(resolve(regroup, { type: 'skipResource' }), 'm', TOKEN_EXPERIENCE)).toBe(0)
+    expect(has(maz(), 'm', 'Hidden')).toBe(true)
+  })
+
+  it('IC27_172 Razor Crest: every unit, on either side, loses its When Defeated abilities', () => {
+    const blackOne = (crest: Side, theirs: Side = {}) => defeatUnit(board({ units: [unit('b', 'IC27_116', { arena: 'space' })], ...crest }, theirs), 'b').players.player.hand.length
+    expect(blackOne({})).toBe(1)
+    expect(blackOne({ units: [unit('b', 'IC27_116', { arena: 'space' }), unit('c', 'IC27_172', { arena: 'space' })] })).toBe(0)
+    expect(blackOne({}, { units: [unit('c', 'IC27_172', { arena: 'space' })] })).toBe(0)
+    // Defeated together, the Razor Crest's text still applies to the unit going down with it.
+    const together = defeatUnits(board({ units: [unit('b', 'IC27_116', { arena: 'space' }), unit('c', 'IC27_172', { arena: 'space' })] }), ['b', 'c'])
+    expect(together.players.player.hand).toHaveLength(0)
   })
 })

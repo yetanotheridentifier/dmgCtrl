@@ -16084,6 +16084,10 @@ registerCard('IC27_078', { // Anakin Skywalker
   waivesAspectPenaltyFromDiscard: (_s, ctx) => ctx.card.name === 'Darth Vader',
 })
 
+// IC27 units, eleventh batch. Hidden is printed.
+registerCard('IC27_089', { whenYouResource: (s, self) => giveToken(s, self.instanceId, TOKEN_EXPERIENCE) }) // Maz Kanata
+registerCard('IC27_172', { blanksWhenDefeated: true }) // Razor Crest
+
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
