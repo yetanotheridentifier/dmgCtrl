@@ -31,6 +31,7 @@ const BUILT = [
   'IC27_014', 'IC27_031', 'IC27_040', 'IC27_056', 'IC27_076', 'IC27_109', 'IC27_110', 'IC27_115', 'IC27_117', 'IC27_163', 'IC27_165', 'IC27_179',
   'IC27_045', 'IC27_070', 'IC27_102', 'IC27_104', 'IC27_107', 'IC27_113', 'IC27_126', 'IC27_157',
   'IC27_029', 'IC27_068', 'IC27_077', 'IC27_084', 'IC27_119', 'IC27_144', 'IC27_155',
+  'IC27_046', 'IC27_086', 'IC27_087', 'IC27_127', 'IC27_151',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -838,5 +839,72 @@ describe('IC27 units: On Attack and When Defeated, fourth batch', () => {
     expect(choice(discarded)).toMatchObject({ kind: 'selectFromDiscard', candidates: ['EV'] })
     expect(accept(discarded, { optionIndex: 0 }).players.player.hand).toEqual(['EV'])
     noChoice(defeatUnit(board({ units: [unit('j', 'IC27_144')], discard: ['EV'] }), 'j'))
+  })
+})
+
+describe('IC27 events of several parts, each owed after the one before', () => {
+  it('IC27_046 Vigilant Defense: +0/+3 and Sentinel to a friendly unit, heal 3 from a friendly unit or base, then defeat an enemy unit with 3 or less remaining HP', () => {
+    const s = play(board({ hand: ['IC27_046'], base: { ...player().base, damage: 5 }, units: [unit('f', 'PLAIN')] },
+      { units: [unit('e', 'PLAIN'), unit('t', 'TOUGH')] }), 'IC27_046')
+    expect(choice(s)).toMatchObject({ kind: 'mayLastingBuff', hp: 3, targets: ['f'] })
+    expect(declinable(s)).toBe(false)
+    const buffed = accept(s, { targetInstanceId: 'f' })
+    expect([stats(buffed, 'f'), has(buffed, 'f', 'Sentinel')]).toEqual([[2, 6], true])
+    expect(choice(buffed)).toMatchObject({ kind: 'selectHealTarget', amount: 3, unitTargets: ['f'], baseTargets: ['player'] })
+    const healed = accept(buffed, { baseTarget: 'player' })
+    expect(ownBase(healed)).toBe(2)
+    expect(unitOffers(healed)).toEqual(['e'])
+    expect(declinable(healed)).toBe(false)
+    expect(U(accept(healed, { targetInstanceId: 'e' }), 'e')).toBeUndefined()
+  })
+
+  it('IC27_087 Issue a Command: draws the top card if it is a unit, an Experience token to a friendly unit, then resources itself', () => {
+    const unitOnTop = play(board({ hand: ['IC27_087'], deck: ['PLAIN', 'EV'], units: [unit('f', 'PLAIN')] }), 'IC27_087')
+    expect(unitOnTop.players.player.hand).toEqual(['PLAIN'])
+    expect(unitOffers(unitOnTop)).toEqual(['f'])
+    const done = accept(unitOnTop, { targetInstanceId: 'f' })
+    expect(tokensOn(done, 'f', TOKEN_EXPERIENCE)).toBe(1)
+    expect(done.players.player.resources.map(r => r.cardId)).toContain('IC27_087')
+    expect(done.players.player.discard).not.toContain('IC27_087')
+    const eventOnTop = play(board({ hand: ['IC27_087'], deck: ['EV', 'PLAIN'] }), 'IC27_087')
+    expect([eventOnTop.players.player.hand, eventOnTop.players.player.deck]).toEqual([[], ['EV', 'PLAIN']])
+  })
+
+  it('IC27_127 Act of Aggression: draw a card, may deal 3 damage to a unit, then +3/+0 and Overwhelm to a friendly unit', () => {
+    const s = play(board({ hand: ['IC27_127'], units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'TOUGH')] }), 'IC27_127')
+    expect(s.players.player.hand).toHaveLength(1)
+    expect(choice(s)).toMatchObject({ kind: 'selectDamageTarget', amount: 3 })
+    expect(declinable(s)).toBe(true)
+    const hit = accept(s, { targetInstanceId: 'e' })
+    expect(U(hit, 'e')!.damage).toBe(3)
+    expect(choice(hit)).toMatchObject({ kind: 'mayLastingBuff', power: 3, targets: ['f'] })
+    const done = accept(hit, { targetInstanceId: 'f' })
+    expect([effectivePower(done, U(done, 'f')!), has(done, 'f', 'Overwhelm')]).toEqual([5, true])
+    const skipped = skip(s)
+    expect(choice(skipped)).toMatchObject({ kind: 'mayLastingBuff' })
+  })
+})
+
+describe('IC27 units, fifth batch', () => {
+  it('IC27_086 Enfys Nest: Ambush; +2/+0 and Overwhelm while attacking a unit that costs 3 or less', () => {
+    const cheap = attackUnit(board({ units: [unit('n', 'IC27_086')] }, { units: [unit('e', 'WEAK')] }), 'n', 'e')
+    expect([U(cheap, 'e'), baseDamage(cheap)]).toEqual([undefined, 5])
+    const dear = attackUnit(board({ units: [unit('n', 'IC27_086')] }, { units: [unit('e', 'BIG')] }), 'n', 'e')
+    expect([U(dear, 'e'), baseDamage(dear)]).toEqual([undefined, 0])
+    const idle = board({ units: [unit('n', 'IC27_086')] })
+    expect([effectivePower(idle, U(idle, 'n')!), has(idle, 'n', 'Overwhelm'), has(idle, 'n', 'Ambush')]).toEqual([4, false, true])
+  })
+
+  it('IC27_151 R2-D2: On Attack, choose one of ready a resource, 1 damage to a ground unit, or look at the top card and may discard it', () => {
+    const spent = ready(3).map(r => ({ ...r, exhausted: true }))
+    const s = attackBase(board({ units: [unit('r', 'IC27_151')], resources: spent, deck: ['BIG', 'PLAIN'] }, { units: [unit('e', 'TOUGH')] }), 'r')
+    expect(choice(s)).toMatchObject({ kind: 'chooseMode', modes: ['ready', 'damage', 'look'] })
+    expect(readyResources(accept(s, { optionIndex: 0 }))).toBe(1)
+    const damage = accept(s, { optionIndex: 1 })
+    expect(choice(damage)).toMatchObject({ kind: 'selectDamageTarget', amount: 1 })
+    expect(unitOffers(damage)).toEqual(['e', 'r'])
+    const look = accept(s, { optionIndex: 2 })
+    expect(choice(look)).toMatchObject({ kind: 'peekTopDiscard', decks: ['player'] })
+    expect(declinable(look)).toBe(true)
   })
 })

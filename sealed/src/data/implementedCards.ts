@@ -1128,6 +1128,9 @@ export const IMPLEMENTED_EVENTS: UpgradeStatus[] = [
   // IC27's own events on existing effects.
   { id: 'IC27_166', name: "I've Got A Bad Feeling" },
   { id: 'IC27_168', name: 'Cunning Ploy' },
+  { id: 'IC27_046', name: 'Vigilant Defense' },
+  { id: 'IC27_087', name: 'Issue a Command' },
+  { id: 'IC27_127', name: 'Act of Aggression' },
 ]
 
 /**
@@ -2533,6 +2536,8 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_119', name: 'Sabine Wren' },
   { id: 'IC27_144', name: 'Jango Fett' },
   { id: 'IC27_155', name: 'Han Solo' },
+  { id: 'IC27_086', name: 'Enfys Nest' },
+  { id: 'IC27_151', name: 'R2-D2' },
 ]
 
 /**

@@ -160,10 +160,9 @@ describe('every card in every set is built or plays as printed', () => {
     IC27: {
       units: [
         'IC27_019', 'IC27_021', 'IC27_035', 'IC27_042', 'IC27_043', 'IC27_049', 'IC27_057', 'IC27_060', 'IC27_063', 'IC27_066',
-        'IC27_078', 'IC27_086', 'IC27_089', 'IC27_106', 'IC27_120', 'IC27_122', 'IC27_123', 'IC27_138', 'IC27_142', 'IC27_145',
-        'IC27_147', 'IC27_148', 'IC27_149', 'IC27_151', 'IC27_158', 'IC27_159', 'IC27_167', 'IC27_172',
+        'IC27_078', 'IC27_089', 'IC27_106', 'IC27_120', 'IC27_122', 'IC27_123', 'IC27_138', 'IC27_142', 'IC27_145', 'IC27_147',
+        'IC27_148', 'IC27_149', 'IC27_158', 'IC27_159', 'IC27_167', 'IC27_172',
       ],
-      events: ['IC27_046', 'IC27_087', 'IC27_127'],
     },
   }
   const stillToBuild = (code: string): string[] => Object.values(STILL_TO_BUILD[code] ?? {}).flat()

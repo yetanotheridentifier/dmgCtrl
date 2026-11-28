@@ -15826,6 +15826,32 @@ registerCard('IC27_144', { // Jango Fett
   },
 })
 
+// IC27 units, fifth batch. Ambush is printed.
+registerCard('IC27_086', { // Enfys Nest
+  // "While attacking a unit": the combat roles exist only for an attack on a unit.
+  aura: (s, src, tgt, _friendly, combat) => {
+    if (tgt.instanceId !== src.instanceId || combat?.attackerInstanceId !== src.instanceId || !combat.defenderInstanceId) return undefined
+    const defender = findUnit(s, combat.defenderInstanceId)?.unit
+    return defender && printedCost(s, defender) <= 3 ? { power: 2, keywords: [KW.overwhelm] } : undefined
+  },
+})
+const R2_MODES: [string, string, (s: GameState, owner: PlayerId) => boolean][] = [
+  ['ready', 'Ready a resource.', (s, owner) => s.players[owner].resources.some(r => r.exhausted)],
+  ['damage', 'Deal 1 damage to a ground unit.', s => groundUnits(s).length > 0],
+  ['look', 'Look at the top card of your deck. You may discard it.', (s, owner) => s.players[owner].deck.length > 0],
+]
+registerCard('IC27_151', { // R2-D2
+  ...attacks('Choose one: Ready a resource. Deal 1 damage to a ground unit. Look at the top card of your deck. You may discard it.', (s, ctx) => {
+    const open = R2_MODES.filter(([, , can]) => can(s, ctx.owner))
+    return open.length ? pushChoice(s, { kind: 'chooseMode', id: ctx.sourceInstanceId!, controller: ctx.owner, modes: open.map(m => m[0]), labels: open.map(m => m[1]), then: resume(ctx as Resumable) }) : s
+  }),
+  ifYouDo: (s, ctx) => {
+    if (ctx.step === 'ready') return readyResource(s, ctx.owner)
+    if (ctx.step === 'damage') return damageChoice(s, ctx, 1, groundUnits(s))
+    return pushChoice(s, { kind: 'peekTopDiscard', id: `${ctx.sourceInstanceId}-look`, controller: ctx.owner, decks: [ctx.owner] })
+  },
+})
+
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
   ...whenPlayed("Return a non-leader unit to its owner's hand. Give a Shield token to a friendly unit.", (s, ctx) =>
@@ -15840,6 +15866,28 @@ registerCard('IC27_168', { // Cunning Ploy
   ifYouDo: (s, ctx) => (ctx.step === 'exhaust'
     ? thenAfterChoices(targetChoice(s, ctx, 'mayExhaustUnit', s.players[opponentOf(ctx.owner)].units.map(u => u.instanceId)), resume(ctx, 'attack'))
     : offerAttack(s, ctx.owner, ctx.sourceInstanceId!, { grantCardId: GRANT_CUNNING_PLOY, optional: true })),
+})
+const friendlyIds = (s: GameState, owner: PlayerId): string[] => s.players[owner].units.map(u => u.instanceId)
+registerCard('IC27_046', { // Vigilant Defense
+  ...whenPlayed('Give a friendly unit +0/+3 and Sentinel for this phase. Heal 3 damage from a friendly unit or base. Defeat an enemy unit with 3 or less remaining HP.', (s, ctx) =>
+    thenAfterChoices(lastingBuffChoice(s, ctx, friendlyIds(s, ctx.owner), { hp: 3, keywords: [KW.sentinel] }), resume(ctx, 'heal'))),
+  // The remaining HP is read once the heal has been answered, as the parts resolve in order.
+  ifYouDo: (s, ctx) => (ctx.step === 'heal'
+    ? thenAfterChoices(healChoice(s, ctx, 3, friendlyIds(s, ctx.owner), [ctx.owner]), resume(ctx, 'defeat'))
+    : targetChoice(s, ctx, 'selectUnitToDefeat', enemyUnitsOf(s, ctx.owner).filter(u => remainingHp(s, u) <= 3).map(u => u.instanceId))),
+})
+registerCard('IC27_087', whenPlayed("Reveal the top card of your deck. If it's a unit, draw it. Give an Experience token to a friendly unit. Resource this event.", (s, ctx) => { // Issue a Command
+  const drawn = printedUnit(s.cards[s.players[ctx.owner].deck[0]]) ? drawCards(s, ctx.owner, 1) : s
+  // Resourcing the event touches nothing the Experience pick can see, so it is done here rather than after it.
+  const resourced = resourceThisEvent(drawn, ctx)
+  return expChoice(resourced, ctx, friendlyIds(resourced, ctx.owner))
+}))
+registerCard('IC27_127', { // Act of Aggression
+  ...whenPlayed('Draw a card. You may deal 3 damage to a unit. Give a friendly unit +3/+0 and Overwhelm for this phase.', (s, ctx) => {
+    const drawn = drawCards(s, ctx.owner, 1)
+    return thenAfterChoices(damageChoice(drawn, ctx, 3, allUnits(drawn), [], true), resume(ctx, 'buff'))
+  }),
+  ifYouDo: (s, ctx) => lastingBuffChoice(s, ctx, friendlyIds(s, ctx.owner), { power: 3, keywords: [KW.overwhelm] }),
 })
 registerCard('IC27_001', { // Darth Vader
   ...leaderFront('[C=1, Exhaust, defeat a friendly unit]: Draw a card and heal 2 damage from your base.', {
