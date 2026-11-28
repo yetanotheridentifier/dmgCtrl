@@ -13,7 +13,7 @@ import { KEYWORD_AMBUSH, KEYWORD_RESTORE, KEYWORD_SHIELDED, KEYWORD_SUPPORT } fr
 import { exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse } from './effects'
 import { seededShuffle, nextSeed } from './rng'
 import { effectivePower, effectiveHp, friendlyAdvantageInert } from './stats'
-import { hasKeyword, cardHasTrait, grantMatches, unitHasKeyword, unitKeywordValue, unitNegatesOverwhelm, unitDealsDamageFirst, unitSpillsExcessToUnit, unitHasTrait, unitDealsNoCombatDamage, unitDealsCombatDamageByHp } from './keywords'
+import { hasKeyword, cardHasTrait, grantMatches, unitHasKeyword, unitKeywordValue, unitNegatesOverwhelm, unitDealsDamageFirst, unitDealsDamageLast, unitSpillsExcessToUnit, unitHasTrait, unitDealsNoCombatDamage, unitDealsCombatDamageByHp } from './keywords'
 import { TOKEN_SHIELD, TOKEN_ADVANTAGE, TOKEN_EXPERIENCE, hasToken } from './tokenUpgrades'
 import { TOKEN_MANDALORIAN } from './tokenUnits'
 
@@ -2374,6 +2374,8 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
         // resources the card it found, exhausted (CR 1.7.7), rather than drawing it.
         if (choice.resourceIt) {
           next = updatePlayer(next, owner, { resources: [...p.resources, { cardId: drawn, exhausted: true }], deck: [...rest, ...others] })
+        } else if (choice.toTop) {
+          next = updatePlayer(next, owner, { deck: [drawn, ...rest, ...others] })
         } else {
           next = choice.discardRest
             ? grant(keep(next, rest, others))
@@ -3496,7 +3498,11 @@ function completeAttack(state: GameState, attackerId: string, target: AttackTarg
   }, s)
   let next: GameState
   let power = attackerPower
-  if (prevent.defenderStrikesFirst) {
+  // "Deals combat damage after the other unit" (Greedo): an attacker that does is struck first, and a
+  // defender that does lets the attacker strike first. Both at once cancel out to simultaneous damage.
+  const attackerLast = unitDealsDamageLast(preCombat, attacker)
+  const defenderLast = defenders.some(d => unitDealsDamageLast(preCombat, d))
+  if (prevent.defenderStrikesFirst || (attackerLast && !defenderLast)) {
     // "You may have the defending unit deal combat damage before this unit" (The Stranger): the attacker
     // then strikes with what the hit left it (Grit counts the damage just taken), or not at all if the
     // hit defeated it.
@@ -3509,7 +3515,8 @@ function completeAttack(state: GameState, attackerId: string, target: AttackTarg
     // "Deals combat damage before the defender" (Carson Teva): a defender defeated by that
     // damage never strikes back. Without it, damage is simultaneous (CR 1.9.10) and both still land.
     const defenderSurvived = next.players[enemyId].units.some(u => u.instanceId === defender.instanceId)
-    if (defenderSurvived || !unitDealsDamageFirst(preCombat, attacker, { defender })) next = strikeBack(next)
+    const attackerFirst = unitDealsDamageFirst(preCombat, attacker, { defender }) || (defenderLast && !attackerLast)
+    if (defenderSurvived || !attackerFirst) next = strikeBack(next)
   }
   // What actually landed, for "if this unit dealt combat damage": a Shield or a prevention can soak
   // the whole hit, and then no damage was dealt at all. A defender the hit defeated took all of it.

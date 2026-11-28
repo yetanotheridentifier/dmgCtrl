@@ -159,8 +159,7 @@ describe('every card in every set is built or plays as printed', () => {
   const STILL_TO_BUILD: Record<string, Partial<Record<'leaders' | 'units' | 'events', string[]>>> = {
     IC27: {
       units: [
-        'IC27_021', 'IC27_043', 'IC27_049', 'IC27_078', 'IC27_089', 'IC27_138', 'IC27_142', 'IC27_145', 'IC27_147', 'IC27_148',
-        'IC27_149', 'IC27_172',
+        'IC27_043', 'IC27_078', 'IC27_089', 'IC27_145', 'IC27_147', 'IC27_148', 'IC27_149', 'IC27_172',
       ],
     },
   }

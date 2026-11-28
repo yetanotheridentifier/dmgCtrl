@@ -499,6 +499,7 @@ Card-type-agnostic, all on `CardDefinition`:
 | `preventBaseDamage` | caps an instance of base damage |
 | `makesDamageUnpreventable` | ignores Shields and prevention |
 | `dealsDamageFirst` | strikes before the defender |
+| `dealsDamageLast` | strikes after the unit it fights, attacking or defending; two such units strike together |
 | `spillsExcessToUnit` | excess damage to another unit instead of the base |
 | `attacksEitherArena` | may attack units in either arena, not just its own |
 | `cannotAttackBases` | the enemy base is not a legal attack target |

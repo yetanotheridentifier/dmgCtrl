@@ -434,6 +434,12 @@ export interface CardDefinition {
    */
   dealsDamageFirst?: (state: GameState, unit: UnitState, ctx?: AttackContext) => boolean
   /**
+   * "While attacking or defending, this unit deals combat damage after the other attacking or
+   * defending unit" (Greedo). Attacking, the defender strikes first; defending, the attacker does, so
+   * a unit defeated by the first hit never strikes. Two such units in one combat strike together.
+   */
+  dealsDamageLast?: (state: GameState, unit: UnitState) => boolean
+  /**
    * "This unit can't attack" (Loth-Wolf). Read by `enemyAttackTargets`, so it removes every target
    * AND the base at once, for each of the five sources of an attack.
    */
