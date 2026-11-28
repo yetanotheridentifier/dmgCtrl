@@ -19,6 +19,11 @@ engine or the horizon invalidates a calibration done before it.
 
 ## Deferred
 
+**Re-check beam-reply's SEC and HMW matrix drops on the fixes (#1153).** Greedy now drops 0 on every
+suite that dropped (SEC seeds 1 to 4, HMW seed 1). Beam-reply dropped 35 (SEC) and 44 (HMW) on seed 1
+before the fixes and has not been re-run (about 39 hours and 15 hours). Any drop left now writes its
+reason and a fixture to `bench-results/failures/`.
+
 **Per-card win rates from pool suites.** A pool varies which cards a leader can have at all, so the
 pool suites already banked are a sample of decks as well as of games. Per-card win rates need far more
 decks than one suite's 52 before a card-sized effect clears the noise, and several pool suites are how
