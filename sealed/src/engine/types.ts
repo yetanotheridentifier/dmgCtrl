@@ -1854,7 +1854,9 @@ type ChoiceVariant =
   // `discardIt` discards the found card instead of drawing it, and `grantPlay` then leaves a
   // `DiscardPlayGrant` for it on those terms: "search …, discard it, and for this phase you may play
   // that card from your discard pile" (Cobb Vanth, Aid from the Innocent).
-  | { kind: 'searchDraw'; id: string; controller: PlayerId; revealed: string[]; eligibleIndices: number[]; guessedCost?: number; discardRest?: boolean; remaining?: number; upTo?: boolean; held?: boolean; resourceIt?: boolean; shuffle?: boolean; discardIt?: boolean; grantPlay?: Omit<DiscardPlayGrant, 'player' | 'owner' | 'cardId'>; then?: IfYouDo }
+  // `toTop` puts the chosen card back on top of the deck, above the rest of the window that goes to
+  // the bottom: "reveal it, and put it on top of your deck" (Banshee).
+  | { kind: 'searchDraw'; id: string; controller: PlayerId; revealed: string[]; eligibleIndices: number[]; guessedCost?: number; discardRest?: boolean; remaining?: number; upTo?: boolean; held?: boolean; resourceIt?: boolean; toTop?: boolean; shuffle?: boolean; discardIt?: boolean; grantPlay?: Omit<DiscardPlayGrant, 'player' | 'owner' | 'cardId'>; then?: IfYouDo }
   // The Cyborg Mech: deal `undamagedAmount` to a chosen undamaged target, or `damagedAmount`
   // to a damaged one (the amount is decided by the picked unit's damage). Mandatory board-target.
   | { kind: 'variableStrike'; id: string; controller: PlayerId; targets: string[]; undamagedAmount: number; damagedAmount: number }

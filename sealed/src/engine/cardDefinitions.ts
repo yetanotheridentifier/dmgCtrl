@@ -14210,21 +14210,32 @@ registerCard('SHD_137', { // Punishing One
 })
 
 /**
- * Rogue One: "Look at the top 2 cards of your deck. Put any number of them on the bottom of your deck
- * and the rest on top in any order." One card at a time goes to the bottom until the player stops;
- * when both stay, the player picks which is on top.
+ * "Look at the top N cards of your deck. Put any number of them on the bottom of your deck and the
+ * rest on top in any order" (Rogue One: 2, Dexter Jettster: 3). One card at a time goes to the bottom
+ * until the player stops; then, of the cards that stayed, the player picks the top card, then the
+ * next, until one is left.
  */
 const rogueLook = (s: GameState, ctx: Resumable, left: number): GameState => {
   const top = s.players[ctx.owner].deck.slice(0, left)
   return top.length ? cardThen(s, ctx, top, 'put a card on the bottom of your deck', true, `bottom:${top.length}`) : s
 }
+/** Pick which of deck positions `at`..`kept - 1` goes at position `at`. */
+const rogueOrder = (s: GameState, ctx: Resumable, at: number, kept: number): GameState =>
+  (kept - at > 1
+    ? cardThen(s, ctx, s.players[ctx.owner].deck.slice(at, kept), at === 0 ? 'choose the card to leave on top of your deck' : 'choose the next card down', false, `order:${at}:${kept}`)
+    : s)
 /** The rest of `rogueLook`: each card the player sends to the bottom, then the order of what stays. */
 const rogueLookStep = (s: GameState, ctx: IfYouDoContext): GameState => {
   const deck = s.players[ctx.owner].deck
-  if (ctx.step === 'top') return ctx.optionIndex === 1 ? updatePlayer(s, ctx.owner, { deck: [deck[1], deck[0], ...deck.slice(2)] }) : s
-  const left = Number(splitStep(ctx.step, 'bottom:')[0])
   const i = ctx.optionIndex
-  if (i === undefined) return left === 2 ? cardThen(s, ctx, deck.slice(0, 2), 'choose the card to leave on top of your deck', false, 'top') : s
+  if (ctx.step?.startsWith('order:')) {
+    const [at, kept] = splitStep(ctx.step, 'order:')[0].split(':').map(Number)
+    const from = at + (i ?? 0)
+    const ordered = [...deck.slice(0, at), deck[from], ...deck.slice(at, from), ...deck.slice(from + 1)]
+    return rogueOrder(updatePlayer(s, ctx.owner, { deck: ordered }), ctx, at + 1, kept)
+  }
+  const left = Number(splitStep(ctx.step, 'bottom:')[0])
+  if (i === undefined) return rogueOrder(s, ctx, 0, left)
   const moved = updatePlayer(s, ctx.owner, { deck: [...deck.slice(0, i), ...deck.slice(i + 1), deck[i]] })
   return left > 1 ? rogueLook(moved, ctx, left - 1) : moved
 }
@@ -16004,6 +16015,50 @@ registerCard('IC27_159', alsoAt({ // Princess Leia
     return unitThen(next, ctx, leiaTargets(next, ctx, left, target.arena), `exhaust another unit in that arena (cost ${left} or less)`, 'cunning', true, 'second')
   },
 }, 'onAttack'))
+
+// IC27 units, ninth batch. Ambush is printed.
+// "Hasn't been chosen this phase": upgrades are played only in the action phase, and the unit's
+// used-ability record clears as it readies at regroup, so each mode is spent there.
+const GRIEVOUS_MODES: [string, string, (s: GameState, ctx: IfYouDoContext) => GameState][] = [
+  ['experience', 'Give an Experience token to him.', (s, ctx) => giveToken(s, ctx.sourceInstanceId!, TOKEN_EXPERIENCE)],
+  ['heal', 'Heal 3 damage from your base.', (s, ctx) => healBase(s, ctx.owner, 3)],
+  ['draw', 'Draw a card.', (s, ctx) => drawCards(s, ctx.owner, 1)],
+]
+const grievousKey = (mode: string) => `IC27_021#${mode}`
+registerCard('IC27_021', { // General Grievous
+  abilities: [{
+    trigger: 'whenUpgradeAttached',
+    description: "When you play an upgrade on this unit: Choose one that hasn't been chosen this phase: Give an Experience token to him. Heal 3 damage from your base. Draw a card.",
+    effect: (s, ctx) => {
+      const self = findUnit(s, ctx.sourceInstanceId!)?.unit
+      if (!youPlayedUpgradeOnThis(ctx) || !self) return s
+      const open = GRIEVOUS_MODES.filter(([mode]) => !self.usedAbilities?.includes(grievousKey(mode)))
+      return chooseModeThen(s, ctx as Resumable, `${ctx.sourceInstanceId}-grievous`, open.map(([mode, label]) => [mode, label]))
+    },
+  }],
+  ifYouDo: (s, ctx) => {
+    const self = findUnit(s, ctx.sourceInstanceId!)
+    const mode = GRIEVOUS_MODES.find(([m]) => m === ctx.step)
+    if (!self || !mode) return s
+    return mode[2](markAbilityUsed(s, self.owner, self.unit.instanceId, grievousKey(mode[0])), ctx)
+  },
+})
+registerCard('IC27_049', { // Dexter Jettster
+  ...attacks('You may pay 1 resource. If you do, look at the top 3 cards of your deck. Put any number of them on the bottom of your deck and the rest on top in any order.', (s, ctx) =>
+    (canPay(s, ctx.owner, 1) && s.players[ctx.owner].deck.length
+      ? pushChoice(s, { kind: 'mayPayThen', id: `${ctx.sourceInstanceId}-dexter`, controller: ctx.owner, cost: 1, text: 'look at the top 3 cards of your deck', then: resume(ctx as Resumable) })
+      : s)),
+  ifYouDo: (s, ctx) => (ctx.step === undefined ? rogueLook(s, ctx, 3) : rogueLookStep(s, ctx)),
+})
+// "You may search": declining finds nothing, and the window goes to the bottom as an empty search's does.
+registerCard('IC27_138', attacks('You may search the top 5 cards of your deck for a non-unit card, reveal it, and put it on top of your deck.', (s, ctx) => { // Banshee
+  const revealed = s.players[ctx.owner].deck.slice(0, searchCount(s, ctx.owner, 5))
+  if (revealed.length === 0) return s
+  const eligibleIndices = revealed.flatMap((id, i) => (printedUnit(s.cards[id]) ? [] : [i]))
+  return pushChoice(s, { kind: 'searchDraw', id: ctx.sourceInstanceId!, controller: ctx.owner, revealed, eligibleIndices, toTop: true, upTo: true })
+}))
+registerCard('IC27_142', { dealsDamageLast: () => true }) // Greedo
+
 
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling

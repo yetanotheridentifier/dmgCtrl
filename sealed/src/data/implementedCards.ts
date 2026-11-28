@@ -2552,6 +2552,10 @@ export const IMPLEMENTED_UNITS: UpgradeStatus[] = [
   { id: 'IC27_066', name: 'Mother Talzin' },
   { id: 'IC27_123', name: 'Jyn Erso' },
   { id: 'IC27_159', name: 'Princess Leia' },
+  { id: 'IC27_021', name: 'General Grievous' },
+  { id: 'IC27_049', name: 'Dexter Jettster' },
+  { id: 'IC27_138', name: 'Banshee' },
+  { id: 'IC27_142', name: 'Greedo' },
 ]
 
 /**

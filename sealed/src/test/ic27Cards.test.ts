@@ -35,6 +35,7 @@ const BUILT = [
   'IC27_057', 'IC27_060', 'IC27_120', 'IC27_122', 'IC27_158', 'IC27_167',
   'IC27_019', 'IC27_063', 'IC27_106',
   'IC27_035', 'IC27_042', 'IC27_066', 'IC27_123', 'IC27_159',
+  'IC27_021', 'IC27_049', 'IC27_138', 'IC27_142',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -60,6 +61,7 @@ const F: Record<string, EngineCard> = {
   VIL3: src('VIL3', { cost: 3, aspects: ['Villainy'] }),
   NIGHT3: src('NIGHT3', { cost: 3, aspects: ['Villainy'], traits: ['NIGHT'] }),
   SP: src('SP', { arena: 'space' }),
+  UPG: card({ id: 'UPG', type: 'upgrade', cost: 1, power: 1, hp: 1 }),
 }
 const unit = (instanceId: string, cardId: string, over: Partial<UnitState> = {}): UnitState => fixtureUnit(instanceId, cardId, { arena: 'ground', ...over })
 type Side = Parameters<typeof player>[0]
@@ -1079,5 +1081,65 @@ describe('IC27 units, eighth batch', () => {
     noChoice(second)
     expect(U(second, 'w')!.exhausted).toBe(true)
     expect(unitOffers(attackBase(board({ units: [unit('l', 'IC27_159')] }, { units: [unit('p', 'PLAIN')] }), 'l'))).toEqual(['p'])
+  })
+})
+
+describe('IC27 units, ninth batch', () => {
+  it('IC27_021 General Grievous: each upgrade you play on him offers a choice not yet made this phase', () => {
+    const upgrade = (s: GameState) => resolve({ ...s, activePlayer: 'player' }, { type: 'playUpgrade', handIndex: s.players.player.hand.indexOf('UPG'), targetInstanceId: 'g' })
+    const s = upgrade(board({ hand: ['UPG', 'UPG'], units: [unit('g', 'IC27_021')], base: { ...player().base, damage: 5 } }))
+    expect(choice(s)).toMatchObject({ kind: 'chooseMode', modes: ['experience', 'heal', 'draw'] })
+    const drew = accept(s, { optionIndex: 2 })
+    expect(drew.players.player.hand).toEqual(['UPG', 'PLAIN'])
+    const again = upgrade(drew)
+    expect(choice(again)).toMatchObject({ kind: 'chooseMode', modes: ['experience', 'heal'] })
+    expect(ownBase(accept(again, { optionIndex: 1 }))).toBe(2)
+    const other = board({ hand: ['UPG'], units: [unit('g', 'IC27_021'), unit('p', 'PLAIN')] })
+    noChoice(resolve(other, { type: 'playUpgrade', handIndex: 0, targetInstanceId: 'p' }))
+  })
+
+  it('IC27_049 Dexter Jettster: On Attack, may pay 1 to look at the top 3, bottom any of them and order the rest', () => {
+    const s = attackBase(board({ units: [unit('d', 'IC27_049')], deck: ['PLAIN', 'TOUGH', 'BIG', 'WEAK'] }), 'd')
+    expect(choice(s)).toMatchObject({ kind: 'mayPayThen', cost: 1 })
+    const looked = accept(s)
+    expect(choice(looked)).toMatchObject({ kind: 'selectCardThen', candidates: ['PLAIN', 'TOUGH', 'BIG'] })
+    const bottomed = accept(looked, { optionIndex: 1 })
+    expect(bottomed.players.player.deck).toEqual(['PLAIN', 'BIG', 'WEAK', 'TOUGH'])
+    expect(choice(bottomed)).toMatchObject({ kind: 'selectCardThen', candidates: ['PLAIN', 'BIG'] })
+    const kept = skip(bottomed)
+    expect(choice(kept)).toMatchObject({ kind: 'selectCardThen', candidates: ['PLAIN', 'BIG'] })
+    const ordered = accept(kept, { optionIndex: 1 })
+    noChoice(ordered)
+    expect(ordered.players.player.deck).toEqual(['BIG', 'PLAIN', 'WEAK', 'TOUGH'])
+  })
+
+  it('IC27_049 Dexter Jettster: keeping all 3 orders them one pick at a time', () => {
+    const looked = accept(attackBase(board({ units: [unit('d', 'IC27_049')], deck: ['PLAIN', 'TOUGH', 'BIG', 'WEAK'] }), 'd'))
+    const first = accept(skip(looked), { optionIndex: 2 })
+    expect(choice(first)).toMatchObject({ kind: 'selectCardThen', candidates: ['PLAIN', 'TOUGH'] })
+    const done = accept(first, { optionIndex: 1 })
+    noChoice(done)
+    expect(done.players.player.deck).toEqual(['BIG', 'TOUGH', 'PLAIN', 'WEAK'])
+  })
+
+  it('IC27_138 Banshee: On Attack, may search the top 5 for a non-unit card and put it on top of the deck', () => {
+    const s = attackBase(board({ units: [unit('b', 'IC27_138', { arena: 'space' })], deck: ['PLAIN', 'EV', 'BIG', 'TOUGH', 'WEAK', 'HUGE'] }), 'b')
+    expect(choice(s)).toMatchObject({ kind: 'searchDraw', revealed: ['PLAIN', 'EV', 'BIG', 'TOUGH', 'WEAK'], eligibleIndices: [1], toTop: true })
+    expect(declinable(s)).toBe(true)
+    const done = accept(s, { deckIndex: 1 })
+    expect(done.players.player.hand).toEqual([])
+    expect(done.players.player.deck[0]).toBe('EV')
+    expect(done.players.player.deck[1]).toBe('HUGE')
+    expect(done.players.player.deck).toHaveLength(6)
+  })
+
+  it('IC27_142 Greedo: Ambush; deals combat damage after the unit he fights, attacking or defending', () => {
+    const attacking = attackUnit(board({ units: [unit('g', 'IC27_142')] }, { units: [unit('e', 'BRUTE')] }), 'g', 'e')
+    expect([U(attacking, 'g'), U(attacking, 'e')!.damage]).toEqual([undefined, 0])
+    const survives = attackUnit(board({ units: [unit('g', 'IC27_142')] }, { units: [unit('e', 'PLAIN')] }), 'g', 'e')
+    expect([U(survives, 'g')!.damage, U(survives, 'e')]).toEqual([2, undefined])
+    const defending = attackUnit(board({ units: [unit('a', 'BRUTE')] }, { units: [unit('g', 'IC27_142')] }), 'a', 'g')
+    expect([U(defending, 'g'), U(defending, 'a')!.damage]).toEqual([undefined, 0])
+    expect(has(board({ units: [unit('g', 'IC27_142')] }), 'g', 'Ambush')).toBe(true)
   })
 })
