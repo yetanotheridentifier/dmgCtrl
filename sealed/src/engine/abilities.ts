@@ -445,6 +445,13 @@ export interface CardDefinition {
    */
   dealsDamageLast?: (state: GameState, unit: UnitState) => boolean
   /**
+   * "If a friendly <attacker> would deal combat damage while attacking a base, you may reveal this unit
+   * from your hand and pay `cost` (with `aspects`). If you do, return the attacker to its owner's hand
+   * and put this unit into play as the attacker" (Asajj Ventress). Offered from hand at the damage
+   * step; the card's `ifYouDo` (step `takeOverAttack`, the attacker as `unit`) makes the swap.
+   */
+  takesOverBaseAttack?: { cost: number; aspects: string[]; attacker: (state: GameState, unit: UnitState) => boolean }
+  /**
    * "When you resource a card (including during the regroup phase)" (Maz Kanata): applied at once
    * by `afterResourcing` wherever a card enters its controller's resource zone, so it must never
    * raise a choice. Taking control of a resource is not resourcing a card and does not call it.

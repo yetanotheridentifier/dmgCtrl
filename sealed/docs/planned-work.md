@@ -122,14 +122,11 @@ revealed aspects. More accurate, arguably legitimate, but a different honesty cl
 
 ## The card programme (second stream)
 
-**Finished for the eleven sets before IC27**: every card is built or plays as printed (the end of
-this section says how that is held, and names the one limit left).
-
-**IC27 (Icons) has 1 of its 194 cards still to build** (#1073), a unit, listed in
-`STILL_TO_BUILD` in `oneOffCards4.test.ts`; every leader and event is built. The triage finds 8 of them blocked
-by `trigger:one-off` and the rest buildable on existing effects; batch them as before (existing
-effects first, then any new hook). Its fixture is swu-db filled from swuapi.com (`--fill-swuapi`), so the
-filled cards show no art until swu-db serves them; refresh it plainly from swu-db once it does.
+**Finished for every set, IC27 (Icons) included**: every card is built or plays as printed (the end
+of this section says how that is held, and names the one limit left). A new set's unbuilt cards go in
+`STILL_TO_BUILD` in `oneOffCards4.test.ts` and leave it as they are built. IC27's fixture is swu-db
+filled from swuapi.com (`--fill-swuapi`), so the filled cards show no art until swu-db serves them;
+refresh it plainly from swu-db once it does.
 
 **Settled: IC27's 4 coverage decks off the alignment split stay as they are.** IC27's 8 doubled-aspect
 cards can only be paid by a leader on its own-aspect base, and with one base per aspect and no
@@ -370,7 +367,7 @@ effects (5, all shipped), #685 cards that need only writing (22, all shipped) an
 #683. Jar Jar Binks, The First Legion, Zam Wesell and Maul's front shipped off #686; the rest of that
 ticket's one-offs moved to #701, which built them all. Asajj Ventress shipped with #476.
 
-**The card programme is finished** (#793) for the eleven sets before IC27: every card is built or
+**The card programme is finished** (#793, and #1073 for IC27) for every set: every card is built or
 plays as printed, and the setup panel counts each set complete, type by type. Two tests hold that per
 set (`oneOffCards4.test.ts`): the triage holds back no card the manifest does not list beyond the
 set's `STILL_TO_BUILD`, and the count done plus that list equals the count printed. A new set is sized with the triage on release day and starts from there.

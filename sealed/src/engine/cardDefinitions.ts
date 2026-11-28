@@ -16087,6 +16087,9 @@ registerCard('IC27_078', { // Anakin Skywalker
 // IC27 units, eleventh batch. Hidden is printed.
 registerCard('IC27_089', { whenYouResource: (s, self) => giveToken(s, self.instanceId, TOKEN_EXPERIENCE) }) // Maz Kanata
 registerCard('IC27_172', { blanksWhenDefeated: true }) // Razor Crest
+registerCard('IC27_147', { // Asajj Ventress
+  takesOverBaseAttack: { cost: 5, aspects: ['Cunning', 'Villainy'], attacker: (_s, u) => !u.isLeader && u.arena === 'ground' },
+})
 registerCard('IC27_148', { // Count Dooku
   ...targetWp('You may exhaust a unit.', 'mayExhaustUnit', pickAny, true),
   limitsOpponentRegroupReady: true,
