@@ -3,7 +3,7 @@ import { resolve } from '../engine/resolve'
 import { effectiveCost, legalMoves } from '../engine/legalMoves'
 import { unitHasKeyword } from '../engine/keywords'
 import { defeatUnit } from '../engine/combat'
-import { healBase } from '../engine/effects'
+import { discardCards, healBase } from '../engine/effects'
 import { effectiveHp, effectivePower } from '../engine/stats'
 import { normaliseCard } from '../engine/cardDb'
 import { initGame } from '../engine/initGame'
@@ -33,6 +33,7 @@ const BUILT = [
   'IC27_029', 'IC27_068', 'IC27_077', 'IC27_084', 'IC27_119', 'IC27_144', 'IC27_155',
   'IC27_046', 'IC27_086', 'IC27_087', 'IC27_127', 'IC27_151',
   'IC27_057', 'IC27_060', 'IC27_120', 'IC27_122', 'IC27_158', 'IC27_167',
+  'IC27_019', 'IC27_063', 'IC27_106',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -982,5 +983,35 @@ describe('IC27 units, sixth batch: triggers', () => {
     const stopped = skip(one)
     noChoice(stopped)
     expect(stopped.players.player.resources).toHaveLength(8)
+  })
+})
+
+describe('IC27 units, seventh batch', () => {
+  it('IC27_019 Soulless One: the chosen enemy ground unit gets -3/-0 while this unit is in play', () => {
+    const s = play(board({ hand: ['IC27_019'], units: [unit('f', 'PLAIN')] }, { units: [unit('e', 'BRUTE'), unit('sp', 'BRUTE', { arena: 'space' })] }), 'IC27_019')
+    expect(unitOffers(s)).toEqual(['e'])
+    expect(declinable(s)).toBe(false)
+    const chosen = accept(s, { targetInstanceId: 'e' })
+    expect([effectivePower(chosen, U(chosen, 'e')!), effectivePower(chosen, U(chosen, 'sp')!)]).toEqual([2, 5])
+    const gone = defeatUnit(chosen, played(chosen, 'IC27_019').instanceId)
+    expect(effectivePower(gone, U(gone, 'e')!)).toBe(5)
+  })
+
+  it("IC27_063 Kylo's TIE Silencer: Restore 1; discarded from your hand, it may be played from your discard pile this phase, paying its cost", () => {
+    const s = discardCards(board({ hand: ['IC27_063'] }), 'player', 'hand', [0])
+    expect(s.discardPlayGrants).toEqual([expect.objectContaining({ player: 'player', owner: 'player', cardId: 'IC27_063' })])
+    expect(s.discardPlayGrants![0].free).toBeUndefined()
+    const played = resolve(s, { type: 'playFromDiscard', grantIndex: 0 })
+    expect(played.players.player.units.some(u => u.cardId === 'IC27_063')).toBe(true)
+    expect(readyResources(played)).toBeLessThan(20)
+    expect(discardCards(board({ deck: ['IC27_063'] }), 'player', 'deck', [0]).discardPlayGrants ?? []).toHaveLength(0)
+  })
+
+  it('IC27_106 Kylo Ren: Hidden; readies himself on his first attack of the phase only', () => {
+    const s = attackBase(board({ units: [unit('k', 'IC27_106')] }), 'k')
+    expect(U(s, 'k')!.exhausted).toBe(false)
+    const again = attackBase({ ...s, activePlayer: 'player' }, 'k')
+    expect(U(again, 'k')!.exhausted).toBe(true)
+    expect(has(board({ units: [unit('k', 'IC27_106')] }), 'k', 'Hidden')).toBe(true)
   })
 })
