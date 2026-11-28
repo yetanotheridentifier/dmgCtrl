@@ -10,7 +10,7 @@ import { abilityBlank, abilityCardIds, playedEventBlanked,cardAbilitiesBlanked, 
 import { applyUnitDamage, dealDamageToUnit, defeatForCost, defeatUnit, defeatUnits, sweepStateBasedDefeats, preventionOffer, isDoomed, damageRecipient } from './combat'
 import { drainTriggers, enqueueTriggers, holdTriggers, pickNextTrigger, releaseTriggers, setProbeStepper } from './triggerQueue'
 import { KEYWORD_AMBUSH, KEYWORD_RESTORE, KEYWORD_SHIELDED, KEYWORD_SUPPORT } from './cardDefinitions'
-import { exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse } from './effects'
+import { afterResourcing, exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse } from './effects'
 import { seededShuffle, nextSeed } from './rng'
 import { effectivePower, effectiveHp, friendlyAdvantageInert } from './stats'
 import { hasKeyword, cardHasTrait, grantMatches, unitHasKeyword, unitKeywordValue, unitNegatesOverwhelm, unitDealsDamageFirst, unitDealsDamageLast, unitSpillsExcessToUnit, unitHasTrait, unitDealsNoCombatDamage, unitDealsCombatDamageByHp } from './keywords'
@@ -2373,7 +2373,7 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
         // I've Found Them discards what it did not draw; every other search bottoms it. Jendirian Valley
         // resources the card it found, exhausted (CR 1.7.7), rather than drawing it.
         if (choice.resourceIt) {
-          next = updatePlayer(next, owner, { resources: [...p.resources, { cardId: drawn, exhausted: true }], deck: [...rest, ...others] })
+          next = afterResourcing(updatePlayer(next, owner, { resources: [...p.resources, { cardId: drawn, exhausted: true }], deck: [...rest, ...others] }), owner)
         } else if (choice.toTop) {
           next = updatePlayer(next, owner, { deck: [drawn, ...rest, ...others] })
         } else {
@@ -2639,7 +2639,7 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
       // "You may resource a card from your hand" (Osha): CR 1.7.7 places it facedown and exhausted,
       // which `addResourceFromHand` does.
       if (handIndex !== undefined && handIndex < next.players[choice.controller].hand.length) {
-        next = updatePlayer(next, choice.controller, addResourceFromHand(next.players[choice.controller], handIndex))
+        next = afterResourcing(updatePlayer(next, choice.controller, addResourceFromHand(next.players[choice.controller], handIndex)), choice.controller)
       }
       break
     case 'playUnitFromHand': {
@@ -3810,7 +3810,7 @@ function regroupChoice(state: GameState, handIndex: number | null): GameState {
 
   let next = state
   if (handIndex !== null) {
-    next = updatePlayer(state, playerId, addResourceFromHand(state.players[playerId], handIndex))
+    next = afterResourcing(updatePlayer(state, playerId, addResourceFromHand(state.players[playerId], handIndex)), playerId)
   }
   next = { ...next, regroupResourced: { ...next.regroupResourced, [playerId]: true } }
 

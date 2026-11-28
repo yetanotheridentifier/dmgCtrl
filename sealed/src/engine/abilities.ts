@@ -445,6 +445,18 @@ export interface CardDefinition {
    */
   dealsDamageLast?: (state: GameState, unit: UnitState) => boolean
   /**
+   * "When you resource a card (including during the regroup phase)" (Maz Kanata): applied at once
+   * by `afterResourcing` wherever a card enters its controller's resource zone, so it must never
+   * raise a choice. Taking control of a resource is not resourcing a card and does not call it.
+   */
+  whenYouResource?: (state: GameState, self: UnitState) => GameState
+  /**
+   * "Each unit (including friendly units) loses all When Defeated abilities" (Razor Crest). Read
+   * where `whenDefeated` abilities are collected, off the board as it stood before the defeat, so a
+   * unit defeated alongside the card that blanks it has still lost them.
+   */
+  blanksWhenDefeated?: boolean
+  /**
    * "This unit can't attack" (Loth-Wolf). Read by `enemyAttackTargets`, so it removes every target
    * AND the base at once, for each of the five sources of an attack.
    */

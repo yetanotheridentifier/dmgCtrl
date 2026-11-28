@@ -501,6 +501,8 @@ Card-type-agnostic, all on `CardDefinition`:
 | `makesDamageUnpreventable` | ignores Shields and prevention |
 | `dealsDamageFirst` | strikes before the defender |
 | `dealsDamageLast` | strikes after the unit it fights, attacking or defending; two such units strike together |
+| `whenYouResource` | applied at once (never a choice) each time its controller resources a card, regroup included; taking control of a resource does not count |
+| `blanksWhenDefeated` | every unit, on both sides, loses its When Defeated abilities; read off the board before a defeat, so a unit defeated with it has lost them too |
 | `spillsExcessToUnit` | excess damage to another unit instead of the base |
 | `attacksEitherArena` | may attack units in either arena, not just its own |
 | `cannotAttackBases` | the enemy base is not a legal attack target |

@@ -724,7 +724,19 @@ export function healUnit(state: GameState, instanceId: string, amount: number): 
 export function resourceTopOfDeck(state: GameState, owner: PlayerId): GameState {
   const p = state.players[owner]
   if (p.deck.length === 0) return state
-  return { ...state, players: { ...state.players, [owner]: { ...p, resources: [...p.resources, { cardId: p.deck[0], exhausted: true }], deck: p.deck.slice(1) } } }
+  return afterResourcing({ ...state, players: { ...state.players, [owner]: { ...p, resources: [...p.resources, { cardId: p.deck[0], exhausted: true }], deck: p.deck.slice(1) } } }, owner)
+}
+
+/**
+ * `controller` has just resourced a card: each of their units' "when you resource a card" (Maz
+ * Kanata), applied at once. Every door a card enters its controller's resource zone through calls this.
+ */
+export function afterResourcing(state: GameState, controller: PlayerId): GameState {
+  return state.players[controller].units.reduce((acc, u) => abilityCardIds(acc, u).reduce((s, cid) => {
+    const self = s.players[controller].units.find(x => x.instanceId === u.instanceId)
+    const hook = getCardDefinition(cid)?.whenYouResource
+    return self && hook ? hook(s, self) : s
+  }, acc), state)
 }
 
 /**
@@ -734,7 +746,7 @@ export function resourceTopOfDeck(state: GameState, owner: PlayerId): GameState 
  */
 export function addResource(state: GameState, controller: PlayerId, cardId: string, owner: PlayerId = controller, ready = false): GameState {
   const resource = { cardId, exhausted: !ready, ...(owner !== controller ? { owner } : {}) }
-  return updatePlayer(state, controller, { resources: [...state.players[controller].resources, resource] })
+  return afterResourcing(updatePlayer(state, controller, { resources: [...state.players[controller].resources, resource] }), controller)
 }
 
 /**
