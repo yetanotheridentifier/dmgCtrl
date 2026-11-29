@@ -17,21 +17,18 @@ order is a decision about attention rather than a dependency.
 Ordered on one principle: **correctness, then structure, then calibration.** Anything that changes the
 engine or the horizon invalidates a calibration done before it.
 
-1. **Re-read the leader ratings on pool decks, over several suites.** The matrix suites are now built
-   from opened sealed pools by the pool deck builder (turn-1 and removal guidelines, deliberate
-   splashes), so the ratings in [experiments.md](experiments.md), measured on whole-set decks, want
-   re-measuring on those built decks before they are relied on. Most of the bottom of that ranking was
-   **pool-dependent rather than misplayed** (Grogu, Bo-Katan Kryze, Moff Gideon, The Mandalorian, Vane),
-   and Sabine Wren's rating predates the closing pass being modelled.
-
-   **Whether a different deck suite moves a leader's rating is still open**, and is now worth asking:
-   a pool varies which cards a leader can have at all, where a seed used to vary only the draw from the
-   whole set. Each suite is a separate seed, and a payload played on different decks is refused. Per-card
-   win rates need far more decks than 52 before a card-sized effect clears the noise, and several pool
-   suites are how they get them. The pack model's three estimates (rare leader rate, foil rarity, no
-   repeats within a pack) are the place to calibrate against real openings.
-
 ## Deferred
+
+**Re-check beam-reply's SEC and HMW matrix drops on the fixes (#1153).** Greedy now drops 0 on every
+suite that dropped (SEC seeds 1 to 4, HMW seed 1). Beam-reply dropped 35 (SEC) and 44 (HMW) on seed 1
+before the fixes and has not been re-run (about 39 hours and 15 hours). Any drop left now writes its
+reason and a fixture to `bench-results/failures/`.
+
+**Per-card win rates from pool suites.** A pool varies which cards a leader can have at all, so the
+pool suites already banked are a sample of decks as well as of games. Per-card win rates need far more
+decks than one suite's 52 before a card-sized effect clears the noise, and several pool suites are how
+they get them. The pack model's three estimates (rare leader rate, foil rarity, no repeats within a
+pack) are the place to calibrate against real openings.
 
 **One table of bench games across builds**, so "which decks degraded between build X and build Y" is a
 query over stored games rather than another run, keyed on deck source so populations never pool (the
@@ -125,14 +122,11 @@ revealed aspects. More accurate, arguably legitimate, but a different honesty cl
 
 ## The card programme (second stream)
 
-**Finished for the eleven sets before IC27**: every card is built or plays as printed (the end of
-this section says how that is held, and names the one limit left).
-
-**IC27 (Icons) has 46 of its 194 cards still to build** (#1073): 43 units and 3 events, listed in
-`STILL_TO_BUILD` in `oneOffCards4.test.ts`; every leader is built. The triage finds 8 of them blocked
-by `trigger:one-off` and the rest buildable on existing effects; batch them as before (existing
-effects first, then any new hook). Its fixture is swu-db filled from swuapi.com (`--fill-swuapi`), so the
-filled cards show no art until swu-db serves them; refresh it plainly from swu-db once it does.
+**Finished for every set, IC27 (Icons) included**: every card is built or plays as printed (the end
+of this section says how that is held, and names the one limit left). A new set's unbuilt cards go in
+`STILL_TO_BUILD` in `oneOffCards4.test.ts` and leave it as they are built. IC27's fixture is swu-db
+filled from swuapi.com (`--fill-swuapi`), so the filled cards show no art until swu-db serves them;
+refresh it plainly from swu-db once it does.
 
 **Settled: IC27's 4 coverage decks off the alignment split stay as they are.** IC27's 8 doubled-aspect
 cards can only be paid by a leader on its own-aspect base, and with one base per aspect and no
@@ -373,7 +367,7 @@ effects (5, all shipped), #685 cards that need only writing (22, all shipped) an
 #683. Jar Jar Binks, The First Legion, Zam Wesell and Maul's front shipped off #686; the rest of that
 ticket's one-offs moved to #701, which built them all. Asajj Ventress shipped with #476.
 
-**The card programme is finished** (#793) for the eleven sets before IC27: every card is built or
+**The card programme is finished** (#793, and #1073 for IC27) for every set: every card is built or
 plays as printed, and the setup panel counts each set complete, type by type. Two tests hold that per
 set (`oneOffCards4.test.ts`): the triage holds back no card the manifest does not list beyond the
 set's `STILL_TO_BUILD`, and the count done plus that list equals the count printed. A new set is sized with the triage on release day and starts from there.

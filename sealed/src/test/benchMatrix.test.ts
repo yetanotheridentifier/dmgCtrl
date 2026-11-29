@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterAll } from 'vitest'
+import { tmpdir } from 'node:os'
+import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { buildMatchupDecks } from '../bench/matchupDecks'
-import { runMatchupMatrix } from '../bench/matrix'
+import { runMatchupMatrix, writeMatrixDrops } from '../bench/matrix'
+import type { Ai } from '../ai/types'
+import { replay } from './helpers/replayReport'
 import { openDb, saveMatrix, deckStrength, leaderStrength, baseStrength } from '../bench/store'
 import { randomAi } from '../ai/randomAi'
 
@@ -72,6 +77,55 @@ describe('matchup matrix', () => {
     for (const s of deckStrength(db, runId)) {
       expect(s.winRate).toBeGreaterThanOrEqual(0)
       expect(s.winRate).toBeLessThanOrEqual(1)
+    }
+  })
+})
+
+/**
+ * A matrix game the engine drops leaves the same evidence a sweep drop does: why it dropped, which
+ * cell it was, and a replayable fixture in the failures directory. A count alone cannot be grouped
+ * by cause or replayed, so a set that drops games would otherwise stay unexplained.
+ */
+describe('a dropped matrix game', () => {
+  const decks = buildMatchupDecks().slice(0, 2)
+  const boom: Ai = () => {
+    throw new Error('defect under test')
+  }
+  const tmp = mkdtempSync(join(tmpdir(), 'bench-matrix-drops-'))
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }))
+
+  it('records its reason, its cell, its seed and the error it threw', () => {
+    const result = runMatchupMatrix(decks, boom, 'boom', { gamesPerCell: 2, seed: 5 })
+    // Three pairs (0-0, 0-1, 1-1), two games each, all dropped.
+    expect(result.dropped).toBe(6)
+    expect(result.failures).toHaveLength(6)
+    expect(result.droppedGames).toHaveLength(6)
+    for (const f of result.failures) {
+      expect(f.reason).toBe('threw')
+      expect(f.error).toMatch(/defect under test/)
+      expect(decks.map(d => d.label)).toContain(f.aLabel)
+      expect(decks.map(d => d.label)).toContain(f.bLabel)
+    }
+    expect(new Set(result.failures.map(f => f.seed)).size).toBe(6)
+  })
+
+  it('records nothing for a run that drops nothing', () => {
+    const result = runMatchupMatrix(decks, randomAi, 'random', { gamesPerCell: 1, seed: 1 })
+    expect(result.failures).toEqual([])
+    expect(result.droppedGames).toEqual([])
+  })
+
+  it('writes one replayable fixture per drop and names it on the failure, keeping the payload small', () => {
+    const result = runMatchupMatrix(decks, boom, 'boom', { gamesPerCell: 1, seed: 5 })
+    const { payload, written } = writeMatrixDrops(result, 'matrix-test', tmp)
+    expect(written).toHaveLength(3)
+    expect(payload.failures.map(f => f.fixture)).toEqual(written)
+    // The fixtures are on disk; the payload a child hands its parent does not carry the games.
+    expect('droppedGames' in payload).toBe(false)
+    for (const path of written) {
+      expect(existsSync(path)).toBe(true)
+      const fixture = JSON.parse(readFileSync(path, 'utf8'))
+      expect(replay(fixture).winner).toBeNull()
     }
   })
 })

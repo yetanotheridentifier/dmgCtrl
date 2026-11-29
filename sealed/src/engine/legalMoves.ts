@@ -190,6 +190,37 @@ export function canTakePilot(state: GameState, host: UnitState, cardId: string):
   return pilots < room
 }
 
+/** The aspect icons `playerId` has while paying costs: leader, base, and units that provide theirs. */
+function providedAspects(state: GameState, playerId: PlayerId): string[] {
+  const p = state.players[playerId]
+  const provided: string[] = [
+    // A leader whose aspects depend on its face (Chancellor Palpatine // Darth Sidious) says which.
+    ...(getCardDefinition(p.leader.cardId)?.leaderAbilities?.aspects?.(state, playerId) ?? state.cards[p.leader.cardId]?.aspects ?? []),
+    ...(state.cards[p.base.cardId]?.aspects ?? []),
+  ]
+  // A unit may provide its aspect icons while its controller pays costs — The Darksaber.
+  for (const u of p.units) {
+    for (const cardId of abilityCardIds(state, u)) {
+      provided.push(...(getCardDefinition(cardId)?.providesAspects?.(state, u) ?? []))
+    }
+  }
+  return provided
+}
+
+/**
+ * The aspect penalty alone on a cost printed with `aspects` that is not a play (Asajj Ventress's
+ * "pay 5 resources" with her icons): 2 per icon `playerId` does not provide, matched as a multiset.
+ */
+export function aspectPenalty(state: GameState, playerId: PlayerId, aspects: string[]): number {
+  const provided = providedAspects(state, playerId)
+  return aspects.reduce((sum, icon) => {
+    const i = provided.indexOf(icon)
+    if (i === -1) return sum + 2
+    provided.splice(i, 1)
+    return sum
+  }, 0)
+}
+
 /**
  * Effective cost of playing a card, including the aspect penalty (CR 8.1):
  * +2 resources per aspect icon on the card beyond those provided by the
@@ -203,17 +234,7 @@ export function canTakePilot(state: GameState, host: UnitState, cardId: string):
  */
 export function effectiveCost(state: GameState, playerId: PlayerId, card: EngineCard, target?: UnitState, waive?: AspectWaiver, altCost?: { cost: number; aspects: string[] }): number {
   const p = state.players[playerId]
-  const provided: string[] = [
-    // A leader whose aspects depend on its face (Chancellor Palpatine // Darth Sidious) says which.
-    ...(getCardDefinition(p.leader.cardId)?.leaderAbilities?.aspects?.(state, playerId) ?? state.cards[p.leader.cardId]?.aspects ?? []),
-    ...(state.cards[p.base.cardId]?.aspects ?? []),
-  ]
-  // A unit may provide its aspect icons while its controller pays costs — The Darksaber.
-  for (const u of p.units) {
-    for (const cardId of abilityCardIds(state, u)) {
-      provided.push(...(getCardDefinition(cardId)?.providesAspects?.(state, u) ?? []))
-    }
-  }
+  const provided = providedAspects(state, playerId)
   let penalty = 0
   // The card's own cost abilities, unless it has lost them (a name Galen Erso has named).
   const own = cardAbilitiesBlanked(state, card.id, playerId) ? undefined : getCardDefinition(card.id)
@@ -255,6 +276,7 @@ export function effectiveCost(state: GameState, playerId: PlayerId, card: Engine
       if (def?.waivesAspectPenalty?.(state, u, discountCtx)) waivePenalty = true
     }
   }
+  if (p.discard.some(cid => getCardDefinition(cid)?.waivesAspectPenaltyFromDiscard?.(state, discountCtx))) waivePenalty = true
   // Units an OPPONENT controls that change what this player pays (Del Meeko's +1 on each event).
   // Kept apart from `costDiscount` because that hook is only ever asked about its own controller's
   // payments, and a card reaching across the table has to say so.
@@ -1194,12 +1216,16 @@ function choiceMoves(state: GameState): Action[] {
         // Pick a card to play out of the zone. Affordability is re-read here rather than trusted
         // from the raise: a card's own When Played can spend resources before the re-offer of a
         // "one at a time", and the host an upgrade needs can leave play in between.
+        const before = moves.length
         choice.candidates.forEach((ref, i) => {
           if (canPlayFrom(state, choice.controller, choice.zone, ref, choice, choice.targetUnits)) {
             moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: i })
           }
         })
-        if (choice.optional) moves.push({ type: 'skipTrigger', choiceId: choice.id })
+        // A mandatory play is declined once nothing it names can be played: another play answered
+        // first can take its card (two Plot offers naming one card) or spend what it needed, and a
+        // play that cannot happen does nothing rather than leaving the player without a move.
+        if (choice.optional || moves.length === before) moves.push({ type: 'skipTrigger', choiceId: choice.id })
         break
       }
       case 'attachPlayedCard': {
@@ -1408,7 +1434,10 @@ function choiceMoves(state: GameState): Action[] {
       }
       case 'chooseNumber': {
         // Sense Through the Force: name any cost from 0 to `max`.
-        for (let n = 0; n <= choice.max; n++) moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: n })
+        // A count of payments is re-priced here: another play answered first can spend what it was
+        // raised against (General Grievous's second unit, before Kelnacca's "pay 3" is answered).
+        const max = choice.costEach ? Math.min(choice.max, Math.floor(payable(state, choice.controller) / choice.costEach)) : choice.max
+        for (let n = 0; n <= max; n++) moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: n })
         break
       }
       case 'chooseMode': {

@@ -3364,11 +3364,12 @@ registerCard('SHD_198', { // Omega
 
 /**
  * "Search the top N for any number of <X> units with combined cost C or less and play each free."
+ * `playOne` is the single-unit form, "for a <X> unit that costs C or less and play it for free".
  *
  * The window is held OUT of the deck while the choice stands, as Admiral Ackbar's is: leaving it in
  * place duplicated the cards, since the choice bottoms its own leftovers when it ends.
  */
-const searchPlayFreeWp = (description: string, depth: number, budget: number, filter: { trait?: string; aspect?: string }) =>
+const searchPlayFreeWp = (description: string, depth: number, budget: number, filter: { trait?: string; aspect?: string }, playOne = false) =>
   whenPlayed(description, (s: GameState, ctx: EventCtx) => {
     const p = s.players[ctx.owner]
     const revealed = p.deck.slice(0, searchCount(s, ctx.owner, depth))
@@ -3381,7 +3382,7 @@ const searchPlayFreeWp = (description: string, depth: number, budget: number, fi
       return [i]
     })
     const pulled = updatePlayer(s, ctx.owner, { deck: p.deck.slice(revealed.length) })
-    return pushChoice(pulled, { kind: 'searchPlayFree', id: ctx.sourceInstanceId!, controller: ctx.owner, revealed, eligibleIndices, budget, filter })
+    return pushChoice(pulled, { kind: 'searchPlayFree', id: ctx.sourceInstanceId!, controller: ctx.owner, revealed, eligibleIndices, budget, filter, ...(playOne ? { playOne } : {}) })
   })
 
 registerCard('LAW_063', searchPlayFreeWp('Search the top 10 cards of your deck for any number of Droid units with combined cost 5 or less and play each of them for free.', 10, 5, { trait: 'Droid' })) // L3-37
@@ -4078,10 +4079,10 @@ registerCard('TWI_219', whenPlayed('Attached unit can\'t be attacked this phase 
   addLastingEffect(s, { targetInstanceId: ctx.sourceInstanceId!, cannotBeAttacked: true })))
 
 // Lasting effects the buff choice cannot carry
-/** "Choose another friendly unit. While this unit is in play, the chosen unit gets ...". */
-const whileInPlayBuff = (description: string, contribution: { power?: number; hp?: number; keywords?: KeywordInstance[] }): CardDefinition => ({
-  ...whenPlayed(description, (s, ctx) =>
-    unitThen(s, ctx, pickedIds(s, ctx, pickAll(pickFriendly, pickOther)), 'choose another friendly unit to buff while this unit is in play', 'help', false)),
+/** "Choose another friendly unit (or `pick`). While this unit is in play, the chosen unit gets ...". */
+const whileInPlayBuff = (description: string, contribution: { power?: number; hp?: number; keywords?: KeywordInstance[] },
+  pick: Pick = pickAll(pickFriendly, pickOther), text = 'choose another friendly unit to buff while this unit is in play', intent: TargetIntent = 'help'): CardDefinition => ({
+  ...whenPlayed(description, (s, ctx) => unitThen(s, ctx, pickedIds(s, ctx, pick), text, intent, false)),
   ifYouDo: (s, ctx) => {
     const self = findUnit(s, ctx.sourceInstanceId!)
     if (!self) return s
@@ -7787,21 +7788,21 @@ registerCard('TS26_60', { // Take Charge
 const readyResources = payable
 /** `owner` pays `n`, through the door every payment goes through. */
 const payResources = pay
-const chooseNumberUpTo = (s: GameState, ctx: Resumable, max: number, text: string, step?: string, unit?: string): GameState =>
-  (max > 0 ? pushChoice(s, { kind: 'chooseNumber', id: ctx.sourceInstanceId!, controller: ctx.owner, max, text, then: resume(ctx, step, unit) }) : s)
+const chooseNumberUpTo = (s: GameState, ctx: Resumable, max: number, text: string, step?: string, unit?: string, costEach?: number): GameState =>
+  (max > 0 ? pushChoice(s, { kind: 'chooseNumber', id: ctx.sourceInstanceId!, controller: ctx.owner, max, text, then: resume(ctx, step, unit), ...(costEach ? { costEach } : {}) }) : s)
 
 registerCard('SEC_040', { // Emergency Powers
   ...whenPlayed('Choose a non-leader unit and pay any number of resources. For each resource paid this way, give an Experience token to the chosen unit.',
     (s, ctx) => unitThen(s, ctx, pickedIds(s, ctx, nonLeader), 'choose a non-leader unit', 'help', false, 'target')),
   ifYouDo: (s, ctx) => {
-    if (ctx.step === 'target') return chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay', 'pay', ctx.targetInstanceId)
+    if (ctx.step === 'target') return chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay', 'pay', ctx.targetInstanceId, 1)
     const n = ctx.optionIndex ?? 0
     return giveTokens(payResources(s, ctx.owner, n), ctx.unitChosen!, TOKEN_EXPERIENCE, n)
   },
 })
 registerCard('LOF_255', { // Curious Flock
   ...whenPlayed('Pay up to 6. For each resource paid this way, give an Experience token to this unit.',
-    (s, ctx) => chooseNumberUpTo(s, ctx, Math.min(6, readyResources(s, ctx.owner)), 'choose how many resources to pay (up to 6)')),
+    (s, ctx) => chooseNumberUpTo(s, ctx, Math.min(6, readyResources(s, ctx.owner)), 'choose how many resources to pay (up to 6)', undefined, undefined, 1)),
   ifYouDo: (s, ctx) => {
     const n = ctx.optionIndex ?? 0
     return expSelf(payResources(s, ctx.owner, n), ctx, n)
@@ -8569,7 +8570,7 @@ registerCard('TWI_088', { // Reprocess
 })
 registerCard('TWI_125', { // The Clone Wars
   ...whenPlayed('Pay any number of resources. Create that many Clone Trooper tokens. Each opponent creates that many Battle Droid tokens.', (s, ctx) =>
-    chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay')),
+    chooseNumberUpTo(s, ctx, readyResources(s, ctx.owner), 'choose how many resources to pay', undefined, undefined, 1)),
   ifYouDo: (s, ctx) => {
     const n = ctx.optionIndex ?? 0
     return create(create(payResources(s, ctx.owner, n), ctx.owner, TOKEN_CLONE_TROOPER, n), opponentOf(ctx.owner), TOKEN_BATTLE_DROID, n)
@@ -9176,7 +9177,7 @@ registerCard('HMW_035', { // Hunter
 registerCard('HMW_036', { // Kelnacca
   // Paying a number of resources that is not a multiple of 3 buys nothing, so the count asked is of hits.
   ...whenPlayed("You may pay any number of resources. For every 3 resources paid this way, deal damage equal to this unit's power to an enemy unit.",
-    (s, ctx) => chooseNumberUpTo(s, ctx, Math.floor(readyResources(s, ctx.owner) / 3), 'choose how many times to pay 3 resources', 'pay')),
+    (s, ctx) => chooseNumberUpTo(s, ctx, Math.floor(readyResources(s, ctx.owner) / 3), 'choose how many times to pay 3 resources', 'pay', undefined, 3)),
   ifYouDo: (s, ctx) => {
     const left = ctx.step === 'pay' ? ctx.optionIndex ?? 0 : stepCount(ctx.step)
     let next = s
@@ -13864,7 +13865,7 @@ registerCard('SOR_138', { // Force Lightning
       const id = ctx.targetInstanceId!
       const blanked = loseAllAbilities(s, [id])
       return controlsTrait(blanked, ctx.owner, 'Force')
-        ? chooseNumberUpTo(blanked, ctx, readyResources(blanked, ctx.owner), 'choose how many resources to pay (2 damage each)', 'pay', id)
+        ? chooseNumberUpTo(blanked, ctx, readyResources(blanked, ctx.owner), 'choose how many resources to pay (2 damage each)', 'pay', id, 1)
         : blanked
     }),
 })
@@ -14209,21 +14210,32 @@ registerCard('SHD_137', { // Punishing One
 })
 
 /**
- * Rogue One: "Look at the top 2 cards of your deck. Put any number of them on the bottom of your deck
- * and the rest on top in any order." One card at a time goes to the bottom until the player stops;
- * when both stay, the player picks which is on top.
+ * "Look at the top N cards of your deck. Put any number of them on the bottom of your deck and the
+ * rest on top in any order" (Rogue One: 2, Dexter Jettster: 3). One card at a time goes to the bottom
+ * until the player stops; then, of the cards that stayed, the player picks the top card, then the
+ * next, until one is left.
  */
 const rogueLook = (s: GameState, ctx: Resumable, left: number): GameState => {
   const top = s.players[ctx.owner].deck.slice(0, left)
   return top.length ? cardThen(s, ctx, top, 'put a card on the bottom of your deck', true, `bottom:${top.length}`) : s
 }
+/** Pick which of deck positions `at`..`kept - 1` goes at position `at`. */
+const rogueOrder = (s: GameState, ctx: Resumable, at: number, kept: number): GameState =>
+  (kept - at > 1
+    ? cardThen(s, ctx, s.players[ctx.owner].deck.slice(at, kept), at === 0 ? 'choose the card to leave on top of your deck' : 'choose the next card down', false, `order:${at}:${kept}`)
+    : s)
 /** The rest of `rogueLook`: each card the player sends to the bottom, then the order of what stays. */
 const rogueLookStep = (s: GameState, ctx: IfYouDoContext): GameState => {
   const deck = s.players[ctx.owner].deck
-  if (ctx.step === 'top') return ctx.optionIndex === 1 ? updatePlayer(s, ctx.owner, { deck: [deck[1], deck[0], ...deck.slice(2)] }) : s
-  const left = Number(splitStep(ctx.step, 'bottom:')[0])
   const i = ctx.optionIndex
-  if (i === undefined) return left === 2 ? cardThen(s, ctx, deck.slice(0, 2), 'choose the card to leave on top of your deck', false, 'top') : s
+  if (ctx.step?.startsWith('order:')) {
+    const [at, kept] = splitStep(ctx.step, 'order:')[0].split(':').map(Number)
+    const from = at + (i ?? 0)
+    const ordered = [...deck.slice(0, at), deck[from], ...deck.slice(at, from), ...deck.slice(from + 1)]
+    return rogueOrder(updatePlayer(s, ctx.owner, { deck: ordered }), ctx, at + 1, kept)
+  }
+  const left = Number(splitStep(ctx.step, 'bottom:')[0])
+  if (i === undefined) return rogueOrder(s, ctx, 0, left)
   const moved = updatePlayer(s, ctx.owner, { deck: [...deck.slice(0, i), ...deck.slice(i + 1), deck[i]] })
   return left > 1 ? rogueLook(moved, ctx, left - 1) : moved
 }
@@ -15738,6 +15750,356 @@ registerCard('IC27_115', { abilities: [{ trigger: 'whenPlayCard', description: '
 registerCard('IC27_117', { abilities: [{ trigger: 'whenPlayCard', description: 'When you play another Rebel card: Deal 1 damage to a base.', effect: (s, ctx) => // Hera Syndulla
   (playsAnother('Rebel')(s, ctx) ? damageChoice(s, ctx, 1, [], BOTH_BASES) : s) }] })
 
+// IC27 units, third batch. Printed keywords (Hidden, Shielded, Raid) come from the card text.
+registerCard('IC27_107', { actionAbilities: [{ // Aurra Sing
+  description: 'Deal 4 damage to a unit.',
+  exhaustCost: true,
+  usable: s => allUnits(s).length > 0,
+  effect: (s, ctx) => damageChoice(s, ctx, 4, allUnits(s)),
+}] })
+registerCard('IC27_070', { // C-3PO
+  actionAbilities: [{
+    description: 'Give an Experience token to another unit. Then, if it has 6 or more power, draw a card.',
+    exhaustCost: true,
+    usable: (s, u) => allUnits(s).some(x => x.instanceId !== u.instanceId),
+    effect: (s, ctx) => unitThen(s, ctx as Resumable, pickedIds(s, ctx, pickOther), 'give an Experience token to another unit', 'help', false),
+  }],
+  ifYouDo: (s, ctx) => {
+    const next = giveToken(s, ctx.targetInstanceId!, TOKEN_EXPERIENCE)
+    const it = findUnit(next, ctx.targetInstanceId!)?.unit
+    return it && effectivePower(next, it) >= 6 ? drawCards(next, ctx.owner, 1) : next
+  },
+})
+registerCard('IC27_102', attacks('Deal 1 damage to a friendly ground unit and 1 damage to an enemy ground unit.', (s, ctx) => { // Third Sister
+  const ground = (side: PlayerId) => s.players[side].units.filter(u => u.arena === 'ground').map(u => u.instanceId)
+  const pick = (st: GameState, side: PlayerId, tag: string) => {
+    const targets = ground(side)
+    return targets.length ? pushChoice(st, { kind: 'selectDamageTarget', id: `${ctx.sourceInstanceId}-${tag}`, controller: ctx.owner, amount: 1, unitTargets: targets, baseTargets: [] }) : st
+  }
+  return pick(pick(s, ctx.owner, 'friendly'), opponentOf(ctx.owner), 'enemy')
+}))
+registerCard('IC27_104', attacks('Each player with 4 or more cards in their hand discards a card from their hand.', (s, ctx) => // The Inquisitor's TIE
+  BOTH_BASES.reduce((acc, p) => (acc.players[p].hand.length >= 4 ? discards(acc, p, 1, `${ctx.sourceInstanceId}-${p}`) : acc), s)))
+registerCard('IC27_113', onAttack(buffWp('Give another friendly Heroism unit Raid 2 for this phase.', pickAll(pickFriendly, pickOther, pickAspect('Heroism')), () => ({ keywords: [KW.raid(2)] }), false))) // Ezra Bridger
+// "Double its power" adds its power as it stands when the ability resolves, for the phase.
+registerCard('IC27_126', unitThenOa("You may double another friendly unit's power for this phase.", pickAll(pickFriendly, pickOther), // Saw Gerrera
+  "double another friendly unit's power for this phase", 'help', true, (s, ctx) => {
+    const it = findUnit(s, ctx.targetInstanceId!)?.unit
+    return it ? addLastingEffect(s, { targetInstanceId: it.instanceId, power: effectivePower(s, it) }) : s
+  }))
+registerCard('IC27_157', attacks('If the defending unit is exhausted, it gets -4/-0 for this attack.', (s, ctx) => { // The Mandalorian
+  const d = defenderOf(s, ctx)
+  return d?.exhausted ? forThisAttack(s, d.instanceId, -4) : s
+}))
+registerCard('IC27_045', { abilities: [ // Qi'ra
+  ...expSelfWp('Give 2 Experience tokens to this unit.', 2).abilities,
+  ...whenDefeated('Choose a unit. You may give an Experience token to it for each Experience token that was on this unit.', (s, ctx) => {
+    const n = ctx.defeatedUnit?.upgrades.filter(up => up.cardId === TOKEN_EXPERIENCE).length ?? 0
+    return n > 0 ? expChoice(s, ctx, allUnits(s).map(u => u.instanceId), n, true) : s
+  }).abilities,
+] })
+
+// IC27 units, fourth batch. Printed keywords (Shielded, Overwhelm, Saboteur, Sentinel, Ambush) come from the card text.
+// "Then" counts the friendly upgrades after the Experience tokens, so the new tokens heal too.
+registerCard('IC27_029', whenPlayed('Give an Experience token to each friendly unit for each upgrade on it. Then, heal 1 damage from your base for each friendly upgrade.', (s, ctx) => { // Chimaera
+  const given = s.players[ctx.owner].units.reduce((acc, u) => (u.upgrades.length ? giveTokens(acc, u.instanceId, TOKEN_EXPERIENCE, u.upgrades.length) : acc), s)
+  const upgrades = given.players[ctx.owner].units.reduce((n, u) => n + u.upgrades.length, 0)
+  return upgrades ? healBase(given, ctx.owner, upgrades) : given
+}))
+registerCard('IC27_068', searchPlayFreeWp('Search the top 5 cards of your deck for a Villainy unit that costs 12 or less and play it for free.', 5, 12, { aspect: 'Villainy' }, true)) // Devastator
+const GRANT_MOTHMA_ABYSS = 'GRANT_MOTHMA_ABYSS'
+registerCard(GRANT_MOTHMA_ABYSS, { sourceCardId: 'IC27_077', cannotAttackBases: () => true, conditionalKeywords: () => [KW.overwhelm] })
+registerCard('IC27_077', attackWp("You may attack with another unit, even if it's exhausted. For this attack, it gains Overwhelm and can't attack bases.", // Mon Mothma
+  { optional: true, another: true, exhausted: true, grantCardId: GRANT_MOTHMA_ABYSS }))
+registerCard('IC27_119', { // Sabine Wren
+  ...whenPlayed("Discard 2 cards from a deck. You may deal damage to a unit equal to the difference in those cards' costs.", (s, ctx) => choosePlayer(s, ctx, 'discard 2 cards from their deck')),
+  ifYouDo: (s, ctx) => {
+    const [next, milled] = millTop(s, ctx.playerChosen!, 2)
+    const amount = milled.length === 2 ? Math.abs((s.cards[milled[0]]?.cost ?? 0) - (s.cards[milled[1]]?.cost ?? 0)) : 0
+    return amount > 0 ? damageChoice(next, ctx, amount, allUnits(next), [], true) : next
+  },
+})
+registerCard('IC27_155', { // Han Solo
+  ...whenPlayed('Search the top 10 cards of your deck for a card and draw it, then discard a random card from your hand.', (s, ctx) => searchDrawChoice(s, ctx, 10, () => true, 1, resume(ctx))),
+  ifYouDo: (s, ctx) => discardAtRandom(s, ctx.owner),
+})
+registerCard('IC27_084', { // Negotiator
+  ...onAttack(alsoAt(whenPlayed('Resource the top card of your deck. Then, you may return a friendly resource to its owner\'s hand.', (s, ctx) =>
+    resourceThen(resourceTopOfDeck(s, ctx.owner), ctx, { holder: ctx.owner, optional: true, step: 'negotiator', text: "return a friendly resource to its owner's hand" })), 'whenDefeated')),
+  ifYouDo: (s, ctx) => { const pick = resourcePicked(s, ctx); return pick ? returnResourceToHand(s, pick.holder, pick.index) : s },
+})
+registerCard('IC27_144', { // Jango Fett
+  ...whenDefeated('You may discard a card from your hand. If you do, return an event from your discard pile to your hand.', (s, ctx) =>
+    (s.players[ctx.owner].hand.length ? pushChoice(s, { kind: 'selectDiscard', id: `${ctx.sourceInstanceId}-jango`, controller: ctx.owner, count: 1, optional: true, then: { ifYouDo: resume(ctx as Resumable, 'jango') } }) : s)),
+  ifYouDo: (s, ctx) => {
+    const events = s.players[ctx.owner].discard.filter(id => s.cards[id]?.type === 'event')
+    return events.length ? pushChoice(s, { kind: 'selectFromDiscard', id: `${ctx.sourceInstanceId}-event`, controller: ctx.owner, candidates: events, optional: false }) : s
+  },
+})
+
+// IC27 units, fifth batch. Ambush is printed.
+registerCard('IC27_086', { // Enfys Nest
+  // "While attacking a unit": the combat roles exist only for an attack on a unit.
+  aura: (s, src, tgt, _friendly, combat) => {
+    if (tgt.instanceId !== src.instanceId || combat?.attackerInstanceId !== src.instanceId || !combat.defenderInstanceId) return undefined
+    const defender = findUnit(s, combat.defenderInstanceId)?.unit
+    return defender && printedCost(s, defender) <= 3 ? { power: 2, keywords: [KW.overwhelm] } : undefined
+  },
+})
+const R2_MODES: [string, string, (s: GameState, owner: PlayerId) => boolean][] = [
+  ['ready', 'Ready a resource.', (s, owner) => s.players[owner].resources.some(r => r.exhausted)],
+  ['damage', 'Deal 1 damage to a ground unit.', s => groundUnits(s).length > 0],
+  ['look', 'Look at the top card of your deck. You may discard it.', (s, owner) => s.players[owner].deck.length > 0],
+]
+registerCard('IC27_151', { // R2-D2
+  ...attacks('Choose one: Ready a resource. Deal 1 damage to a ground unit. Look at the top card of your deck. You may discard it.', (s, ctx) => {
+    const open = R2_MODES.filter(([, , can]) => can(s, ctx.owner))
+    return open.length ? pushChoice(s, { kind: 'chooseMode', id: ctx.sourceInstanceId!, controller: ctx.owner, modes: open.map(m => m[0]), labels: open.map(m => m[1]), then: resume(ctx as Resumable) }) : s
+  }),
+  ifYouDo: (s, ctx) => {
+    if (ctx.step === 'ready') return readyResource(s, ctx.owner)
+    if (ctx.step === 'damage') return damageChoice(s, ctx, 1, groundUnits(s))
+    return pushChoice(s, { kind: 'peekTopDiscard', id: `${ctx.sourceInstanceId}-look`, controller: ctx.owner, decks: [ctx.owner] })
+  },
+})
+
+// IC27 units, sixth batch. Overwhelm is printed.
+const krennicPlay: PlayFromZoneOptions = { zone: 'hand', test: c => printedUnit(c) && (c?.cost ?? 0) >= 7, costDelta: -2 }
+registerCard('IC27_057', { actionAbilities: [{ // Director Krennic
+  description: 'Play a unit that costs 7 or more from your hand. It costs 2 resources less.',
+  exhaustCost: true,
+  usable: s => canPlayFromZone(s, s.activePlayer, krennicPlay),
+  effect: (s, ctx) => playFromZoneChoice(s, ctx, krennicPlay),
+}] })
+registerCard('IC27_060', { // Jabba the Hutt
+  actionAbilities: [{
+    description: 'Choose an enemy unit. For this phase, while that unit is defending, the attacker gets +4/+0.',
+    exhaustCost: true,
+    usable: (s, u) => enemiesOf(s, u).length > 0,
+    effect: (s, ctx) => unitThen(s, ctx as Resumable, pickedIds(s, ctx, pickEnemy), 'choose an enemy unit: attackers get +4/+0 against it this phase', 'harm', false),
+  }],
+  ifYouDo: (s, ctx) => addLastingEffect(s, { targetInstanceId: ctx.targetInstanceId!, attackersPower: 4 }),
+})
+const GRANT_REY_DESTINY = 'GRANT_REY_DESTINY'
+registerCard(GRANT_REY_DESTINY, { sourceCardId: 'IC27_120', ...attackBonus(2) })
+registerCard('IC27_120', { // Rey
+  actionAbilities: [{
+    description: '[C=1, discard a card from your hand]: Attack with a unit. It gets +2/+0 for this attack.',
+    cost: 1,
+    usable: s => s.players[s.activePlayer].hand.length > 0,
+    effect: (s, ctx) => discards(s, ctx.owner, 1, `${ctx.sourceInstanceId}-rey`, resume(ctx as Resumable)),
+  }],
+  ifYouDo: (s, ctx) => offerAttack(s, ctx.owner, `${ctx.sourceInstanceId}-attack`, { grantCardId: GRANT_REY_DESTINY }),
+})
+registerCard('IC27_122', { abilities: [{ // The Ghost
+  trigger: 'whenDamageDealt',
+  description: 'When a friendly unit deals damage to an enemy base: If you have 7 or fewer cards in your hand, draw a card.',
+  hears: (_s, ctx) => ctx.damageDealt?.owner === opponentOf(ctx.owner) && (ctx.damageDealt.base ?? 0) > 0
+    && ctx.damageDealt.dealer?.unitId !== undefined && ctx.damageDealt.dealer.controller === ctx.owner,
+  effect: (s, ctx) => (s.players[ctx.owner].hand.length <= 7 ? drawCards(s, ctx.owner, 1) : s),
+}] })
+registerCard('IC27_158', { // Millennium Falcon
+  abilities: [{
+    trigger: 'onAttackEnd',
+    description: "You may pay 1 resource. If you do, return a friendly unit that costs 3 or less to its owner's hand. If it's returned to your hand, you may play it for free.",
+    effect: (s, ctx) => (canPay(s, ctx.owner, 1) && youControl(s, ctx, nonLeader, costsAtMost(3))
+      ? pushChoice(s, { kind: 'mayPayThen', id: `${ctx.sourceInstanceId}-falcon`, controller: ctx.owner, cost: 1, text: 'return a friendly unit that costs 3 or less to hand', then: resume(ctx as Resumable) })
+      : s),
+  }],
+  ifYouDo: (s, ctx) => {
+    if (ctx.step !== 'return') return unitThen(s, ctx, pickedIds(s, ctx, pickAll(pickFriendly, nonLeader, costsAtMost(3))), "return a friendly unit that costs 3 or less to its owner's hand", 'cunning', false, 'return')
+    // Only a unit you own comes back to your hand, so only that one can be played from it.
+    const target = findUnit(s, ctx.targetInstanceId!)
+    return target && (target.unit.owner ?? target.owner) === ctx.owner ? returnThenOwnerMayPlayFree(s, ctx, false) : returnUnitToHand(s, ctx.targetInstanceId!)
+  },
+})
+const LANDO_BACK = "return a friendly resource to its owner's hand"
+const LANDO_RESOURCE = 'you may resource a card from your hand'
+registerCard('IC27_167', { // Lando Calrissian
+  ...whenPlayed("Return 3 friendly resources to their owners' hands. Then, you may resource up to 3 cards from your hand.", (s, ctx) =>
+    (s.players[ctx.owner].resources.length ? resourceThen(s, ctx, { holder: ctx.owner, step: 'back1', text: `${LANDO_BACK} (1 of 3)` }) : handCardThen(s, ctx, `${LANDO_RESOURCE} (1 of up to 3)`, 'res1', undefined, true))),
+  ifYouDo: (s, ctx) => {
+    if (ctx.step?.startsWith('res')) {
+      const n = Number(ctx.step.slice(3))
+      const next = resourceFromHand(s, ctx.owner, ctx.handIndex)
+      return n < 3 ? handCardThen(next, ctx, `${LANDO_RESOURCE} (${n + 1} of up to 3)`, `res${n + 1}`, undefined, true) : next
+    }
+    const pick = resourcePicked(s, ctx)
+    if (!pick) return s
+    const next = returnResourceToHand(s, pick.holder, pick.index)
+    const n = Number(pick.step.slice(4))
+    return n < 3 && next.players[ctx.owner].resources.length
+      ? resourceThen(next, ctx, { holder: ctx.owner, step: `back${n + 1}`, text: `${LANDO_BACK} (${n + 1} of 3)` })
+      : handCardThen(next, ctx, `${LANDO_RESOURCE} (1 of up to 3)`, 'res1', undefined, true)
+  },
+})
+
+// IC27 units, seventh batch. Restore and Hidden are printed.
+registerCard('IC27_019', whileInPlayBuff('Choose an enemy ground unit. While this unit is in play, the chosen unit gets -3/-0.', { power: -3 }, // Soulless One
+  pickAll(pickEnemy, pickGround), 'choose an enemy ground unit to get -3/-0 while this unit is in play', 'harm'))
+registerCard('IC27_063', { abilities: [{ // Kylo's TIE Silencer
+  trigger: 'whenDiscarded',
+  description: 'When this unit is discarded from your hand: For this phase, you may play it from your discard pile (paying its cost).',
+  effect: (s, ctx) => (ctx.discard?.from === 'hand' && s.players[ctx.owner].discard.includes(ctx.cardId)
+    ? addDiscardPlayGrant(s, { player: ctx.owner, owner: ctx.owner, cardId: ctx.cardId })
+    : s),
+}] })
+// "This phase": attacks happen only in the action phase, and the unit's used-ability record clears as it readies at regroup.
+const KYLO_RELENTLESS_KEY = 'IC27_106#attacked'
+registerCard('IC27_106', attacks('If this is the first time this unit has attacked this phase, ready him.', (s, ctx) => { // Kylo Ren
+  const self = findUnit(s, ctx.sourceInstanceId!)
+  if (!self || self.unit.usedAbilities?.includes(KYLO_RELENTLESS_KEY)) return s
+  return readyUnit(markAbilityUsed(s, self.owner, self.unit.instanceId, KYLO_RELENTLESS_KEY), self.unit.instanceId)
+}))
+
+// IC27 units, eighth batch. Saboteur is printed.
+registerCard('IC27_035', unitThenOa('You may choose an enemy unit. Prevent all combat damage that would be dealt to and dealt by that unit for this phase.', pickEnemy, // Yoda
+  'choose an enemy unit: no combat damage to or by it this phase', 'cunning', true,
+  (s, ctx) => addLastingEffect(s, { targetInstanceId: ctx.targetInstanceId!, preventCombat: true, noCombatDamage: true })))
+const obiWanReplay = (s: GameState, owner: PlayerId): PlayFromZoneOptions =>
+  ({ zone: 'discard', test: c => printedUnit(c) && defeatedThisPhase(s, owner).includes(c!.id), costDelta: -5 })
+const enteredAndInPlay = (s: GameState): string[] =>
+  BOTH_BASES.flatMap(p => enteredPlayThisPhase(s, p)).filter(id => findUnit(s, id) !== undefined)
+registerCard('IC27_042', { // Obi-Wan Kenobi
+  // "You may choose one": the two modes, each offered only while it has something to act on, and the decline.
+  ...whenPlayed('You may choose one: Play a unit that was defeated this phase from your discard pile. It costs 5 resources less. Choose a unit that entered play this phase. It gets -5/-5 for this phase.', (s, ctx) =>
+    chooseModeThen(s, ctx, ctx.sourceInstanceId!, [
+      ...(canPlayFromZone(s, ctx.owner, obiWanReplay(s, ctx.owner)) ? [['play', 'Play a unit defeated this phase from your discard pile for 5 less.'] as [string, string]] : []),
+      ...(enteredAndInPlay(s).length ? [['shrink', 'Give a unit that entered play this phase -5/-5 for this phase.'] as [string, string]] : []),
+      ['none', 'Choose neither.'],
+    ])),
+  ifYouDo: (s, ctx) => {
+    if (ctx.step === 'play') return playFromZoneChoice(s, ctx, obiWanReplay(s, ctx.owner))
+    if (ctx.step === 'shrink') return lastingBuffChoice(s, ctx, enteredAndInPlay(s), { power: -5, hp: -5 })
+    return s
+  },
+})
+const talzinPlay: PlayFromZoneOptions = { zone: 'discard', free: true, optional: true, test: c => printedUnit(c) && printedAspect(c, 'Villainy') && (c?.cost ?? 0) <= 4 }
+registerCard('IC27_066', { // Mother Talzin
+  ...whenPlayed("You may play a Villainy unit that costs 4 or less from your discard pile for free. If it's not a Night or Undead unit, deal damage equal to its cost to this unit.", (s, ctx) =>
+    playFromZoneChoice(s, ctx, { ...talzinPlay, then: { ifYouDo: resume(ctx) } })),
+  // The unit just played is the latest to enter play under her controller, as Major Vonreg reads it.
+  ifYouDo: (s, ctx) => {
+    const it = findUnit(s, enteredPlayThisPhase(s, ctx.owner).at(-1) ?? '')?.unit
+    if (!it || unitHasTrait(s, it, 'Night') || unitHasTrait(s, it, 'Undead')) return s
+    return dealDamageToUnit(s, ctx.sourceInstanceId!, printedCost(s, it))
+  },
+})
+/** Units passing `test` that still fit `budget`, one pick at a time with the budget carried in the step (Qui-Gon Jinn's Lightsaber). */
+const withinBudget = (s: GameState, ctx: EventCtx, budget: number, test: Pick): string[] =>
+  pickedIds(s, ctx, (st, u, c) => test(st, u, c) && printedCost(st, u) <= budget)
+const jynTargets = (s: GameState, ctx: EventCtx, budget: number) => withinBudget(s, ctx, budget, (_s, u) => u.exhausted)
+registerCard('IC27_123', { // Jyn Erso
+  ...whenPlayed('Ready up to 3 units with combined cost 7 or less. They each gain Saboteur for this phase.', (s, ctx) =>
+    unitThen(s, ctx, jynTargets(s, ctx, 7), 'ready a unit (up to 3, combined cost 7 or less)', 'help', true, '7:3')),
+  ifYouDo: (s, ctx) => {
+    const target = findUnit(s, ctx.targetInstanceId!)?.unit
+    if (!target) return s
+    const [budget, count] = (ctx.step ?? '0:0').split(':').map(Number)
+    const left = budget - printedCost(s, target)
+    const next = addLastingEffect(readyUnit(s, target.instanceId), { targetInstanceId: target.instanceId, keywords: [KW.saboteur] })
+    return count > 1 ? unitThen(next, ctx, jynTargets(next, ctx, left), `ready another unit (cost ${left} or less)`, 'help', true, `${left}:${count - 1}`) : next
+  },
+})
+const leiaTargets = (s: GameState, ctx: EventCtx, budget: number, arena?: string) =>
+  withinBudget(s, ctx, budget, (_s, u) => !u.exhausted && (arena === undefined || u.arena === arena))
+registerCard('IC27_159', alsoAt({ // Princess Leia
+  ...whenPlayed('Exhaust up to 2 units in the same arena with combined cost 4 or less.', (s, ctx) =>
+    unitThen(s, ctx, leiaTargets(s, ctx, 4), 'exhaust a unit (up to 2 in one arena, combined cost 4 or less)', 'cunning', true, 'first')),
+  ifYouDo: (s, ctx) => {
+    const target = findUnit(s, ctx.targetInstanceId!)?.unit
+    if (!target) return s
+    const next = exhaustUnit(s, target.instanceId)
+    if (ctx.step !== 'first') return next
+    const left = 4 - printedCost(s, target)
+    return unitThen(next, ctx, leiaTargets(next, ctx, left, target.arena), `exhaust another unit in that arena (cost ${left} or less)`, 'cunning', true, 'second')
+  },
+}, 'onAttack'))
+
+// IC27 units, ninth batch. Ambush is printed.
+// "Hasn't been chosen this phase": upgrades are played only in the action phase, and the unit's
+// used-ability record clears as it readies at regroup, so each mode is spent there.
+const GRIEVOUS_MODES: [string, string, (s: GameState, ctx: IfYouDoContext) => GameState][] = [
+  ['experience', 'Give an Experience token to him.', (s, ctx) => giveToken(s, ctx.sourceInstanceId!, TOKEN_EXPERIENCE)],
+  ['heal', 'Heal 3 damage from your base.', (s, ctx) => healBase(s, ctx.owner, 3)],
+  ['draw', 'Draw a card.', (s, ctx) => drawCards(s, ctx.owner, 1)],
+]
+const grievousKey = (mode: string) => `IC27_021#${mode}`
+registerCard('IC27_021', { // General Grievous
+  abilities: [{
+    trigger: 'whenUpgradeAttached',
+    description: "When you play an upgrade on this unit: Choose one that hasn't been chosen this phase: Give an Experience token to him. Heal 3 damage from your base. Draw a card.",
+    effect: (s, ctx) => {
+      const self = findUnit(s, ctx.sourceInstanceId!)?.unit
+      if (!youPlayedUpgradeOnThis(ctx) || !self) return s
+      const open = GRIEVOUS_MODES.filter(([mode]) => !self.usedAbilities?.includes(grievousKey(mode)))
+      return chooseModeThen(s, ctx as Resumable, `${ctx.sourceInstanceId}-grievous`, open.map(([mode, label]) => [mode, label]))
+    },
+  }],
+  ifYouDo: (s, ctx) => {
+    const self = findUnit(s, ctx.sourceInstanceId!)
+    const mode = GRIEVOUS_MODES.find(([m]) => m === ctx.step)
+    if (!self || !mode) return s
+    return mode[2](markAbilityUsed(s, self.owner, self.unit.instanceId, grievousKey(mode[0])), ctx)
+  },
+})
+registerCard('IC27_049', { // Dexter Jettster
+  ...attacks('You may pay 1 resource. If you do, look at the top 3 cards of your deck. Put any number of them on the bottom of your deck and the rest on top in any order.', (s, ctx) =>
+    (canPay(s, ctx.owner, 1) && s.players[ctx.owner].deck.length
+      ? pushChoice(s, { kind: 'mayPayThen', id: `${ctx.sourceInstanceId}-dexter`, controller: ctx.owner, cost: 1, text: 'look at the top 3 cards of your deck', then: resume(ctx as Resumable) })
+      : s)),
+  ifYouDo: (s, ctx) => (ctx.step === undefined ? rogueLook(s, ctx, 3) : rogueLookStep(s, ctx)),
+})
+// "You may search": declining finds nothing, and the window goes to the bottom as an empty search's does.
+registerCard('IC27_138', attacks('You may search the top 5 cards of your deck for a non-unit card, reveal it, and put it on top of your deck.', (s, ctx) => { // Banshee
+  const revealed = s.players[ctx.owner].deck.slice(0, searchCount(s, ctx.owner, 5))
+  if (revealed.length === 0) return s
+  const eligibleIndices = revealed.flatMap((id, i) => (printedUnit(s.cards[id]) ? [] : [i]))
+  return pushChoice(s, { kind: 'searchDraw', id: ctx.sourceInstanceId!, controller: ctx.owner, revealed, eligibleIndices, toTop: true, upTo: true })
+}))
+registerCard('IC27_142', { dealsDamageLast: () => true }) // Greedo
+
+// IC27 units, tenth batch. Restore is printed.
+registerCard('IC27_043', { enemyCostDelta: (_s, source) => (source.exhausted ? 3 : 0) }) // Raddus
+registerCard('IC27_145', { // Poggle the Lesser
+  ...attacks('You may pay 1 resource and discard a card from your hand. If you do, the next card you play this phase costs 3 resources less.', (s, ctx) =>
+    (canPay(s, ctx.owner, 1) && s.players[ctx.owner].hand.length
+      ? pushChoice(s, { kind: 'mayPayThen', id: `${ctx.sourceInstanceId}-poggle`, controller: ctx.owner, cost: 1, text: 'pay 1 and discard a card: the next card you play this phase costs 3 less', then: resume(ctx as Resumable) })
+      : s)),
+  // Both halves are the cost: the resource is paid on accepting, then the discard, then the discount.
+  ifYouDo: (s, ctx) => (ctx.step === 'discount'
+    ? grantNextUnit(s, ctx.owner, { anyCard: true, costDelta: -3 })
+    : discards(s, ctx.owner, 1, `${ctx.sourceInstanceId}-poggle-discard`, resume(ctx, 'discount'))),
+})
+registerCard('IC27_149', alsoAt(whenPlayed('The next card you play this phase costs 9 resources less.', (s, ctx) => // The Invisible Hand
+  grantNextUnit(s, ctx.owner, { anyCard: true, costDelta: -9 })), 'whenDefeated'))
+registerCard('IC27_078', { // Anakin Skywalker
+  // "Search your deck": the whole deck, shuffled after, as Search Your Feelings does.
+  ...whenDefeated('Search your deck for a card named Darth Vader, reveal it, and draw it.', (s, ctx) => {
+    const revealed = s.players[ctx.owner].deck
+    if (revealed.length === 0) return s
+    const eligibleIndices = revealed.flatMap((id, i) => (s.cards[id]?.name === 'Darth Vader' ? [i] : []))
+    return pushChoice(s, { kind: 'searchDraw', id: `${ctx.sourceInstanceId}-vader`, controller: ctx.owner, revealed, eligibleIndices, shuffle: true })
+  }),
+  waivesAspectPenaltyFromDiscard: (_s, ctx) => ctx.card.name === 'Darth Vader',
+})
+
+// IC27 units, eleventh batch. Hidden is printed.
+registerCard('IC27_089', { whenYouResource: (s, self) => giveToken(s, self.instanceId, TOKEN_EXPERIENCE) }) // Maz Kanata
+registerCard('IC27_172', { blanksWhenDefeated: true }) // Razor Crest
+registerCard('IC27_147', { // Asajj Ventress
+  takesOverBaseAttack: { cost: 5, aspects: ['Cunning', 'Villainy'], attacker: (_s, u) => !u.isLeader && u.arena === 'ground' },
+})
+registerCard('IC27_148', { // Count Dooku
+  ...targetWp('You may exhaust a unit.', 'mayExhaustUnit', pickAny, true),
+  limitsOpponentRegroupReady: true,
+  // The ready step's choice of which unit readies, held until that step runs.
+  ifYouDo: (s, ctx) => (ctx.step === 'regroupReady' && ctx.targetInstanceId
+    ? { ...s, regroupReadyPicks: [...(s.regroupReadyPicks ?? []), ctx.targetInstanceId] }
+    : s),
+})
+
+
 // Events of several parts: each part is owed until the picks of the one before it are answered.
 registerCard('IC27_166', { // I've Got A Bad Feeling
   ...whenPlayed("Return a non-leader unit to its owner's hand. Give a Shield token to a friendly unit.", (s, ctx) =>
@@ -15752,6 +16114,28 @@ registerCard('IC27_168', { // Cunning Ploy
   ifYouDo: (s, ctx) => (ctx.step === 'exhaust'
     ? thenAfterChoices(targetChoice(s, ctx, 'mayExhaustUnit', s.players[opponentOf(ctx.owner)].units.map(u => u.instanceId)), resume(ctx, 'attack'))
     : offerAttack(s, ctx.owner, ctx.sourceInstanceId!, { grantCardId: GRANT_CUNNING_PLOY, optional: true })),
+})
+const friendlyIds = (s: GameState, owner: PlayerId): string[] => s.players[owner].units.map(u => u.instanceId)
+registerCard('IC27_046', { // Vigilant Defense
+  ...whenPlayed('Give a friendly unit +0/+3 and Sentinel for this phase. Heal 3 damage from a friendly unit or base. Defeat an enemy unit with 3 or less remaining HP.', (s, ctx) =>
+    thenAfterChoices(lastingBuffChoice(s, ctx, friendlyIds(s, ctx.owner), { hp: 3, keywords: [KW.sentinel] }), resume(ctx, 'heal'))),
+  // The remaining HP is read once the heal has been answered, as the parts resolve in order.
+  ifYouDo: (s, ctx) => (ctx.step === 'heal'
+    ? thenAfterChoices(healChoice(s, ctx, 3, friendlyIds(s, ctx.owner), [ctx.owner]), resume(ctx, 'defeat'))
+    : targetChoice(s, ctx, 'selectUnitToDefeat', enemyUnitsOf(s, ctx.owner).filter(u => remainingHp(s, u) <= 3).map(u => u.instanceId))),
+})
+registerCard('IC27_087', whenPlayed("Reveal the top card of your deck. If it's a unit, draw it. Give an Experience token to a friendly unit. Resource this event.", (s, ctx) => { // Issue a Command
+  const drawn = printedUnit(s.cards[s.players[ctx.owner].deck[0]]) ? drawCards(s, ctx.owner, 1) : s
+  // Resourcing the event touches nothing the Experience pick can see, so it is done here rather than after it.
+  const resourced = resourceThisEvent(drawn, ctx)
+  return expChoice(resourced, ctx, friendlyIds(resourced, ctx.owner))
+}))
+registerCard('IC27_127', { // Act of Aggression
+  ...whenPlayed('Draw a card. You may deal 3 damage to a unit. Give a friendly unit +3/+0 and Overwhelm for this phase.', (s, ctx) => {
+    const drawn = drawCards(s, ctx.owner, 1)
+    return thenAfterChoices(damageChoice(drawn, ctx, 3, allUnits(drawn), [], true), resume(ctx, 'buff'))
+  }),
+  ifYouDo: (s, ctx) => lastingBuffChoice(s, ctx, friendlyIds(s, ctx.owner), { power: 3, keywords: [KW.overwhelm] }),
 })
 registerCard('IC27_001', { // Darth Vader
   ...leaderFront('[C=1, Exhaust, defeat a friendly unit]: Draw a card and heal 2 damage from your base.', {

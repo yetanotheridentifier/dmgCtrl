@@ -27,17 +27,23 @@ export function engineDeck(deck: ParsedDeck): ParsedDeck {
 }
 
 /**
- * The pool's card database under the ids the games play. A reprint's row is filed under the id the
- * engine implements, unless the pool also holds that card's own row, which wins: otherwise the data
- * would depend on which of the two sets happened to come last in the pool.
+ * The pool's cards under the ids the games play. A reprint's row is filed under the id the engine
+ * implements, unless the pool also holds that card's own row, which wins: otherwise the data would
+ * depend on which of the two sets happened to come last in the pool. This is also the card data a
+ * fixture from a game played on this pool replays with.
  */
-export function sweepCardDb(pool: SwuCard[]): CardDb {
+export function sweepPool(pool: SwuCard[]): SwuCard[] {
   const ids = new Set(pool.map(c => cardId(c.Set, c.Number)))
-  return buildCardDb(pool.flatMap(card => {
+  return pool.flatMap(card => {
     const canonical = reprintCanonicalId(cardId(card.Set, card.Number))
     if (!canonical) return [card]
     return ids.has(canonical) ? [] : [asCardId(card, canonical)]
-  }))
+  })
+}
+
+/** The pool's card database under the ids the games play ({@link sweepPool}). */
+export function sweepCardDb(pool: SwuCard[]): CardDb {
+  return buildCardDb(sweepPool(pool))
 }
 
 /**
