@@ -68,7 +68,7 @@ npm run dev:all      # both: sealed on 5174, tracker on 5173 over https, proxyin
 ### Test
 ```bash
 npm test                        # all three suites: tracker, proxy, sealed
-npm run check --prefix sealed   # sealed's own gate: tests, tsc -b and eslint in sequence
+npm run check --prefix sealed   # sealed's own gate: tests, tsc -b and oxlint in sequence
 ```
 
 `npm run check` is what to run before handing over a sealed change. It regenerates the build identity first, then stops at the first failure.

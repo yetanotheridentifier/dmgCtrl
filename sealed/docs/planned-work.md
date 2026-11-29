@@ -407,7 +407,7 @@ AI share nothing.
 ## Deferred
 
 - **npm workspaces for the PWA, Sealed and the proxy.** The three already pin the same vite, vitest,
-  TypeScript, React and eslint, but each has its own lockfile, so every upgrade is done three times.
+  TypeScript, React and oxlint, but each has its own lockfile, so every upgrade is done three times.
   Workspaces give one install and one lockfile while each package keeps its own config and scripts,
   and they do not stand in the way of merging the two PWAs later.
 - **Merging Sealed into the dmgCtrl PWA**, its docs included. Sealed is a separate PWA for now; the

@@ -570,7 +570,6 @@ export function useGame(playerDeck: SavedDeck, opponentDeck: SavedDeck, options:
   // Read from the ref during render: the history only changes alongside `gameState`, which is what
   // re-renders, so the answer is current whenever it is read.
   const cancelAt = gameState && gameState.winner === null && gameState.activePlayer === HUMAN
-    // eslint-disable-next-line react-hooks/refs
     ? cancelPoint(historyRef.current, gameState)
     : undefined
   const cancelChoice = cancelAt === undefined ? undefined : () => rewind(cancelAt)

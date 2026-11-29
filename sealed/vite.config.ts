@@ -79,7 +79,7 @@ function precacheFits(): Plugin {
 
 /**
  * The PWA's shared UI (controls, log drawer, tournament layout), the one part of the PWA that
- * Sealed's UI may import. The engine, AI and bench may not: eslint.config.js holds that line.
+ * Sealed's UI may import. The engine, AI and bench may not: .oxlintrc.json holds that line.
  */
 const PWA_SHARED = fileURLToPath(new URL('../src/components/shared', import.meta.url))
 

@@ -8,14 +8,14 @@
     "prepare": "node scripts/buildIdentity.mjs",
     "dev": "node scripts/buildIdentity.mjs && vite",
     "build": "node scripts/buildIdentity.mjs && tsc -b && vite build",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "oxlint --max-warnings 0",
     "preview": "vite preview",
     "test": "node scripts/buildIdentity.mjs && vitest run --project sealed",
     "test:bench": "node scripts/buildIdentity.mjs && vitest run --project sealed-bench",
     "test:watch": "vitest",
     "bench": "node scripts/buildIdentity.mjs && tsx src/bench/main.ts",
     "tune": "node scripts/buildIdentity.mjs && tsx src/bench/tune.ts",
-    "check": "node scripts/buildIdentity.mjs && vitest run && tsc -b && eslint . --max-warnings 0"
+    "check": "node scripts/buildIdentity.mjs && vitest run && tsc -b && oxlint --max-warnings 0"
   },
   "dependencies": {
     "dexie": "^4.4.4",
@@ -23,7 +23,6 @@
     "react-dom": "^19.2.6"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^7.0.1",
@@ -33,17 +32,13 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.3.0",
-    "eslint": "^10.15.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
     "fake-indexeddb": "^6.2.8",
-    "globals": "^17.14.0",
     "jsdom": "^31.0.1",
     "marked": "^18.2.1",
+    "oxlint": "^1.94.0",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.23.1",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.1"
