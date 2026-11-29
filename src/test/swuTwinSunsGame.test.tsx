@@ -340,7 +340,8 @@ describe('SwuTwinSunsGame: 3 players, the table’s controls in the bar and the 
     // One equal column each, which may be narrower than its words: no answer widens the row.
     expect(row.style.display).toBe('grid')
     expect(row.style.gridAutoFlow).toBe('column')
-    expect(row.style.gridAutoColumns).toBe('minmax(0, 1fr)')
+    // jsdom serializes the 0 with its unit.
+    expect(row.style.gridAutoColumns).toMatch(/^minmax\(0(px)?, 1fr\)$/)
   })
 
   it('a base destroyed, the last phase and the result', () => {

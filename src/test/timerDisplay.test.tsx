@@ -23,39 +23,42 @@ describe('TimerDisplay', () => {
 
   // --- Colour thresholds ---
 
+  // The declared colour, not the computed one: jsdom resolves `var()`, and the tokens are not loaded here.
+  const timerColour = () => screen.getByTestId('timer-display').style.color
+
   it('colour is --color-text-muted above 300 seconds (301)', () => {
     render(<TimerDisplay remaining={301} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-text-muted)' })
+    expect(timerColour()).toBe('var(--color-text-muted)')
   })
 
   it('colour is --color-warning at exactly 300 seconds', () => {
     render(<TimerDisplay remaining={300} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-warning)' })
+    expect(timerColour()).toBe('var(--color-warning)')
   })
 
   it('colour is --color-warning between 61 and 299 seconds (150)', () => {
     render(<TimerDisplay remaining={150} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-warning)' })
+    expect(timerColour()).toBe('var(--color-warning)')
   })
 
   it('colour is --color-warning at exactly 61 seconds', () => {
     render(<TimerDisplay remaining={61} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-warning)' })
+    expect(timerColour()).toBe('var(--color-warning)')
   })
 
   it('colour is --color-error at exactly 60 seconds', () => {
     render(<TimerDisplay remaining={60} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-error)' })
+    expect(timerColour()).toBe('var(--color-error)')
   })
 
   it('colour is --color-error below 60 seconds (30)', () => {
     render(<TimerDisplay remaining={30} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-error)' })
+    expect(timerColour()).toBe('var(--color-error)')
   })
 
   it('colour is --color-error at 0 seconds', () => {
     render(<TimerDisplay remaining={0} />)
-    expect(screen.getByTestId('timer-display')).toHaveStyle({ color: 'var(--color-error)' })
+    expect(timerColour()).toBe('var(--color-error)')
   })
 
 })

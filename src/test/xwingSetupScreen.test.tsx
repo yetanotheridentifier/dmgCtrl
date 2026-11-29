@@ -328,7 +328,7 @@ describe('XwingSetupScreen', () => {
 
   it('sets its own text colour, so names stay readable on the dark cards', () => {
     renderSetup()
-    expect(screen.getByTestId('xwing-setup')).toHaveStyle({ color: 'var(--color-text-primary)' })
+    expect(screen.getByTestId('xwing-setup').style.color).toBe('var(--color-text-primary)')
   })
 
   it("doesn't offer last game's opponent once that list is deleted", () => {
