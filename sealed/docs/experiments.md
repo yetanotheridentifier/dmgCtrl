@@ -224,7 +224,7 @@ the initiative would not show up here.
 
 ### Leader ratings on pool-built decks: the extremes hold, the middle needs several suites
 
-The matchup matrix rates a set's leaders against each other: 52 decks a suite (54 for SEC), each leader on every
+The matchup matrix rates a set's leaders against each other: 52 decks a suite (54 for SEC, 24 for IC27 with its 8 leaders), each leader on every
 base aspect it does not already carry, each deck built from its own opened pool by the pool deck
 builder (below), every deck against every deck at 10 games a cell. Every set was measured under
 `greedy` on **four suites** (generator seeds 1 to 4) and under `beam-reply` on suite 1. A leader's
@@ -235,18 +235,18 @@ leader's rating carries a game standard error of about 1.2 points; across the fo
 leader's rating has a standard deviation of 3.7 to 6.1 points, set by set, and the spread exceeds game
 noise in every set:
 
-| set | ASH | SOR | SHD | TWI | JTL | LOF | SEC | LAW | HMW |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| sd across suites | 4.0 | 4.8 | 5.0 | 4.5 | 6.1 | 5.3 | 5.0 | 3.7 | 4.8 |
-| pooled chi2/df (df 54) | 9.8 | 16.0 | 17.2 | 14.9 | 25.8 | 21.4 | 17.4 | 8.7 | 14.5 |
+| set | ASH | SOR | SHD | TWI | JTL | LOF | SEC | LAW | HMW | IC27 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sd across suites | 4.0 | 4.8 | 5.0 | 4.5 | 6.1 | 5.3 | 5.0 | 3.7 | 4.8 | 5.6 |
+| pooled chi2/df (df 54; IC27 df 24) | 9.8 | 16.0 | 17.2 | 14.9 | 25.8 | 21.4 | 17.4 | 8.7 | 14.5 | 9.4 |
 
 Single leaders move much further: JTL's Boba Fett read 46.5% on one suite and 73.8% on another, LOF's
 Morgan Elsbeth 61.8% and 35.6%. A pool decides which cards a leader can have at all, so a suite is a
 sample of decks, not just of games, and **one suite is not enough to rank the middle of a set**: with
 leaders 2 to 3 points apart there and 4 to 6 points of suite noise, the middle order is mostly the
 suite. **The extremes are stable.** Each set's weakest leader by the four-suite mean is in the bottom
-three of every one of its four suites (36 suites in all), last in 28 of them. The strongest is in the
-top three of 34 of the 36 and first in 29; the two exceptions are SOR's Leia Organa, sixth on one suite, and JTL's Rose Tico,
+three of every one of its four suites (40 suites in all), last in 32 of them. The strongest is in the
+top three of 38 of the 40 and first in 33; the two exceptions are SOR's Leia Organa, sixth on one suite, and JTL's Rose Tico,
 fifth on one.
 
 Strongest and weakest three by the `greedy` mean, as mean +/- sd across the four suites, with the
@@ -263,9 +263,10 @@ Strongest and weakest three by the `greedy` mean, as mean +/- sd across the four
 | SEC | Colonel Yularen 70.9 +/- 3.4 (62.9), Leia Organa 63.1 +/- 1.7 (69.5), Dedra Meero 62.1 +/- 2.5 (50.5) | C-3P0 36.5 +/- 5.3 (43.8), Padmé Amidala 33.3 +/- 3.5 (41.1), DJ 24.9 +/- 5.8 (29.2) |
 | LAW | Chewbacca 77.0 +/- 2.5 (55.6), The Client 63.4 +/- 3.1 (61.2), Leia Organa 58.5 +/- 4.0 (47.9) | Lando Calrissian 36.1 +/- 2.2 (44.2), Jabba the Hutt 29.3 +/- 3.7 (38.8), Director Krennic 27.3 +/- 1.6 (32.9) |
 | HMW | Tarfful 77.5 +/- 2.3 (73.1), The Warrior 65.1 +/- 4.0 (60.6), Omega 63.3 +/- 1.5 (66.7) | Maz Kanata 33.0 +/- 3.0 (31.0), Maul 23.7 +/- 3.7 (28.1), Grand Moff Tarkin 17.3 +/- 0.7 (14.4) |
+| IC27 | Kylo Ren 66.6 +/- 1.4 (61.8), Darth Maul 61.3 +/- 3.3 (56.3), Luke Skywalker 54.6 +/- 7.5 (66.7) | Asajj Ventress 40.8 +/- 3.6 (40.3), Princess Leia 39.4 +/- 7.8 (35.8), Darth Vader 29.6 +/- 5.8 (26.7) |
 
 **`beam-reply` compresses the ratings toward 50% relative to `greedy`.** On the same suite 1 decks the
-standard deviation of leader ratings is narrower under `beam-reply` in all nine sets, by 0.3 to 2.1
+standard deviation of leader ratings is narrower under `beam-reply` in all ten sets, by 0.3 to 2.1
 points (ASH 14.5 to 12.4, LAW 10.9 to 9.1). The two models agree on most extremes and disagree sharply
 on a few leaders, which says the rating describes the model as well as the leader: LAW's Chewbacca is
 first under `greedy` (77.0%) and sixth under `beam-reply` (55.6%), where Vel Sartha leads at 69.7%;

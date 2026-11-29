@@ -743,6 +743,36 @@ non-fatal (logged as warnings, hydration continues from the bundled set and the 
 `VersionError` in the log after switching between old and new code), delete it
 in devtools → Application → IndexedDB; it rebuilds on the next game.
 
+## The leader tiers page (https://dmgctrl.app/tiers)
+
+A standalone page, part of neither app, that charts every rated leader by set at its matrix win
+rate. It is built by the root Vite build as a second entry (`tiers/index.html`, code in
+`src/tiers/`) to `dist/tiers/index.html`, so GitHub Pages and the Worker serve it as a file, and the
+PWA's service worker leaves `/tiers` alone (`navigateFallbackDenylist` in `vite.config.ts`).
+
+**Its data is a committed snapshot, `src/tiers/tiers.json`**, because `bench.db` is local. It holds
+each leader's rate in every matrix suite: four `greedy` suites and one `beam-reply` suite per set (the
+runs in "Leader ratings on pool-built decks" in `experiments.md`), with the run ids it came from. The
+page weights the two models equally: a leader's mean is the average of its `greedy` mean and its
+`beam-reply` rate, and its bar is the standard deviation of the five readings about that mean, each
+`greedy` suite weighted 1/8 and the `beam-reply` suite 1/2. Its tier is the band the mean falls in.
+
+To refresh it, run the matrices, one per suite, each logged to `<dir>/<model>-<SET>-s<k>.log`:
+
+```bash
+npm run bench --prefix sealed -- --matrix --set <SET> --shard 10 --games 10 --seed <k> <model> > <dir>/<model>-<SET>-s<k>.log 2>&1
+```
+
+then:
+
+```bash
+node scripts/export-tiers.mjs [dir]   # default dir: sealed/bench-results/t1132
+```
+
+which reads each log's `saved run` id, takes each leader's rate from `bench.db` and its card from the
+set's fixture, and rewrites the snapshot; commit it. The export refuses a leader it cannot match to a
+card or one missing from any suite. The sets and their order are `SETS` in the script.
+
 ## Updating for new card sets
 
 A deck list from a set the app does not list needs nothing: its cards are fetched by

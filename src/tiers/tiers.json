@@ -1,0 +1,3369 @@
+{
+ "sets": [
+  "SOR",
+  "SHD",
+  "TWI",
+  "JTL",
+  "LOF",
+  "SEC",
+  "LAW",
+  "ASH",
+  "HMW",
+  "IC27"
+ ],
+ "models": [
+  {
+   "key": "greedy",
+   "name": "greedy",
+   "suites": 4
+  },
+  {
+   "key": "beamReply",
+   "name": "beam-reply",
+   "suites": 1
+  }
+ ],
+ "runs": {
+  "SOR": {
+   "greedy": [
+    "matrix-2026-11-17T18:26:18.743Z-bb1900cd",
+    "matrix-2026-11-17T18:53:08.139Z-fca70eba",
+    "matrix-2026-11-17T19:20:56.198Z-716b45f3",
+    "matrix-2026-11-17T19:50:43.169Z-f0f3d9d1"
+   ],
+   "beamReply": [
+    "matrix-2026-11-21T17:42:37.300Z-a577bd13"
+   ]
+  },
+  "SHD": {
+   "greedy": [
+    "matrix-2026-11-17T20:19:12.571Z-8a7aeb1b",
+    "matrix-2026-11-17T20:46:38.290Z-a19ed51c",
+    "matrix-2026-11-17T21:14:23.746Z-ba80266d",
+    "matrix-2026-11-17T21:39:06.557Z-35597e10"
+   ],
+   "beamReply": [
+    "matrix-2026-11-22T17:12:03.845Z-f1345abb"
+   ]
+  },
+  "TWI": {
+   "greedy": [
+    "matrix-2026-11-17T22:11:43.625Z-eb9dc8a1",
+    "matrix-2026-11-17T22:51:12.633Z-bd0945c5",
+    "matrix-2026-11-17T23:26:50.870Z-93e04a44",
+    "matrix-2026-11-18T00:04:55.601Z-4639fbc1"
+   ],
+   "beamReply": [
+    "matrix-2026-11-23T20:37:39.375Z-93c58a34"
+   ]
+  },
+  "JTL": {
+   "greedy": [
+    "matrix-2026-11-18T01:21:12.058Z-056d627c",
+    "matrix-2026-11-18T02:54:47.895Z-ff9fe8eb",
+    "matrix-2026-11-18T04:44:23.651Z-ff4893b7",
+    "matrix-2026-11-18T06:12:27.652Z-74aec94f"
+   ],
+   "beamReply": [
+    "matrix-2026-11-24T23:58:29.787Z-794a22f6"
+   ]
+  },
+  "LOF": {
+   "greedy": [
+    "matrix-2026-11-18T06:38:00.499Z-52cde7d7",
+    "matrix-2026-11-18T07:01:22.343Z-b6f0d6da",
+    "matrix-2026-11-18T07:30:13.874Z-ceb8e938",
+    "matrix-2026-11-18T07:56:21.933Z-8544ed53"
+   ],
+   "beamReply": [
+    "matrix-2026-11-25T22:41:54.193Z-8b500699"
+   ]
+  },
+  "SEC": {
+   "greedy": [
+    "matrix-2026-11-18T09:15:51.548Z-3e603454",
+    "matrix-2026-11-18T10:18:41.992Z-1be5ef8b",
+    "matrix-2026-11-18T11:06:07.735Z-d1bdf586",
+    "matrix-2026-11-18T11:49:15.363Z-7b1a997e"
+   ],
+   "beamReply": [
+    "matrix-2026-11-27T14:18:22.814Z-4fa0e526"
+   ]
+  },
+  "LAW": {
+   "greedy": [
+    "matrix-2026-11-17T16:49:01.870Z-eaa6959a",
+    "matrix-2026-11-17T17:09:14.805Z-8d7d7ce9",
+    "matrix-2026-11-17T17:35:45.909Z-29f02550",
+    "matrix-2026-11-17T17:58:00.884Z-bbcc0ac2"
+   ],
+   "beamReply": [
+    "matrix-2026-11-21T02:10:39.735Z-91003693"
+   ]
+  },
+  "ASH": {
+   "greedy": [
+    "matrix-2026-11-17T14:55:24.926Z-eae2d206",
+    "matrix-2026-11-17T15:26:58.962Z-13063658",
+    "matrix-2026-11-17T15:57:34.981Z-8724df41",
+    "matrix-2026-11-17T16:26:48.810Z-9e6964d8"
+   ],
+   "beamReply": [
+    "matrix-2026-11-19T23:36:53.402Z-6fa87853"
+   ]
+  },
+  "HMW": {
+   "greedy": [
+    "matrix-2026-11-17T12:53:32.755Z-81ed2fa1",
+    "matrix-2026-11-17T13:16:53.226Z-278dd411",
+    "matrix-2026-11-17T13:40:19.555Z-05ffad4b",
+    "matrix-2026-11-17T14:05:12.704Z-43997aec"
+   ],
+   "beamReply": [
+    "matrix-2026-11-19T02:29:53.821Z-c1275297"
+   ]
+  },
+  "IC27": {
+   "greedy": [
+    "matrix-2026-11-29T08:14:50.742Z-92618681",
+    "matrix-2026-11-29T08:19:59.670Z-fa31673f",
+    "matrix-2026-11-29T08:24:38.810Z-b1f0cde2",
+    "matrix-2026-11-29T08:29:50.912Z-d1b445c5"
+   ],
+   "beamReply": [
+    "matrix-2026-11-29T12:35:54.435Z-cc6f1e9d"
+   ]
+  }
+ },
+ "leaders": [
+  {
+   "set": "SOR",
+   "number": "001",
+   "name": "Director Krennic",
+   "subtitle": "Aspiring to Authority",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    65.31,
+    59.69,
+    62.22,
+    54.57
+   ],
+   "beamReply": [
+    57.53
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "002",
+   "name": "Iden Versio",
+   "subtitle": "Infero Squad Commander",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    50.86,
+    48.09,
+    50.12,
+    49.2
+   ],
+   "beamReply": [
+    52.72
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "003",
+   "name": "Chewbacca",
+   "subtitle": "Walking Carpet",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    49.07,
+    64.38,
+    51.54,
+    56.98
+   ],
+   "beamReply": [
+    42.04
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "004",
+   "name": "Chirrut Îmwe",
+   "subtitle": "One With the Force",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    40.8,
+    47.1,
+    38.64,
+    44.32
+   ],
+   "beamReply": [
+    40.19
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "005",
+   "name": "Luke Skywalker",
+   "subtitle": "Faithful Friend",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    40,
+    45.25,
+    41.6,
+    43.02
+   ],
+   "beamReply": [
+    49.44
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "006",
+   "name": "Emperor Palpatine",
+   "subtitle": "Galactic Ruler",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    32.16,
+    26.54,
+    23.77,
+    24.69
+   ],
+   "beamReply": [
+    48.64
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "007",
+   "name": "Grand Moff Tarkin",
+   "subtitle": "Oversector Governor",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    48.7,
+    54.63,
+    60.62,
+    56.36
+   ],
+   "beamReply": [
+    54.01
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "008",
+   "name": "Hera Syndulla",
+   "subtitle": "Spectre Two",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    53.83,
+    41.73,
+    35.25,
+    44.63
+   ],
+   "beamReply": [
+    59.01
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "009",
+   "name": "Leia Organa",
+   "subtitle": "Alliance General",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    75.93,
+    58.27,
+    71.48,
+    77.22
+   ],
+   "beamReply": [
+    67.84
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "010",
+   "name": "Darth Vader",
+   "subtitle": "Dark Lord of the Sith",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    43.77,
+    50.12,
+    38.7,
+    43.46
+   ],
+   "beamReply": [
+    51.98
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "011",
+   "name": "Grand Inquisitor",
+   "subtitle": "Hunting The Jedi",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    39.2,
+    40.25,
+    37.78,
+    34.88
+   ],
+   "beamReply": [
+    33.83
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "012",
+   "name": "IG-88",
+   "subtitle": "Ruthless Bounty Hunter",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    63.7,
+    69.94,
+    70.8,
+    72.1
+   ],
+   "beamReply": [
+    41.42
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "013",
+   "name": "Cassian Andor",
+   "subtitle": "Dedicated to the Rebellion",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    45.06,
+    48.52,
+    53.27,
+    49.63
+   ],
+   "beamReply": [
+    51.98
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "014",
+   "name": "Sabine Wren",
+   "subtitle": "Galvanized Revolutionary",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    59.88,
+    66.3,
+    62.96,
+    62.04
+   ],
+   "beamReply": [
+    57.59
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "015",
+   "name": "Boba Fett",
+   "subtitle": "Collecting the Bounty",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    63.27,
+    59.69,
+    55.31,
+    57.96
+   ],
+   "beamReply": [
+    67.53
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "016",
+   "name": "Grand Admiral Thrawn",
+   "subtitle": "Patient and Insightful",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    40.99,
+    31.67,
+    39.2,
+    33.27
+   ],
+   "beamReply": [
+    42.47
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "017",
+   "name": "Han Solo",
+   "subtitle": "Audacious Smuggler",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    44.81,
+    44.51,
+    53.21,
+    42.53
+   ],
+   "beamReply": [
+    34.44
+   ]
+  },
+  {
+   "set": "SOR",
+   "number": "018",
+   "name": "Jyn Erso",
+   "subtitle": "Resisting Oppression",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    41.42,
+    42.59,
+    53.7,
+    52.65
+   ],
+   "beamReply": [
+    45.93
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "001",
+   "name": "Gar Saxon",
+   "subtitle": "Viceroy of Mandalore",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    50.31,
+    43.64,
+    47.22,
+    45.62
+   ],
+   "beamReply": [
+    59.94
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "002",
+   "name": "Qi'ra",
+   "subtitle": "I Alone Survived",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    56.36,
+    59.01,
+    62.96,
+    60.8
+   ],
+   "beamReply": [
+    48.89
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "003",
+   "name": "Finn",
+   "subtitle": "This is a Rescue",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    62.41,
+    56.42,
+    49.88,
+    50.12
+   ],
+   "beamReply": [
+    59.07
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "004",
+   "name": "Rey",
+   "subtitle": "More Than a Scavenger",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    45.19,
+    56.54,
+    42.78,
+    55.8
+   ],
+   "beamReply": [
+    53.89
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "005",
+   "name": "Hondo Ohnaka",
+   "subtitle": "That's Good Business",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    54.75,
+    37.53,
+    39.63,
+    50.74
+   ],
+   "beamReply": [
+    57.72
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "006",
+   "name": "Jabba the Hutt",
+   "subtitle": "His High Exaltdeness",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    30.25,
+    33.09,
+    33.09,
+    26.36
+   ],
+   "beamReply": [
+    32.65
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "007",
+   "name": "Moff Gideon",
+   "subtitle": "Formidable Commander",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    62.22,
+    56.48,
+    59.26,
+    52.96
+   ],
+   "beamReply": [
+    54.44
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "008",
+   "name": "Boba Fett",
+   "subtitle": "Daimyo",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    54.51,
+    54.51,
+    65.86,
+    56.11
+   ],
+   "beamReply": [
+    63.15
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "009",
+   "name": "Hunter",
+   "subtitle": "Outcast Sergeant",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    29.14,
+    36.42,
+    31.73,
+    27.04
+   ],
+   "beamReply": [
+    36.17
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "010",
+   "name": "Bossk",
+   "subtitle": "Hunting His Prey",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    65,
+    54.51,
+    61.42,
+    64.07
+   ],
+   "beamReply": [
+    59.69
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "011",
+   "name": "Kylo Ren",
+   "subtitle": "Rash and Deadly",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    49.07,
+    43.58,
+    44.2,
+    51.73
+   ],
+   "beamReply": [
+    38.64
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "012",
+   "name": "Bo-Katan Kryze",
+   "subtitle": "Princess in Exile",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    50.43,
+    48.33,
+    45.68,
+    56.73
+   ],
+   "beamReply": [
+    54.38
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "013",
+   "name": "Han Solo",
+   "subtitle": "Worth the Risk",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    62.72,
+    60.19,
+    68.83,
+    65.31
+   ],
+   "beamReply": [
+    50.68
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "014",
+   "name": "Cad Bane",
+   "subtitle": "He Who Needs No Introduction",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    34.14,
+    46.11,
+    43.89,
+    40.12
+   ],
+   "beamReply": [
+    39.94
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "015",
+   "name": "Doctor Aphra",
+   "subtitle": "Rapacious Archaeologist",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    31.73,
+    42.59,
+    41.48,
+    30.86
+   ],
+   "beamReply": [
+    33.77
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "016",
+   "name": "Fennec Shand",
+   "subtitle": "Honoring the Deal",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    67.65,
+    73.4,
+    70.06,
+    76.11
+   ],
+   "beamReply": [
+    63.89
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "017",
+   "name": "Lando Calrissian",
+   "subtitle": "With Impeccable Taste",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    40.12,
+    52.04,
+    47.16,
+    39.38
+   ],
+   "beamReply": [
+    34.69
+   ]
+  },
+  {
+   "set": "SHD",
+   "number": "018",
+   "name": "The Mandalorian",
+   "subtitle": "Sworn to the Creed",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    53.4,
+    45.8,
+    44.44,
+    50.56
+   ],
+   "beamReply": [
+    57.28
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "001",
+   "name": "Nala Se",
+   "subtitle": "Clone Engineer",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    37.1,
+    37.84,
+    33.02,
+    30.56
+   ],
+   "beamReply": [
+    30.43
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "002",
+   "name": "Nute Gunray",
+   "subtitle": "Vindictive Viceroy",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    44.32,
+    28.89,
+    34.94,
+    38.46
+   ],
+   "beamReply": [
+    46.36
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "003",
+   "name": "Obi-Wan Kenobi",
+   "subtitle": "Patient Mentor",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    69.44,
+    70.49,
+    72.84,
+    67.47
+   ],
+   "beamReply": [
+    63.7
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "004",
+   "name": "Yoda",
+   "subtitle": "Sensing Darkness",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    41.11,
+    42.04,
+    42.53,
+    38.15
+   ],
+   "beamReply": [
+    58.52
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "005",
+   "name": "Count Dooku",
+   "subtitle": "Face of the Confederacy",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    37.59,
+    38.27,
+    36.67,
+    39.14
+   ],
+   "beamReply": [
+    39.57
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "006",
+   "name": "Wat Tambor",
+   "subtitle": "Techno Union Foreman",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    48.27,
+    58.95,
+    56.3,
+    50.8
+   ],
+   "beamReply": [
+    43.95
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "007",
+   "name": "Captain Rex",
+   "subtitle": "Fighting For His Brothers",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    48.4,
+    48.77,
+    43.09,
+    51.85
+   ],
+   "beamReply": [
+    47.59
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "008",
+   "name": "Padmé Amidala",
+   "subtitle": "Serving the Republic",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    45.06,
+    49.44,
+    49.01,
+    44.69
+   ],
+   "beamReply": [
+    38.95
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "009",
+   "name": "Maul",
+   "subtitle": "A Rival in Darkness",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    52.9,
+    60.62,
+    57.96,
+    60.25
+   ],
+   "beamReply": [
+    44.81
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "010",
+   "name": "Pre Vizsla",
+   "subtitle": "Pursuing the Throne",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    61.91,
+    51.36,
+    65.06,
+    60
+   ],
+   "beamReply": [
+    57.16
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "011",
+   "name": "Ahsoka Tano",
+   "subtitle": "Snips",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    65.8,
+    68.09,
+    57.41,
+    78.09
+   ],
+   "beamReply": [
+    61.36
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "012",
+   "name": "Anakin Skywalker",
+   "subtitle": "What it Takes to Win",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    67.47,
+    77.35,
+    68.7,
+    72.72
+   ],
+   "beamReply": [
+    65.06
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "013",
+   "name": "Mace Windu",
+   "subtitle": "Vaapad Form Master",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    38.4,
+    39.51,
+    30.49,
+    35.12
+   ],
+   "beamReply": [
+    47.04
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "014",
+   "name": "Asajj Ventress",
+   "subtitle": "Unparalleled Adversary",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    49.38,
+    56.11,
+    56.91,
+    53.77
+   ],
+   "beamReply": [
+    45.86
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "015",
+   "name": "General Grievous",
+   "subtitle": "General of the Droid Armies",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    58.7,
+    49.26,
+    45.74,
+    53.95
+   ],
+   "beamReply": [
+    55.62
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "016",
+   "name": "Jango Fett",
+   "subtitle": "Concealing the Conspiracy",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    47.28,
+    39.88,
+    55.25,
+    40.74
+   ],
+   "beamReply": [
+    54.38
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "017",
+   "name": "Chancellor Palpatine",
+   "subtitle": "Playing Both Sides",
+   "aspects": [
+    "Cunning",
+    "Heroism",
+    "Villainy"
+   ],
+   "greedy": [
+    22.41,
+    17.35,
+    23.21,
+    20.8
+   ],
+   "beamReply": [
+    25.49
+   ]
+  },
+  {
+   "set": "TWI",
+   "number": "018",
+   "name": "Quinlan Vos",
+   "subtitle": "Sticking the Landing",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    65.49,
+    65.93,
+    69.44,
+    63.15
+   ],
+   "beamReply": [
+    74.2
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "001",
+   "name": "Asajj Ventress",
+   "subtitle": "I Work Alone",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    54.94,
+    54.63,
+    52.96,
+    53.27
+   ],
+   "beamReply": [
+    54.69
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "002",
+   "name": "Grand Admiral Thrawn",
+   "subtitle": "...How Unfortunate",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    28.83,
+    40.99,
+    42.04,
+    50.8
+   ],
+   "beamReply": [
+    29.26
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "003",
+   "name": "Lando Calrissian",
+   "subtitle": "Buying Time",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    58.09,
+    40.68,
+    43.52,
+    56.17
+   ],
+   "beamReply": [
+    53.46
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "004",
+   "name": "Rose Tico",
+   "subtitle": "Saving What We Love",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    71.54,
+    68.02,
+    61.23,
+    57.84
+   ],
+   "beamReply": [
+    68.33
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "005",
+   "name": "Admiral Piett",
+   "subtitle": "Commanding the Armada",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    34.57,
+    41.3,
+    49.75,
+    39.94
+   ],
+   "beamReply": [
+    33.83
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "006",
+   "name": "Darth Vader",
+   "subtitle": "Victor Squadron Leader",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    54.75,
+    58.89,
+    52.28,
+    65.19
+   ],
+   "beamReply": [
+    52.72
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "007",
+   "name": "Admiral Holdo",
+   "subtitle": "We're Not Alone",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    45.06,
+    43.89,
+    41.23,
+    38.95
+   ],
+   "beamReply": [
+    43.15
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "008",
+   "name": "Wedge Antilles",
+   "subtitle": "Leader of Red Squadron",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    62.72,
+    51.6,
+    45.49,
+    52.16
+   ],
+   "beamReply": [
+    62.35
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "009",
+   "name": "Boba Fett",
+   "subtitle": "Any Methods Necessary",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    46.54,
+    65.43,
+    73.77,
+    60.12
+   ],
+   "beamReply": [
+    39.51
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "010",
+   "name": "Captain Phasma",
+   "subtitle": "Chrome Dome",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    54.63,
+    61.54,
+    67.53,
+    55.62
+   ],
+   "beamReply": [
+    50.86
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "011",
+   "name": "Major Vonreg",
+   "subtitle": "Red Baron",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    50.8,
+    57.1,
+    52.16,
+    60.86
+   ],
+   "beamReply": [
+    53.95
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "012",
+   "name": "Luke Skywalker",
+   "subtitle": "Hero of Yavin",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    55,
+    53.09,
+    58.09,
+    45.62
+   ],
+   "beamReply": [
+    60.25
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "013",
+   "name": "Poe Dameron",
+   "subtitle": "I Can Fly Anything",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    61.98,
+    61.91,
+    59.38,
+    58.09
+   ],
+   "beamReply": [
+    61.54
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "014",
+   "name": "Admiral Trench",
+   "subtitle": "chk-chk-chk-chk",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    35.62,
+    30.12,
+    30.43,
+    31.42
+   ],
+   "beamReply": [
+    33.02
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "015",
+   "name": "Rio Durant",
+   "subtitle": "Wisecracking Wheelman",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    52.47,
+    47.65,
+    57.41,
+    46.05
+   ],
+   "beamReply": [
+    52.47
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "016",
+   "name": "Admiral Ackbar",
+   "subtitle": "It's A Trap!",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    31.67,
+    30.68,
+    21.73,
+    32.1
+   ],
+   "beamReply": [
+    47.72
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "017",
+   "name": "Han Solo",
+   "subtitle": "Never Tell Me the Odds",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    59.75,
+    45.68,
+    45.8,
+    48.02
+   ],
+   "beamReply": [
+    60.49
+   ]
+  },
+  {
+   "set": "JTL",
+   "number": "018",
+   "name": "Kazuda Xiono",
+   "subtitle": "Best Pilot in the Galaxy",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    41.36,
+    47.28,
+    45.06,
+    48.83
+   ],
+   "beamReply": [
+    42.72
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "001",
+   "name": "Kylo Ren",
+   "subtitle": "We're Not Done Yet",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    40,
+    22.8,
+    39.4,
+    38.63
+   ],
+   "beamReply": [
+    26.85
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "002",
+   "name": "Mother Talzin",
+   "subtitle": "Power Through Magick",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    66.19,
+    68.93,
+    58.15,
+    62.56
+   ],
+   "beamReply": [
+    68.04
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "003",
+   "name": "Ahsoka Tano",
+   "subtitle": "Fighting For Peace",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    59.52,
+    58.69,
+    55,
+    64.82
+   ],
+   "beamReply": [
+    53.1
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "004",
+   "name": "Kanan Jarrus",
+   "subtitle": "Help Us Survive",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    39.05,
+    52.98,
+    51.37,
+    36.07
+   ],
+   "beamReply": [
+    50.48
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "005",
+   "name": "Morgan Elsbeth",
+   "subtitle": "Following the Call",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    61.79,
+    51.73,
+    49.11,
+    35.6
+   ],
+   "beamReply": [
+    56.07
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "006",
+   "name": "Supreme Leader Snoke",
+   "subtitle": "In the Seat of Power",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    52.2,
+    55.42,
+    54.11,
+    57.5
+   ],
+   "beamReply": [
+    63.33
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "007",
+   "name": "Avar Kriss",
+   "subtitle": "Marshal of Starlight",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    21.25,
+    29.52,
+    28.51,
+    20.83
+   ],
+   "beamReply": [
+    17.44
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "008",
+   "name": "Obi-Wan Kenobi",
+   "subtitle": "Courage Makes Heroes",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    63.45,
+    64.11,
+    63.81,
+    65.77
+   ],
+   "beamReply": [
+    66.01
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "009",
+   "name": "Darth Maul",
+   "subtitle": "Sith Revealed",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    47.2,
+    57.86,
+    61.85,
+    61.55
+   ],
+   "beamReply": [
+    59.7
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "010",
+   "name": "Third Sister",
+   "subtitle": "Seething With Ambition",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    66.61,
+    65.77,
+    68.75,
+    73.15
+   ],
+   "beamReply": [
+    60.77
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "011",
+   "name": "Kit Fisto",
+   "subtitle": "Focused Jedi Master",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    47.26,
+    37.56,
+    41.37,
+    45.6
+   ],
+   "beamReply": [
+    47.98
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "012",
+   "name": "Rey",
+   "subtitle": "Nobody",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    33.99,
+    29.11,
+    31.49,
+    32.38
+   ],
+   "beamReply": [
+    39.35
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "013",
+   "name": "Barriss Offee",
+   "subtitle": "We Have Become Villains",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    33.04,
+    37.8,
+    31.31,
+    35.83
+   ],
+   "beamReply": [
+    39.29
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "014",
+   "name": "Grand Inquisitor",
+   "subtitle": "Stories Travel Quickly",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    49.76,
+    55.48,
+    53.51,
+    60.6
+   ],
+   "beamReply": [
+    52.32
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "015",
+   "name": "Cal Kestis",
+   "subtitle": "I Can't Keep Hiding",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    77.5,
+    70.24,
+    71.37,
+    74.58
+   ],
+   "beamReply": [
+    67.8
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "016",
+   "name": "Qui-Gon Jinn",
+   "subtitle": "Student of the Living Force",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    42.8,
+    36.96,
+    50.18,
+    49.58
+   ],
+   "beamReply": [
+    45.89
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "017",
+   "name": "Darth Revan",
+   "subtitle": "Scourge of the Old Republic",
+   "aspects": [
+    "Villainy"
+   ],
+   "greedy": [
+    53.04,
+    56.92,
+    51.43,
+    46.25
+   ],
+   "beamReply": [
+    44.69
+   ]
+  },
+  {
+   "set": "LOF",
+   "number": "018",
+   "name": "Anakin Skywalker",
+   "subtitle": "Tempted by the Dark Side",
+   "aspects": [
+    "Heroism"
+   ],
+   "greedy": [
+    45.8,
+    46.21,
+    41.34,
+    42.1
+   ],
+   "beamReply": [
+    44.73
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "001",
+   "name": "Chancellor Palpatine",
+   "subtitle": "How Liberty Dies",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    47.95,
+    49.19,
+    38.87,
+    34.75
+   ],
+   "beamReply": [
+    50.35
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "002",
+   "name": "Jabba the Hutt",
+   "subtitle": "Wonderful Human Being",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    56.16,
+    54.86,
+    50.87,
+    52.59
+   ],
+   "beamReply": [
+    61.6
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "003",
+   "name": "Lama Su",
+   "subtitle": "We Modified Their Genetics",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    43.28,
+    36.98,
+    37.48,
+    34.58
+   ],
+   "beamReply": [
+    41.88
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "004",
+   "name": "Leia Organa",
+   "subtitle": "Of A Secret Bloodline",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    62.9,
+    62.08,
+    65.65,
+    61.84
+   ],
+   "beamReply": [
+    69.55
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "005",
+   "name": "Satine Kryze",
+   "subtitle": "Standing on Principles",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    57.5,
+    57.24,
+    55.4,
+    61.22
+   ],
+   "beamReply": [
+    43.13
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "006",
+   "name": "Colonel Yularen",
+   "subtitle": "This is Why We Plan",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    65.78,
+    72.26,
+    73.18,
+    72.29
+   ],
+   "beamReply": [
+    62.94
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "007",
+   "name": "Dryden Vos",
+   "subtitle": "I Never Ask Twice",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    46.79,
+    33.99,
+    46.38,
+    36.73
+   ],
+   "beamReply": [
+    44.83
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "008",
+   "name": "Bail Organa",
+   "subtitle": "Doing Everything He Can",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    48.27,
+    45.68,
+    47.84,
+    45.09
+   ],
+   "beamReply": [
+    37.47
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "009",
+   "name": "Mon Mothma",
+   "subtitle": "Forming a Coalition",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    57.12,
+    55.68,
+    51,
+    62.49
+   ],
+   "beamReply": [
+    60.36
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "010",
+   "name": "Dedra Meero",
+   "subtitle": "Not Wasting Time",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    59.18,
+    61.21,
+    63.29,
+    64.92
+   ],
+   "beamReply": [
+    50.54
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "011",
+   "name": "Governor Pryce",
+   "subtitle": "Tyrant of Lothal",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    51.02,
+    44.53,
+    57.84,
+    50.8
+   ],
+   "beamReply": [
+    55.79
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "012",
+   "name": "Cassian Andor",
+   "subtitle": "Climb!",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    44.17,
+    64.32,
+    63.39,
+    52.93
+   ],
+   "beamReply": [
+    45
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "013",
+   "name": "Luthen Rael",
+   "subtitle": "Don't You Want to Fight For Real?",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    43.7,
+    49.79,
+    42.51,
+    54.68
+   ],
+   "beamReply": [
+    47.3
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "014",
+   "name": "Sly Moore",
+   "subtitle": "Cipher in the Dark",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    69.84,
+    55.48,
+    60.12,
+    60.9
+   ],
+   "beamReply": [
+    68.15
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "015",
+   "name": "C-3P0",
+   "subtitle": "Human-Cyborg Relations",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    30.04,
+    36.42,
+    43.02,
+    36.47
+   ],
+   "beamReply": [
+    43.77
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "016",
+   "name": "Padmé Amidala",
+   "subtitle": "What Do You Have to Hide?",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    35.32,
+    34.01,
+    28.22,
+    35.73
+   ],
+   "beamReply": [
+    41.08
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "017",
+   "name": "Sabé",
+   "subtitle": "Queen's Shadow",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    49.75,
+    58.11,
+    58.7,
+    56.85
+   ],
+   "beamReply": [
+    47.28
+   ]
+  },
+  {
+   "set": "SEC",
+   "number": "018",
+   "name": "DJ",
+   "subtitle": "Need a Lift?",
+   "aspects": [
+    "Cunning",
+    "Cunning"
+   ],
+   "greedy": [
+    30.8,
+    26.91,
+    17.05,
+    24.93
+   ],
+   "beamReply": [
+    29.25
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "001",
+   "name": "Saw Gerrera",
+   "subtitle": "Bring Down the Empire",
+   "aspects": [
+    "Command",
+    "Aggression"
+   ],
+   "greedy": [
+    55.1,
+    52.69,
+    53.08,
+    65.38
+   ],
+   "beamReply": [
+    49.23
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "002",
+   "name": "Tobias Beckett",
+   "subtitle": "People are Predictable",
+   "aspects": [
+    "Cunning",
+    "Vigilance"
+   ],
+   "greedy": [
+    45,
+    49.71,
+    54.04,
+    49.42
+   ],
+   "beamReply": [
+    44.33
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "003",
+   "name": "Agent Kallus",
+   "subtitle": "Reconsider Your Allegiance",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    48.4,
+    45.96,
+    47.95,
+    49.36
+   ],
+   "beamReply": [
+    49.74
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "004",
+   "name": "Aurra Sing",
+   "subtitle": "Assassin",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    48.78,
+    46.99,
+    44.29,
+    46.6
+   ],
+   "beamReply": [
+    54.87
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "005",
+   "name": "Jyn Erso",
+   "subtitle": "Time to Fight",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    48.33,
+    46.15,
+    54.94,
+    51.6
+   ],
+   "beamReply": [
+    42.44
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "006",
+   "name": "Vel Sartha",
+   "subtitle": "Aldhani Insurgent",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    58.59,
+    59.94,
+    53.21,
+    53.91
+   ],
+   "beamReply": [
+    69.74
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "007",
+   "name": "Boba Fett",
+   "subtitle": "Krayt's Claw Commander",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    53.53,
+    55.45,
+    51.79,
+    62.37
+   ],
+   "beamReply": [
+    57.12
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "008",
+   "name": "Director Krennic",
+   "subtitle": "Amidst My Achievement",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    26.54,
+    29.23,
+    25.45,
+    27.95
+   ],
+   "beamReply": [
+    32.88
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "009",
+   "name": "Hera Syndulla",
+   "subtitle": "Not Fighting Alone",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    57.05,
+    49.81,
+    46.41,
+    59.74
+   ],
+   "beamReply": [
+    59.23
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "010",
+   "name": "Leia Organa",
+   "subtitle": "Someone Who Loves You",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    57.44,
+    56.73,
+    64.36,
+    55.58
+   ],
+   "beamReply": [
+    47.95
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "011",
+   "name": "Darth Vader",
+   "subtitle": "Unstoppable",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    41.15,
+    42.24,
+    45.9,
+    32.82
+   ],
+   "beamReply": [
+    35.9
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "012",
+   "name": "Sebulba",
+   "subtitle": "Especially Dangerous Dug",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    54.04,
+    56.73,
+    61.41,
+    51.41
+   ],
+   "beamReply": [
+    51.92
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "013",
+   "name": "Chewbacca",
+   "subtitle": "Hero of Kessel",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    75.51,
+    78.78,
+    79.36,
+    74.17
+   ],
+   "beamReply": [
+    55.64
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "014",
+   "name": "Enfy Nest",
+   "subtitle": "Until We Can Go No Higher",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    45.38,
+    48.14,
+    46.09,
+    44.81
+   ],
+   "beamReply": [
+    46.86
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "015",
+   "name": "Jabba the Hutt",
+   "subtitle": "Crime Boss",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    34.49,
+    28.27,
+    25.58,
+    28.97
+   ],
+   "beamReply": [
+    38.78
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "016",
+   "name": "The Client",
+   "subtitle": "Please Lower Your Blaster",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    60.06,
+    66.79,
+    61.67,
+    64.94
+   ],
+   "beamReply": [
+    61.15
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "017",
+   "name": "Han Solo",
+   "subtitle": "I Got a Really Good Feeling",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    54.94,
+    49.49,
+    49.29,
+    52.63
+   ],
+   "beamReply": [
+    56.28
+   ]
+  },
+  {
+   "set": "LAW",
+   "number": "018",
+   "name": "Lando Calrissian",
+   "subtitle": "Full Sabacc",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    36.22,
+    37.56,
+    37.69,
+    32.95
+   ],
+   "beamReply": [
+    44.17
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "001",
+   "name": "The Armorer",
+   "subtitle": "Steel Shapes Us",
+   "aspects": [
+    "Vigilance",
+    "Command"
+   ],
+   "greedy": [
+    56.54,
+    57.69,
+    70.67,
+    57.5
+   ],
+   "beamReply": [
+    51.35
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "002",
+   "name": "Fennec Shand",
+   "subtitle": "Ready for War",
+   "aspects": [
+    "Aggression",
+    "Cunning"
+   ],
+   "greedy": [
+    46.25,
+    51.15,
+    60.87,
+    53.08
+   ],
+   "beamReply": [
+    53.37
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "003",
+   "name": "Baylan Skoll",
+   "subtitle": "Power Beyond Dream",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    73.59,
+    65.38,
+    66.86,
+    70.83
+   ],
+   "beamReply": [
+    64.49
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "004",
+   "name": "Grand Admiral Thrawn",
+   "subtitle": "Victory is Mine",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    37.76,
+    33.91,
+    30.06,
+    36.03
+   ],
+   "beamReply": [
+    40.06
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "005",
+   "name": "Luke Skywalker",
+   "subtitle": "I Can Save Him",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    53.85,
+    56.22,
+    51.35,
+    51.54
+   ],
+   "beamReply": [
+    54.68
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "006",
+   "name": "Sabine Wren",
+   "subtitle": "Bargaining on Belief",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    45.64,
+    46.03,
+    46.15,
+    36.35
+   ],
+   "beamReply": [
+    42.56
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "007",
+   "name": "Grand Admiral Sloane",
+   "subtitle": "Holding the Empire Together",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    80.32,
+    81.67,
+    78.78,
+    81.15
+   ],
+   "beamReply": [
+    70.26
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "008",
+   "name": "Moff Gideon",
+   "subtitle": "Indomitable Warlord",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    33.33,
+    40.26,
+    44.36,
+    44.49
+   ],
+   "beamReply": [
+    41.28
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "009",
+   "name": "Ahsoka Tano",
+   "subtitle": "Trust in the Force",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    67.31,
+    64.36,
+    67.44,
+    59.81
+   ],
+   "beamReply": [
+    67.44
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "010",
+   "name": "Bo-Katan Kryze",
+   "subtitle": "Reclaiming Mandalore",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    35.38,
+    26.47,
+    27.44,
+    29.68
+   ],
+   "beamReply": [
+    37.44
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "011",
+   "name": "Cad Bane",
+   "subtitle": "Still Faster Than You",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    47.88,
+    41.73,
+    46.41,
+    47.12
+   ],
+   "beamReply": [
+    56.41
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "012",
+   "name": "Vane",
+   "subtitle": "Quarrelsome Pirate",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    52.31,
+    51.41,
+    43.85,
+    54.04
+   ],
+   "beamReply": [
+    44.74
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "013",
+   "name": "Ezra Bridger",
+   "subtitle": "It's Now or Never",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    59.68,
+    64.74,
+    61.67,
+    67.5
+   ],
+   "beamReply": [
+    56.41
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "014",
+   "name": "The Mandalorian",
+   "subtitle": "We Can't Keep Running",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    49.1,
+    44.68,
+    47.76,
+    43.4
+   ],
+   "beamReply": [
+    56.47
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "015",
+   "name": "Emperor Palpatine",
+   "subtitle": "According to My Design",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    40.26,
+    42.44,
+    40.38,
+    45.32
+   ],
+   "beamReply": [
+    42.69
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "016",
+   "name": "Shin Hati",
+   "subtitle": "Eager Adversary",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    50.77,
+    52.69,
+    57.31,
+    48.21
+   ],
+   "beamReply": [
+    44.81
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "017",
+   "name": "Greef Karga",
+   "subtitle": "Gracious Magistrate",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    53.72,
+    62.69,
+    53.78,
+    55.13
+   ],
+   "beamReply": [
+    59.94
+   ]
+  },
+  {
+   "set": "ASH",
+   "number": "018",
+   "name": "Grogu",
+   "subtitle": "Charming Companion",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    17.37,
+    19.1,
+    16.92,
+    22.5
+   ],
+   "beamReply": [
+    17.31
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "001",
+   "name": "Asajj Ventress",
+   "subtitle": "No Time for Regret",
+   "aspects": [
+    "Vigilance",
+    "Aggression"
+   ],
+   "greedy": [
+    63.37,
+    47.12,
+    61.83,
+    52.6
+   ],
+   "beamReply": [
+    56.45
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "002",
+   "name": "Maz Kanata",
+   "subtitle": "Eclectic Pirate Queen",
+   "aspects": [
+    "Command",
+    "Cunning"
+   ],
+   "greedy": [
+    31.44,
+    32.69,
+    37.21,
+    30.58
+   ],
+   "beamReply": [
+    30.96
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "003",
+   "name": "Doctor Hemlock",
+   "subtitle": "Emotion Has No Place Here",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    56.52,
+    41.6,
+    48.59,
+    43.46
+   ],
+   "beamReply": [
+    64.61
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "004",
+   "name": "Grand Moff Tarkin",
+   "subtitle": "Tyrant of the Outer Rim // Icon of Tyranny",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    16.54,
+    18.33,
+    17.18,
+    17.18
+   ],
+   "beamReply": [
+    14.36
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "005",
+   "name": "Jar Jar Binks",
+   "subtitle": "Bombad General",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    44.25,
+    39.87,
+    48.85,
+    50.64
+   ],
+   "beamReply": [
+    47.32
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "006",
+   "name": "Omega",
+   "subtitle": "Close Your Eyes and Focus",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    65.13,
+    63.53,
+    63.21,
+    61.41
+   ],
+   "beamReply": [
+    66.71
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "007",
+   "name": "Darth Vader",
+   "subtitle": "Might of the Empire",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    48.78,
+    46.73,
+    62.05,
+    61.73
+   ],
+   "beamReply": [
+    50.56
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "008",
+   "name": "General Grievous",
+   "subtitle": "Separatist Warlord",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    57.16,
+    62.05,
+    45.45,
+    62.82
+   ],
+   "beamReply": [
+    55.74
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "009",
+   "name": "Chewbacca",
+   "subtitle": "Relentless Rebel",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    61.2,
+    68.59,
+    59.49,
+    58.46
+   ],
+   "beamReply": [
+    63.46
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "010",
+   "name": "Tarfful",
+   "subtitle": "Fighting From the Shadowlands",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    76.6,
+    79.62,
+    79.1,
+    74.55
+   ],
+   "beamReply": [
+    73.14
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "011",
+   "name": "Darth Sidious",
+   "subtitle": "There is no Mercy",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    42.53,
+    48.01,
+    49.55,
+    46.54
+   ],
+   "beamReply": [
+    39.6
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "012",
+   "name": "Poggle the Lesser",
+   "subtitle": "Let the Executions Begin",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    52.95,
+    55.38,
+    49.29,
+    48.72
+   ],
+   "beamReply": [
+    53.01
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "013",
+   "name": "Cham Syndulla",
+   "subtitle": "Hammer of Ryloth",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    40.58,
+    35.32,
+    34.42,
+    45.32
+   ],
+   "beamReply": [
+    41.11
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "014",
+   "name": "Wicket",
+   "subtitle": "Few Greater Battles to Fight",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    50,
+    61.22,
+    53.91,
+    48.97
+   ],
+   "beamReply": [
+    47.31
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "015",
+   "name": "Bossk",
+   "subtitle": "Cruel Hunter",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    61.67,
+    54.68,
+    60.38,
+    55
+   ],
+   "beamReply": [
+    55.73
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "016",
+   "name": "Maul",
+   "subtitle": "Old Master",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    19.55,
+    24.87,
+    22.18,
+    28.08
+   ],
+   "beamReply": [
+    28.13
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "017",
+   "name": "Osha",
+   "subtitle": "Haunted by Her Past",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    45.06,
+    43.33,
+    46.28,
+    43.4
+   ],
+   "beamReply": [
+    46.79
+   ]
+  },
+  {
+   "set": "HMW",
+   "number": "018",
+   "name": "The Warrior",
+   "subtitle": "Deft Duelist",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    65.64,
+    69.55,
+    59.81,
+    65.51
+   ],
+   "beamReply": [
+    60.63
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "001",
+   "name": "Darth Vader",
+   "subtitle": "No One to Stop Us",
+   "aspects": [
+    "Vigilance",
+    "Villainy"
+   ],
+   "greedy": [
+    26.39,
+    35.83,
+    32.92,
+    23.33
+   ],
+   "beamReply": [
+    26.67
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "002",
+   "name": "Rey",
+   "subtitle": "In Balance",
+   "aspects": [
+    "Vigilance",
+    "Heroism"
+   ],
+   "greedy": [
+    57.64,
+    60.14,
+    50.97,
+    47.92
+   ],
+   "beamReply": [
+    57.5
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "003",
+   "name": "Kylo Ren",
+   "subtitle": "Supreme Leader",
+   "aspects": [
+    "Command",
+    "Villainy"
+   ],
+   "greedy": [
+    67.22,
+    64.44,
+    67.5,
+    67.22
+   ],
+   "beamReply": [
+    61.81
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "004",
+   "name": "Mace Windu",
+   "subtitle": "Here With Backup",
+   "aspects": [
+    "Command",
+    "Heroism"
+   ],
+   "greedy": [
+    58.19,
+    46.11,
+    53.33,
+    59.86
+   ],
+   "beamReply": [
+    54.72
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "005",
+   "name": "Darth Maul",
+   "subtitle": "Mechanism of Menace",
+   "aspects": [
+    "Aggression",
+    "Villainy"
+   ],
+   "greedy": [
+    58.89,
+    58.19,
+    65.28,
+    62.64
+   ],
+   "beamReply": [
+    56.25
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "006",
+   "name": "Luke Skywalker",
+   "subtitle": "I Have to Face Him",
+   "aspects": [
+    "Aggression",
+    "Heroism"
+   ],
+   "greedy": [
+    63.33,
+    55.69,
+    54.31,
+    45.14
+   ],
+   "beamReply": [
+    66.67
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "007",
+   "name": "Asajj Ventress",
+   "subtitle": "Bald and Beautiful",
+   "aspects": [
+    "Cunning",
+    "Villainy"
+   ],
+   "greedy": [
+    35.83,
+    42.92,
+    40.56,
+    44.03
+   ],
+   "beamReply": [
+    40.28
+   ]
+  },
+  {
+   "set": "IC27",
+   "number": "008",
+   "name": "Princess Leia",
+   "subtitle": "On a Diplomatic Mission",
+   "aspects": [
+    "Cunning",
+    "Heroism"
+   ],
+   "greedy": [
+    32.78,
+    37.92,
+    36.25,
+    50.69
+   ],
+   "beamReply": [
+    35.83
+   ]
+  }
+ ]
+}

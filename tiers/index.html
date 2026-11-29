@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="%BASE_URL%dmgCtrl-icon-192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Star Wars: Unlimited sealed leaders by set, rated by dmgCtrl's AI self-play." />
+    <title>Sealed leader tiers · dmgCtrl</title>
+    <style>html,body{background-color:#000510}</style>
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>Sealed leader tiers</h1>
+      <p class="lede">AI self-play ratings on generated sealed decks, not a human meta tier list.</p>
+      <div class="filters">
+        <div class="chips" id="sets" role="group" aria-label="Sets"></div>
+        <div class="chips" id="aspects" role="group" aria-label="Aspects"></div>
+      </div>
+      <div class="fit" id="fit"><div class="chart" id="chart"></div></div>
+      <p class="empty" id="empty" hidden>No leaders match these filters.</p>
+      <p class="note" id="note"></p>
+    </main>
+    <div class="tip" id="tip" role="tooltip" hidden></div>
+    <script type="module" src="/src/tiers/main.ts"></script>
+  </body>
+</html>

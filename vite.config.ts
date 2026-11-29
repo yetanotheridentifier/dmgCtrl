@@ -50,9 +50,9 @@ export const PWA_MANIFEST: Partial<ManifestOptions> = {
  */
 export const PWA_WORKBOX: Partial<VitePWAOptions['workbox']> = {
   globPatterns: ['**/*.{js,css,html,png,svg}'],
-  // The sealed app lives under /sealed as a separate build: the PWA's
-  // service worker must not rewrite its navigations to the PWA index.
-  navigateFallbackDenylist: [/^\/sealed/],
+  // The sealed app lives under /sealed as a separate build, and the tiers page at /tiers is a page
+  // of its own: the PWA's service worker must not rewrite their navigations to the PWA index.
+  navigateFallbackDenylist: [/^\/sealed/, /^\/tiers(\/|$)/],
 }
 
 /**
@@ -108,6 +108,13 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base,
+    build: {
+      rollupOptions: {
+        // The app, and the leader tiers page (dmgctrl.app/tiers), a standalone page built from
+        // tiers/index.html to dist/tiers/index.html so GitHub Pages and the Worker serve it as a file.
+        input: { index: 'index.html', tiers: 'tiers/index.html' },
+      },
+    },
     server: {
       host: true,
       // The sealed app dev server (sealed/, port 5174) is proxied under /sealed
