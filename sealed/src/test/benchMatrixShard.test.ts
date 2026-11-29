@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   dealPairs, pairSeed, runMatchupMatrix, deckSuiteId,
   matrixShardIds, matrixPayloadUsable, pendingMatrixShards, mergeMatrixParts, matrixResumeRefusal,
-  matrixDecks, matrixRunKey, matrixChildArgs,
+  matrixDecks, matrixRunKey, matrixChildArgs, dropSummary,
   type MatrixResult, type MatchupCell,
 } from '../bench/matrix'
 import { buildMatchupDecks } from '../bench/matchupDecks'
@@ -167,7 +167,7 @@ const cell = (a: string, b: string): MatchupCell => ({
 
 const part = (cells: MatchupCell[], over: Partial<MatrixResult> = {}): MatrixResult => ({
   commitId: COMMIT_ID, model: 'beam-reply', deckCount: 2, deckSuite: 'suite-a', gamesPerCell: 10, seed: 42,
-  dropped: 0, cells, ...over,
+  dropped: 0, cells, failures: [], ...over,
 })
 
 /** What the run's own parameters say a banked payload must match to be reusable. */
@@ -262,6 +262,17 @@ describe('mergeMatrixParts', () => {
    * shards' cells add up to the whole matrix. That held while every part came from one live spawn; once
    * parts can come from disk it is exactly the assumption a wrong resume breaks.
    */
+  it('keeps every part\'s failures, in shard order', () => {
+    const f = (seed: number) => ({ aLabel: 'a', bLabel: 'b', seed, reason: 'stuck' as const })
+    const merged = mergeMatrixParts([
+      part([cell('a', 'a'), cell('a', 'b'), cell('b', 'a')], { dropped: 1, failures: [f(1)] }),
+      part([cell('b', 'b')], { dropped: 2, failures: [f(2), f(3)] }),
+    ], 4)
+    expect(merged.ok).toBe(true)
+    if (!merged.ok) return
+    expect(merged.merged.failures.map(x => x.seed)).toEqual([1, 2, 3])
+  })
+
   it('refuses a merge that is short of the matrix it claims to be', () => {
     const merged = mergeMatrixParts([whole[0]], 4)
     expect(merged.ok).toBe(false)
@@ -279,6 +290,18 @@ describe('mergeMatrixParts', () => {
 
   it('refuses to merge nothing at all', () => {
     expect(mergeMatrixParts([], 4).ok).toBe(false)
+  })
+})
+
+describe('dropSummary', () => {
+  it('groups drops by reason and error, most frequent first', () => {
+    const f = (reason: 'stuck' | 'threw', error?: string) => ({ aLabel: 'a', bLabel: 'b', seed: 1, reason, ...(error ? { error } : {}) })
+    expect(dropSummary([f('stuck'), f('threw', 'x is undefined'), f('threw', 'x is undefined'), f('threw', 'other')]))
+      .toEqual(['2  threw: x is undefined', '1  stuck', '1  threw: other'])
+  })
+
+  it('says nothing for a run that dropped nothing', () => {
+    expect(dropSummary([])).toEqual([])
   })
 })
 

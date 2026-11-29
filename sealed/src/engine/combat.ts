@@ -261,13 +261,17 @@ function finishDefeats(state: GameState, owner: PlayerId, survivors: UnitState[]
   // sides at once, so it is where CR 7.6.10 lives; running them here would settle the order before
   // anyone could be asked for it. `drainTriggers` resolves the batch once the action completes.
   const owed: PendingTrigger[] = []
+  // "Each unit loses all When Defeated abilities" (Razor Crest), read off the board before these
+  // units left it, so one defeated alongside the Razor Crest has lost them too.
+  const whenDefeatedBlanked = [state.players.player.units, state.players.opponent.units].some(us =>
+    us.some(u => abilityCardIds(state, u).some(id => getCardDefinition(id)?.blanksWhenDefeated === true)))
   for (const dead of defeated.filter(u => !replaced.has(u))) {
     result = recordUnitDefeated(result, owner, dead.cardId) // "defeated this phase" tracking
     result = recordUnitLeftPlay(result, owner, dead.cardId, dead.isLeader)
     if (whileAttacking) result = recordDefeatedWhileAttacking(result, owner)
     const attacking = whileAttacking ? { defeatedWhileAttacking: true } : {}
     const ctx = { defeatedUnit: dead, defeatedByCombat: byCombat, ...attacking }
-    owed.push(...collectUnitTriggers(result, 'whenDefeated', dead, owner, ctx))
+    if (!whenDefeatedBlanked) owed.push(...collectUnitTriggers(result, 'whenDefeated', dead, owner, ctx))
     // Bounty (CR 13): collected under the OPPONENT, not `owner` — CR 13 treats it as controlled by
     // an opponent of the unit's own controller, the reverse of every other trigger point here.
     owed.push(...collectUnitTriggers(result, 'bounty', dead, opponentOf(owner), { bountyUnit: dead }))

@@ -41,7 +41,7 @@ import type { GeneralisationReport } from './generalisation'
 import { buildMatchupDecks } from './matchupDecks'
 import {
   runMatchupMatrix, dealPairs, matrixShardIds, matrixPayloadUsable, pendingMatrixShards,
-  mergeMatrixParts, matrixResumeRefusal, deckSuiteId, matrixDecks, matrixRunKey, matrixChildArgs,
+  mergeMatrixParts, matrixResumeRefusal, deckSuiteId, matrixDecks, matrixRunKey, matrixChildArgs, writeMatrixDrops, dropSummary,
   type MatrixResult,
 } from './matrix'
 import { saveMatrix, deckStrength, leaderStrength, baseStrength, firstPlayerAdvantage, type StrengthRow } from './store'
@@ -1639,10 +1639,15 @@ function runMatrixMode(args: Args): void {
   console.log(`about ${(pairs * gamesPerCell).toLocaleString()} games to play; this takes a while...\n`)
 
   const start = Date.now()
-  const result = runMatchupMatrix(decks, resolveAi(model), model, {
+  const run = runMatchupMatrix(decks, resolveAi(model), model, {
     gamesPerCell, seed: args.seed, shardIndex, shardCount, pool: poolFor([set]),
     onProgress: shardProgress(args.out, pairs * gamesPerCell),
   })
+  // Each drop becomes a fixture here, in the process that played it, whether this is a child or a
+  // serial run: the parent only ever sees the payload, which names the files rather than carrying them.
+  const shardTag = shardCount > 1 ? `-shard${shardIndex}of${shardCount}` : ''
+  const { payload: result, written } = writeMatrixDrops(run, `matrix-${model}-${set}-s${args.seed}${shardTag}-${new Date().toISOString()}`)
+  if (written.length > 0) console.log(row('reproductions', `${written.length} file(s) in ${FAILURES_DIR}/`))
 
   // A child writes its cells for the parent and saves nothing: one merged run belongs in the database,
   // not N partial ones that would each look like a whole matrix with most of its cells missing.
@@ -1675,6 +1680,8 @@ function matrixReport(
     row('decks / cells', `${result.deckCount} / ${cells}`),
     row('games per cell', `${result.gamesPerCell}`),
     row('dropped', `${result.dropped}`),
+    ...dropSummary(result.failures ?? []).map(line => `      ${line}`),
+    ...(result.dropped > 0 ? [`      fixtures: sealed/${FAILURES_DIR}/ (see "When a game is dropped" in ai-benchmark.md)`] : []),
     row('wall clock', `${wall}s`),
     row('saved run', `${runId}  ->  ${DEFAULT_DB_PATH}`),
     '',

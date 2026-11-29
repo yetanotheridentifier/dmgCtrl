@@ -23,6 +23,8 @@ export interface GameResult {
   status: 'completed' | 'dropped'
   /** Set only when status is 'dropped'. */
   dropReason: DropReason | null
+  /** The thrown error's message, set only when `dropReason` is 'threw': what groups drops by cause. */
+  dropError?: string
   winner: PlayerId | 'draw' | null
   rounds: number
   moveCount: number
@@ -180,6 +182,7 @@ export function playGame(opts: PlayGameOptions): GameResult {
   const start = performance.now()
   let status: GameResult['status'] = 'completed'
   let dropReason: DropReason | null = null
+  let dropError: string | undefined
   let steps = 0
 
   const coverage = opts.trackCoverage ? newCoverage() : null
@@ -215,6 +218,7 @@ export function playGame(opts: PlayGameOptions): GameResult {
     if (e instanceof InstrumentFailed) throw e.error
     status = 'dropped'
     dropReason = 'threw'
+    dropError = e instanceof Error ? e.message : String(e)
   }
 
   // The loop observes before acting, so the final position has not been seen yet. A unit played by
@@ -232,6 +236,7 @@ export function playGame(opts: PlayGameOptions): GameResult {
     firstPlayer: opts.firstPlayer,
     status,
     dropReason,
+    ...(dropError !== undefined ? { dropError } : {}),
     winner: state.winner,
     rounds: state.round,
     moveCount: moves.length,

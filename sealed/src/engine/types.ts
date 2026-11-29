@@ -622,7 +622,7 @@ export interface GameState {
   // `defenderStrikesFirst` and `secondDefenderId` are set by the attacker's own On Attack choices, so
   // they are read when the damage is dealt: "you may have the defending unit deal combat damage before
   // this unit" (The Stranger), and "this unit can attack 2 units instead of 1" (Darth Maul).
-  pendingAttack?: { attackerId: string; target: AttackTarget; activePlayer: PlayerId; stage: 'onDefense' | 'damage'; viaAmbush?: boolean; preventAsked?: string[]; prevented?: string[]; defenderStrikesFirst?: boolean; secondDefenderId?: string }
+  pendingAttack?: { attackerId: string; target: AttackTarget; activePlayer: PlayerId; stage: 'onDefense' | 'damage'; viaAmbush?: boolean; preventAsked?: string[]; prevented?: string[]; defenderStrikesFirst?: boolean; secondDefenderId?: string; takeOverAsked?: boolean }
   /**
    * The round whose additional regroup phase has been taken ("There is an additional regroup phase
    * after the first regroup phase each round", Max Rebo), so it is taken once.
@@ -652,6 +652,13 @@ export interface GameState {
    * step comes after them (Foresight: "before drawing cards"), so it waits until they drain.
    */
   pendingRegroupDraw?: boolean
+  /**
+   * The regroup ready step waits for a limited player to choose which units ready (Count Dooku);
+   * it runs once those choices drain.
+   */
+  pendingReadyStep?: boolean
+  /** The units chosen to ready under a regroup ready limit, until the ready step has run. */
+  regroupReadyPicks?: string[]
   /**
    * An opponent-interjected choice is pending as part of this player's action (Sabine Wren):
    * `activePlayer` is temporarily the choosing opponent, and this holds the original actor so that
@@ -1805,7 +1812,9 @@ type ChoiceVariant =
   // Sense Through the Force: name a number from 0 to `max`, then search — the guess is checked
   // against the drawn card's cost.
   // `then` is Sense Through the Force's search, or the card's `ifYouDo` hook, told the number as `optionIndex`.
-  | { kind: 'chooseNumber'; id: string; controller: PlayerId; max: number; then: 'senseThroughTheForce' | IfYouDo; text?: string }
+  /** `costEach`: each unit of the number is a payment of that many resources, so the count offered is
+   *  capped by what can be paid when it is answered, not only when it was raised. */
+  | { kind: 'chooseNumber'; id: string; controller: PlayerId; max: number; then: 'senseThroughTheForce' | IfYouDo; text?: string; costEach?: number }
   // Hold Them Off: pick the unit that will deal the damage; its power becomes the pool to spread
   // among units in its own arena.
   | { kind: 'selectDistributeSource'; id: string; controller: PlayerId; targets: string[]; optional?: boolean }
@@ -1852,7 +1861,9 @@ type ChoiceVariant =
   // `discardIt` discards the found card instead of drawing it, and `grantPlay` then leaves a
   // `DiscardPlayGrant` for it on those terms: "search …, discard it, and for this phase you may play
   // that card from your discard pile" (Cobb Vanth, Aid from the Innocent).
-  | { kind: 'searchDraw'; id: string; controller: PlayerId; revealed: string[]; eligibleIndices: number[]; guessedCost?: number; discardRest?: boolean; remaining?: number; upTo?: boolean; held?: boolean; resourceIt?: boolean; shuffle?: boolean; discardIt?: boolean; grantPlay?: Omit<DiscardPlayGrant, 'player' | 'owner' | 'cardId'>; then?: IfYouDo }
+  // `toTop` puts the chosen card back on top of the deck, above the rest of the window that goes to
+  // the bottom: "reveal it, and put it on top of your deck" (Banshee).
+  | { kind: 'searchDraw'; id: string; controller: PlayerId; revealed: string[]; eligibleIndices: number[]; guessedCost?: number; discardRest?: boolean; remaining?: number; upTo?: boolean; held?: boolean; resourceIt?: boolean; toTop?: boolean; shuffle?: boolean; discardIt?: boolean; grantPlay?: Omit<DiscardPlayGrant, 'player' | 'owner' | 'cardId'>; then?: IfYouDo }
   // The Cyborg Mech: deal `undamagedAmount` to a chosen undamaged target, or `damagedAmount`
   // to a damaged one (the amount is decided by the picked unit's damage). Mandatory board-target.
   | { kind: 'variableStrike'; id: string; controller: PlayerId; targets: string[]; undamagedAmount: number; damagedAmount: number }

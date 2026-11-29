@@ -377,6 +377,11 @@ export interface CardDefinition {
    */
   waivesAspectPenalty?: (state: GameState, source: UnitState, ctx: CostDiscountContext) => boolean
   /**
+   * The same waiver from a card in its owner's *discard pile* ("While this unit is in your discard
+   * pile, ignore the aspect penalties on cards you play named Darth Vader", Anakin Skywalker).
+   */
+  waivesAspectPenaltyFromDiscard?: (state: GameState, ctx: CostDiscountContext) => boolean
+  /**
    * Aspect icons whose penalty this card ignores while `player` plays it (Rey: "ignore her Heroism
    * aspect penalty if you control Kylo Ren"). Only those icons: any other missing icon still costs.
    * `target` is the unit an upgrade is being played on (The Darksaber, on a Mandalorian unit).
@@ -434,6 +439,31 @@ export interface CardDefinition {
    */
   dealsDamageFirst?: (state: GameState, unit: UnitState, ctx?: AttackContext) => boolean
   /**
+   * "While attacking or defending, this unit deals combat damage after the other attacking or
+   * defending unit" (Greedo). Attacking, the defender strikes first; defending, the attacker does, so
+   * a unit defeated by the first hit never strikes. Two such units in one combat strike together.
+   */
+  dealsDamageLast?: (state: GameState, unit: UnitState) => boolean
+  /**
+   * "If a friendly <attacker> would deal combat damage while attacking a base, you may reveal this unit
+   * from your hand and pay `cost` (with `aspects`). If you do, return the attacker to its owner's hand
+   * and put this unit into play as the attacker" (Asajj Ventress). Offered from hand at the damage
+   * step; the card's `ifYouDo` (step `takeOverAttack`, the attacker as `unit`) makes the swap.
+   */
+  takesOverBaseAttack?: { cost: number; aspects: string[]; attacker: (state: GameState, unit: UnitState) => boolean }
+  /**
+   * "When you resource a card (including during the regroup phase)" (Maz Kanata): applied at once
+   * by `afterResourcing` wherever a card enters its controller's resource zone, so it must never
+   * raise a choice. Taking control of a resource is not resourcing a card and does not call it.
+   */
+  whenYouResource?: (state: GameState, self: UnitState) => GameState
+  /**
+   * "Each unit (including friendly units) loses all When Defeated abilities" (Razor Crest). Read
+   * where `whenDefeated` abilities are collected, off the board as it stood before the defeat, so a
+   * unit defeated alongside the card that blanks it has still lost them.
+   */
+  blanksWhenDefeated?: boolean
+  /**
    * "This unit can't attack" (Loth-Wolf). Read by `enemyAttackTargets`, so it removes every target
    * AND the base at once, for each of the five sources of an attack.
    */
@@ -454,6 +484,11 @@ export interface CardDefinition {
   extraRegroupDraw?: number
   /** Whether this unit readies in the regroup phase; absent means it does (Rampart needs 4 power). */
   readiesInRegroup?: (state: GameState, unit: UnitState) => boolean
+  /**
+   * "Each opponent can't ready more than 1 ground unit and 1 space unit during the regroup phase"
+   * (Count Dooku). The limited player chooses which unit of each arena readies.
+   */
+  limitsOpponentRegroupReady?: boolean
   /** "This unit isn't defeated by having no remaining HP" while this holds (Chirrut Îmwe, during the action phase). */
   survivesNoHp?: (state: GameState, unit: UnitState) => boolean
   /** "Attached unit can't ready" (Frozen in Carbonite): neither in the regroup phase nor by an ability. */

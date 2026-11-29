@@ -12,6 +12,7 @@ import { poolFor } from '../bench/setPools'
 import { REPRINTS, reprintCanonicalId } from '../data/reprints'
 import '../engine/cardDefinitions' // side effect: registers card behaviours
 import { state, player, unit as fixtureUnit, card, ready, CARDS } from './helpers/engineFixtures'
+import { loadReport, replay, REPORT_CARDS } from './helpers/replayReport'
 import type { EngineCard, GameState, LeaderState, PendingChoice, PlayerId, UnitState } from '../engine/types'
 import type { Action } from '../engine/actions'
 
@@ -625,5 +626,36 @@ describe('HMW leaders, both sides', () => {
     const card = F.HMW_018
     expect(card.keywords.map(k => k.name).sort()).toEqual(['Ambush', 'Raid'])
     expect(card.keywords.find(k => k.name === 'Raid')?.value).toBe(1)
+  })
+})
+
+/**
+ * A count of payments offered before something else spends the resources. General Grievous plays two
+ * units one at a time; Kelnacca first asks how many times to pay 3, priced against what was ready
+ * then, and the second play is answered before that question. Paying the count it still offered threw
+ * ("Cannot afford cost 3 with 0 ready resources"): a matrix game recorded it (HMW, greedy, in its
+ * lookahead), and a count of payments is now capped by what can be paid when it is answered.
+ */
+describe('a count of resource payments answered after another play spent them', () => {
+  const report = loadReport('grievousKelnaccaPay')
+  const extra = REPORT_CARDS.grievousKelnaccaPay
+  // The line the greedy lookahead played from the recorded position: Grievous, Kelnacca, a second unit.
+  const lead: Action[] = [
+    { type: 'useLeaderAbility', index: 0 },
+    { type: 'acceptChoice', choiceId: 'HMW_008-leader', handIndex: 1 },
+    { type: 'acceptChoice', choiceId: 'HMW_008-leader', handIndex: 1 },
+  ]
+  const asked = lead.reduce(resolve, replay(report, extra))
+  const question = asked.pendingChoices!.find(c => c.kind === 'chooseNumber' && c.source?.cardId === 'HMW_036')!
+
+  it('is Kelnacca asking with nothing left to pay', () => {
+    expect(question).toBeDefined()
+    expect(asked.players[question.controller].resources.filter(r => !r.exhausted)).toHaveLength(0)
+  })
+
+  it('offers only the payments that can still be made, and each one resolves', () => {
+    const offered = legalMoves(asked).filter(m => 'choiceId' in m && m.choiceId === question.id)
+    expect(offered).toEqual([{ type: 'acceptChoice', choiceId: question.id, optionIndex: 0 }])
+    for (const m of offered) expect(() => resolve(asked, m)).not.toThrow()
   })
 })

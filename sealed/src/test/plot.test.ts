@@ -6,6 +6,7 @@ import { getCardDefinition } from '../engine/abilities'
 import { poolFor } from '../bench/setPools'
 import '../engine/cardDefinitions'
 import { state, player, card, unit, ready, CARDS } from './helpers/engineFixtures'
+import { loadReport, replay, replayUpTo, REPORT_CARDS } from './helpers/replayReport'
 import { unitHasKeyword, unitKeywordValue } from '../engine/keywords'
 import type { EngineCard, GameState, LeaderState, PendingChoice } from '../engine/types'
 
@@ -427,5 +428,44 @@ describe('Chancellor Palpatine, leader front (SEC_001) — Action: search top 5 
     const choice = used.pendingChoices![0]
     const done = resolve(used, { type: 'acceptChoice', choiceId: choice.id, deckIndex: (choice as { eligibleIndices: number[] }).eligibleIndices[0] })
     expect(done.players.player.hand).toContain('PLOT1')
+  })
+})
+
+/**
+ * Two plays offering the same Plot card. A leader's deploy offers every Plot card in resources, one at
+ * a time; playing When Has Become Now out of that offer raises its own play, in front, over the Plot
+ * cards still there. Both offers name Armor of Fortune, and the deploy's re-offer took it first, which
+ * left When Has Become Now's mandatory play holding a card no longer in that slot. With nothing on
+ * offer and no decline, the player had no legal move and the game could not continue: a matrix game
+ * recorded it (SEC, greedy), and a mandatory play out of a zone is now declined once nothing it names
+ * can be played.
+ */
+describe('a mandatory play left with nothing it can play', () => {
+  const report = loadReport('plotChainStaleCandidate')
+  const end = replay(report, REPORT_CARDS.plotChainStaleCandidate)
+
+  it('is the stale play the matrix game ended on', () => {
+    const left = end.pendingChoices ?? []
+    expect(left).toHaveLength(1)
+    expect(left[0]).toMatchObject({ kind: 'playCardFrom', zone: 'resources', source: { cardId: 'SEC_245' } })
+    expect(left[0].kind === 'playCardFrom' && left[0].optional).toBeFalsy()
+  })
+
+  it('offers its controller a decline, which clears it and lets the game go on', () => {
+    const moves = legalMoves(end)
+    const choiceId = end.pendingChoices![0].id
+    expect(moves).toEqual([{ type: 'skipTrigger', choiceId }])
+    const after = resolve(end, moves[0])
+    expect(after.pendingChoices ?? []).toHaveLength(0)
+    expect(legalMoves(after).length).toBeGreaterThan(0)
+  })
+
+  it('is not declinable while something it names can still be played', () => {
+    // Move 26 played When Has Become Now out of the deploy's offer: its own play is up, Armor of
+    // Fortune still in place, so the play is answered, not skipped.
+    const raised = replayUpTo(report, 27, REPORT_CARDS.plotChainStaleCandidate)
+    const own = raised.pendingChoices!.find(c => c.kind === 'playCardFrom' && c.source?.cardId === 'SEC_245')!
+    const offered = legalMoves(raised).filter(m => 'choiceId' in m && m.choiceId === own.id)
+    expect(offered.map(m => m.type)).toEqual(['acceptChoice'])
   })
 })
