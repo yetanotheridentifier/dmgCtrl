@@ -13,7 +13,8 @@ describe('AppScreenLayout', () => {
 
   it('Pads the content to the edge tokens', () => {
     render(<AppScreenLayout><p>content</p></AppScreenLayout>)
-    expect(screen.getByTestId('content-wrapper')).toHaveStyle({
+    // The declared style, not the computed one: jsdom resolves `var()`, and the tokens are not loaded here.
+    expect(screen.getByTestId('content-wrapper').style).toMatchObject({
       paddingTop: 'var(--edge-top)',
       paddingBottom: 'var(--edge-bottom)',
       paddingLeft: 'var(--edge-left)',

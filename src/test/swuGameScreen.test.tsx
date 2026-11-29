@@ -755,7 +755,8 @@ describe('SwuGameScreen: initiative', () => {
     expect(bar().style.border).not.toMatch(/dashed/)
     expect(bar().style.background).toBe('var(--color-surface)')
     expect(opp().style.border).toMatch(/^2px solid /)
-    expect(opp().style.background).toBe('transparent')
+    // The longhand: jsdom serializes a `background: transparent` shorthand as `none`.
+    expect(opp().style.backgroundColor).toBe('transparent')
     fireEvent.click(opp())
     expect(opp().style.background).toBe('var(--color-accent)')
     expect(you().style.border).toMatch(/^2px solid /)

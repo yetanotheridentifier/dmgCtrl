@@ -1121,7 +1121,9 @@ describe('SwuSetupScreen: Twin Suns', () => {
       const frame = within(tile).getByTestId('card-frame')
       expect(frame).toContainElement(tile.querySelector('img[data-card]') as HTMLElement)
       expect(frame.style).toMatchObject({ borderWidth: '2px', borderStyle: 'solid', borderColor: 'var(--color-accent)', boxShadow: cardGlow() })
-      expect(frame.style.aspectRatio).toBe(`${CARD_ASPECT_RATIO} / 1`)
+      // As a number: jsdom serializes the ratio to 6 significant figures.
+      expect(frame.style.aspectRatio).toMatch(/ \/ 1$/)
+      expect(parseFloat(frame.style.aspectRatio)).toBeCloseTo(CARD_ASPECT_RATIO, 5)
     }
   })
 
