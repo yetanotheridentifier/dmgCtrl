@@ -1,0 +1,165 @@
+/* The tiers page (dmgctrl.app/tiers): a page of its own, on the apps' palette. */
+@import '../styles/tokens.css';
+
+:root {
+  color-scheme: dark;
+  /* The tier colours, from the palette where it has one. E has no palette colour. */
+  --tier-S: var(--color-error);
+  --tier-A: var(--color-opponent);
+  --tier-B: var(--color-epic);
+  --tier-C: var(--color-success);
+  --tier-D: var(--color-accent);
+  --tier-E: #a78bfa;
+  /* The dark edge round a card's art. */
+  --frame: #05060a;
+  --bar: var(--color-text-body);
+}
+
+html {
+  background-color: var(--color-bg-dark);
+  background-image: radial-gradient(ellipse at 20% 30%, var(--color-bg-mid) 0%, var(--color-bg-deep) 60%, var(--color-bg-dark) 100%);
+  background-attachment: fixed;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text-body);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  line-height: 1.4;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.wrap {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+}
+
+h1 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 700;
+}
+
+.lede, .note, .empty {
+  margin: 4px 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.note { margin-top: 10px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-ui-border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.chip img { width: 18px; height: 18px; opacity: 0.45; }
+.chip[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-tonal); color: var(--color-tonal-text); }
+.chip[aria-pressed="true"] img { opacity: 1; }
+.chip.aspect { padding: 0 7px; }
+
+.fit {
+  position: relative;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(var(--color-ui-border-muted-rgb), 0.35);
+  border-radius: 8px;
+  background: var(--color-surface);
+}
+.chart { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+
+.band { position: absolute; left: 0; right: 0; }
+.band .letter {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 100%;
+  color: var(--color-bg-dark); font-weight: 800; font-size: 2rem;
+}
+.col { position: absolute; top: 0; bottom: 0; border-left: 1px solid rgba(var(--color-ui-border-muted-rgb), 0.3); }
+.colhead {
+  position: absolute; top: 6px; text-align: center;
+  color: var(--color-text-primary); font-weight: 800; font-size: 1.4rem; letter-spacing: 0.06em;
+}
+
+/* One standard deviation either way, with an arrowhead at each end. */
+.err { position: absolute; width: 2px; background: var(--bar); opacity: 0.7; }
+.err::before, .err::after {
+  content: ""; position: absolute; left: -5px;
+  border-left: 6px solid transparent; border-right: 6px solid transparent;
+}
+.err::before { top: -8px; border-bottom: 9px solid var(--bar); }
+.err::after { bottom: -8px; border-top: 9px solid var(--bar); }
+
+.pt {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-touch-callout: none; -webkit-user-select: none; user-select: none;
+  touch-action: manipulation;
+}
+.pt:focus-visible { outline: none; }
+.pt:hover .art, .pt:focus-visible .art, .pt.on .art { outline: 3px solid var(--color-text-primary); outline-offset: 1px; }
+.pt .asp { display: flex; gap: 2px; }
+.pt .asp img { width: 14px; height: 14px; display: block; }
+
+/* A leader's art: the upper art window of its card (a square from 5% in and 7% down, 38% of the
+   card's width on a side), in a dark card-style frame. */
+.art {
+  box-sizing: border-box;
+  border: 3px solid var(--frame);
+  border-radius: 6px;
+  background-color: var(--frame);
+  background-repeat: no-repeat;
+  background-size: 263.16% auto;
+  background-position: 8.06% 14.9%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.tier { color: var(--color-bg-dark); font-weight: 800; border-radius: 5px; padding: 0 8px; }
+.t-S { background: var(--tier-S); } .t-A { background: var(--tier-A); } .t-B { background: var(--tier-B); }
+.t-C { background: var(--tier-C); } .t-D { background: var(--tier-D); } .t-E { background: var(--tier-E); }
+.band-S { background: color-mix(in srgb, var(--tier-S) 16%, transparent); }
+.band-A { background: color-mix(in srgb, var(--tier-A) 16%, transparent); }
+.band-B { background: color-mix(in srgb, var(--tier-B) 16%, transparent); }
+.band-C { background: color-mix(in srgb, var(--tier-C) 16%, transparent); }
+.band-D { background: color-mix(in srgb, var(--tier-D) 16%, transparent); }
+.band-E { background: color-mix(in srgb, var(--tier-E) 16%, transparent); }
+
+/* The details for one leader, on hover or a long press. */
+.tip {
+  position: fixed; z-index: 10;
+  display: flex; align-items: center; gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px 10px;
+  border: 1px solid var(--color-ui-border);
+  border-radius: 8px;
+  background: var(--color-sheet);
+  color: var(--color-text-body);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.tip[hidden] { display: none; }
+.tip .art { width: 56px; height: 56px; flex: none; }
+.tip .who { min-width: 0; font-weight: 600; color: var(--color-text-primary); }
+.tip .who small { display: block; font-weight: 400; color: var(--color-text-muted); font-size: 0.78rem; }
+.tip .asp { display: inline-flex; gap: 2px; vertical-align: middle; }
+.tip .asp img { width: 14px; height: 14px; }
+.tip .nums { margin-top: 2px; font-variant-numeric: tabular-nums; font-weight: 600; color: var(--color-text-body); }
+.tip .tier { font-size: 1.1rem; margin-right: 6px; }

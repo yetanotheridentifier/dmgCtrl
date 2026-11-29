@@ -106,6 +106,30 @@ describe('root vite config', () => {
   })
 
   /**
+   * dmgctrl.app/tiers is a page of its own, not a screen of the app. GitHub Pages serves a real
+   * file there, so the build must write one; and once the app's service worker is installed it
+   * answers every navigation it is not told to leave alone with the app's page.
+   */
+  describe('the tiers page', () => {
+    it('is built as a page of its own at tiers/index.html', () => {
+      const config = (configFn as unknown as (e: ConfigEnv) => UserConfig)(build)
+      const input = config.build?.rollupOptions?.input as Record<string, string> | undefined
+      expect(Object.values(input ?? {}).map(p => p.replace(/^.*?(?=(tiers\/)?index\.html$)/, '')).sort())
+        .toEqual(['index.html', 'tiers/index.html'])
+    })
+
+    it('is left alone by the app service worker, as /sealed is', () => {
+      const deny = PWA_WORKBOX.navigateFallbackDenylist ?? []
+      const denied = (path: string) => deny.some(re => re.test(path))
+      expect(denied('/tiers')).toBe(true)
+      expect(denied('/tiers/')).toBe(true)
+      expect(denied('/sealed/')).toBe(true)
+      expect(denied('/swu')).toBe(false)
+      expect(denied('/')).toBe(false)
+    })
+  })
+
+  /**
    * 'autoUpdate' reloads the page by itself the moment a new version takes over, mid-game
    * included. A new version must wait, so useAppUpdate can apply it only when nothing holds it.
    */
