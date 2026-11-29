@@ -222,46 +222,86 @@ roughly -4 points per point of weight. A term cannot be worth more than the thin
 It is a property of this deck generator and this model, not of the game: a human extracting more from
 the initiative would not show up here.
 
-### The leader ranking tracks what the evaluation reads and what the pool supplies
+### Leader ratings on pool-built decks: the extremes hold, the middle needs several suites
 
-52 decks, each leader paired with every base aspect it does not already carry, every deck against
-every deck under `beam-reply`. **One deck suite** (generator seed 1) played on four sets of game seeds
-at 10 games a cell: 55,120 games, none dropped, 40 games a cell in all. Leader strength carries about
-+/-1.2 points, base aspect +/-0.6 and a single deck about +/-2; an individual cell is still noise. The
-spread between the four replays matched game noise for every leader, as replaying one suite should.
+The matchup matrix rates a set's leaders against each other: 52 decks a suite (54 for SEC), each leader on every
+base aspect it does not already carry, each deck built from its own opened pool by the pool deck
+builder (below), every deck against every deck at 10 games a cell. Every set was measured under
+`greedy` on **four suites** (generator seeds 1 to 4) and under `beam-reply` on suite 1. A leader's
+rating is its decks' average win rate.
 
-The spread by leader is **enormous**: 68.2% down to 17.3%, over 50 points. The strongest single deck
-is Luke Skywalker on a Command base at 77.2%, the weakest Grogu on Vigilance at 14.3%.
+**Changing the pool suite moves a leader's rating by 3 to 5 times game noise.** Within one suite a
+leader's rating carries a game standard error of about 1.2 points; across the four suites the same
+leader's rating has a standard deviation of 3.7 to 6.1 points, set by set, and the spread exceeds game
+noise in every set:
 
-| strongest | | weakest | |
-| --- | --- | --- | --- |
-| Ezra Bridger | 68.2% | Grogu | 17.3% |
-| Luke Skywalker | 67.4% | Bo-Katan Kryze | 26.2% |
-| Baylan Skoll | 64.6% | Emperor Palpatine | 40.4% |
-| Shin Hati | 61.8% | Vane | 42.1% |
+| set | ASH | SOR | SHD | TWI | JTL | LOF | SEC | LAW | HMW |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sd across suites | 4.0 | 4.8 | 5.0 | 4.5 | 6.1 | 5.3 | 5.0 | 3.7 | 4.8 |
+| pooled chi2/df (df 54) | 9.8 | 16.0 | 17.2 | 14.9 | 25.8 | 21.4 | 17.4 | 8.7 | 14.5 |
 
-**The matrix alone cannot separate "the bot misplays this leader" from "this leader is weak in an
-algorithmic deck".** Real-play reputation is what separates them, and read against it the ranking
-splits in two.
+Single leaders move much further: JTL's Boba Fett read 46.5% on one suite and 73.8% on another, LOF's
+Morgan Elsbeth 61.8% and 35.6%. A pool decides which cards a leader can have at all, so a suite is a
+sample of decks, not just of games, and **one suite is not enough to rank the middle of a set**: with
+leaders 2 to 3 points apart there and 4 to 6 points of suite noise, the middle order is mostly the
+suite. **The extremes are stable.** Each set's weakest leader by the four-suite mean is in the bottom
+three of every one of its four suites (36 suites in all), last in 28 of them. The strongest is in the
+top three of 34 of the 36 and first in 29; the two exceptions are SOR's Leia Organa, sixth on one suite, and JTL's Rose Tico,
+fifth on one.
 
-**At the top, value a static board score already reads**: a 6/7 stat line (Luke) and printed Saboteur
-(Ezra). **Most of the bottom is pool-dependent rather than misplayed.** These leaders are hard to build
-rather than weak: each needs specific cards that a deck built without regard to its leader rarely
-supplies.
+Strongest and weakest three by the `greedy` mean, as mean +/- sd across the four suites, with the
+`beam-reply` suite 1 rate in brackets (about +/-2.4 at 95% each):
+
+| set | strongest | weakest |
+| --- | --- | --- |
+| ASH | Grand Admiral Sloane 80.5 +/- 1.3 (70.3), Baylan Skoll 69.2 +/- 3.7 (64.5), Ahsoka Tano 64.7 +/- 3.6 (67.4) | Grand Admiral Thrawn 34.4 +/- 3.3 (40.1), Bo-Katan Kryze 29.7 +/- 4.0 (37.4), Grogu 19.0 +/- 2.5 (17.3) |
+| SOR | Leia Organa 70.7 +/- 8.7 (67.8), IG-88 69.1 +/- 3.7 (41.4), Sabine Wren 62.8 +/- 2.7 (57.6) | Grand Inquisitor 38.0 +/- 2.3 (33.8), Grand Admiral Thrawn 36.3 +/- 4.5 (42.5), Emperor Palpatine 26.8 +/- 3.8 (48.6) |
+| SHD | Fennec Shand 71.8 +/- 3.7 (63.9), Han Solo 64.3 +/- 3.7 (50.7), Bossk 61.3 +/- 4.7 (59.7) | Doctor Aphra 36.7 +/- 6.2 (33.8), Hunter 31.1 +/- 4.0 (36.2), Jabba the Hutt 30.7 +/- 3.2 (32.7) |
+| TWI | Anakin Skywalker 71.6 +/- 4.5 (65.1), Obi-Wan Kenobi 70.1 +/- 2.2 (63.7), Ahsoka Tano 67.3 +/- 8.5 (61.4) | Mace Windu 35.9 +/- 4.0 (47.0), Nala Se 34.6 +/- 3.4 (30.4), Chancellor Palpatine 20.9 +/- 2.6 (25.5) |
+| JTL | Rose Tico 64.7 +/- 6.2 (68.3), Boba Fett 61.5 +/- 11.4 (39.5), Poe Dameron 60.3 +/- 1.9 (61.5) | Grand Admiral Thrawn 40.7 +/- 9.0 (29.3), Admiral Trench 31.9 +/- 2.5 (33.0), Admiral Ackbar 29.0 +/- 4.9 (47.7) |
+| LOF | Cal Kestis 73.4 +/- 3.3 (67.8), Third Sister 68.6 +/- 3.3 (60.8), Obi-Wan Kenobi 64.3 +/- 1.0 (66.0) | Barriss Offee 34.5 +/- 2.9 (39.3), Rey 31.7 +/- 2.0 (39.3), Avar Kriss 25.0 +/- 4.6 (17.4) |
+| SEC | Colonel Yularen 70.9 +/- 3.4 (62.9), Leia Organa 63.1 +/- 1.7 (69.5), Dedra Meero 62.1 +/- 2.5 (50.5) | C-3P0 36.5 +/- 5.3 (43.8), Padmé Amidala 33.3 +/- 3.5 (41.1), DJ 24.9 +/- 5.8 (29.2) |
+| LAW | Chewbacca 77.0 +/- 2.5 (55.6), The Client 63.4 +/- 3.1 (61.2), Leia Organa 58.5 +/- 4.0 (47.9) | Lando Calrissian 36.1 +/- 2.2 (44.2), Jabba the Hutt 29.3 +/- 3.7 (38.8), Director Krennic 27.3 +/- 1.6 (32.9) |
+| HMW | Tarfful 77.5 +/- 2.3 (73.1), The Warrior 65.1 +/- 4.0 (60.6), Omega 63.3 +/- 1.5 (66.7) | Maz Kanata 33.0 +/- 3.0 (31.0), Maul 23.7 +/- 3.7 (28.1), Grand Moff Tarkin 17.3 +/- 0.7 (14.4) |
+
+**`beam-reply` compresses the ratings toward 50% relative to `greedy`.** On the same suite 1 decks the
+standard deviation of leader ratings is narrower under `beam-reply` in all nine sets, by 0.3 to 2.1
+points (ASH 14.5 to 12.4, LAW 10.9 to 9.1). The two models agree on most extremes and disagree sharply
+on a few leaders, which says the rating describes the model as well as the leader: LAW's Chewbacca is
+first under `greedy` (77.0%) and sixth under `beam-reply` (55.6%), where Vel Sartha leads at 69.7%;
+TWI's Quinlan Vos is fourth under `greedy` (66.0%) and first under `beam-reply` (74.2%); SOR's IG-88
+reads 69.1% and 41.4%, and Emperor Palpatine 26.8% and 48.6%. Which model is nearer real play is not
+measured.
+
+**SEC drops games under both models**: 195 across the four `greedy` suites (34, 33, 57 and 71) and 35
+under `beam-reply`. HMW dropped 11 in one `greedy` suite and 44 under
+`beam-reply`; no other set dropped any. The cause is not investigated: the matrix saves no fixtures
+for a dropped game. A dropped game leaves its cell short; whether the drops bias SEC's ratings
+is not known.
+
+**The leaders once read as hard to build stay at the bottom when the deck is built for them.** On
+whole-set decks the bottom of ASH was put down to leaders that need specific cards a deck built without
+regard to its leader rarely supplies:
 
 - **Grogu** is **0 power**, deploys only when a Unique unit costing 4 or more is played, and his auras
   work only in combat (+1/+0 while another friendly unit defends, -1/-0 to the defender while one
-  attacks). He wants several such units in the pool. His deploy can be used again after he is
-  defeated, and that is correct: CR 3.4.5 retires only a leader's Epic Action, and his deploy is a
-  triggered ability.
+  attacks). His deploy can be used again after he is defeated, and that is correct: CR 3.4.5 retires
+  only a leader's Epic Action, and his deploy is a triggered ability.
 - **Bo-Katan Kryze** deploys when resources plus friendly Mandalorian units reach 10, so she needs a
   board of Mandalorians.
 - **Moff Gideon** gains keywords from Imperial units in the discard pile, so he needs Imperial units
   that carry them.
-- **The Mandalorian** likewise needs specific cards to build around.
 - **Vane** defeats a friendly upgrade to deal 2 damage to a base, which only pays on an upgrade worth
   less than that. In practice that means Shield and Advantage tokens, and when to spend one rather than
   keep it is a judgment the model has no term for.
+
+The pool deck builder fills toward the leader and splashes on purpose, and Grogu is still last of ASH
+under both models (19.0% and 17.3%), Bo-Katan Kryze second last (29.7%, 37.4%) and Moff Gideon fourth
+from the bottom (40.6%, 41.3%). Vane reads 50.4% and 44.7%, and The Mandalorian 46.2% and 56.5%,
+middle-of-the-set numbers inside the suite noise. So for Grogu and Bo-Katan, a deck built toward them
+from a real pool does not rescue them; whether the pool rarely holds what they need or the bot
+misplays them is not separated. Ezra Bridger and Luke Skywalker, at the top on whole-set decks, read
+63.4% and 53.2% under `greedy` on pool decks.
 
 **Sabine Wren's one misplay was the search's horizon, not her card.** Her ability has the opponent give
 2 Advantage tokens to one of their units, and in return the next unit she plays this phase gains
@@ -271,21 +311,16 @@ followed with a 4-cost unit. Walked on the replays, the misplay was not a missin
 unit could still be played: the evaluation does not read the grant at all. It was the search scoring
 the ability's line on the mid-round board while `pass` was scored past the round boundary (see "Once
 they have claimed, every line ends in our pass" in [ai-model.md](ai-model.md)). With the closing pass
-modelled the bot passes there and still plays the second game's line. Her rating was measured before
-that, and has not been re-measured.
+modelled the bot passes there and still plays the second game's line. On pool decks with the closing
+pass modelled, ASH's Sabine Wren reads 43.5% +/- 4.8 under `greedy` and 42.6% under `beam-reply`, in
+the lower middle of the set.
 
-**Aggression is the weakest base aspect**, 45.9% against 50.4% to 52.1% for the other three, and it
-was also the weakest under the earlier generator. Why is not measured: the Aggression cards may be
-ones the model values poorly, or the generator may fill an Aggression deck worse.
-
-**The ranking moves with the generator by more than its error bars.** On the same 52 leader and base
-pairings, a generator that allowed three copies of a Legendary rated Moff Gideon **12.2 points** higher
-and Grand Admiral Sloane **8.0** higher (first rather than fifth), where a difference between the two
-readings carries about +/-2.7. Ezra Bridger, Baylan Skoll and The Mandalorian each moved more than 4
-points the other way. The cause is not measured; triple copies of strong cards landing on particular
-leaders is the obvious candidate. What it does establish is that **which cards a deck gets can move a
-leader's rating by 12 points**, so a rating describes this generator as much as the leader. Whether a
-different suite from the same generator moves it too has not been measured.
+**On whole-set decks, the generator moved ratings by more than its error bars.** On the same 52 leader
+and base pairings, a whole-set generator that allowed three copies of a Legendary rated Moff Gideon
+**12.2 points** higher and Grand Admiral Sloane **8.0** higher than one that did not, where a
+difference between the two readings carries about +/-2.7. With pool suites the same effect appears
+between suites of one generator, as above. Aggression was the weakest base aspect on whole-set decks,
+45.9% against 50.4% to 52.1% for the other three; it has not been read on pool decks.
 
 ### Matchup and generated decks are built from an opened sealed pool
 
@@ -293,10 +328,6 @@ Each matchup deck, and the setup screen's generated deck, is built from **six pa
 set** (`deckgen/packs.ts`), plays only the copies those packs held, and builds on any Common base of
 the set or a rare base the pool opened. Coverage decks still build from the whole set, since their job
 is reaching every card.
-
-**The leader ratings above were measured on whole-set decks** and want re-reading on pool decks before
-they are relied on. A pool decides which cards a leader can have at all, so the pool-dependent leaders
-are the ones most likely to move, and the copy caps alone once moved leaders by up to 12 points.
 
 Measured over 40 seeds for every non-Special leader of each of the nine sealed sets (640 decks a set):
 

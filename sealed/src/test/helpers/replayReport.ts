@@ -18,6 +18,10 @@ import minefieldArenaChoice from '../fixtures/reports/minefieldArenaChoice.json'
 import nestedDeployShieldTarget from '../fixtures/reports/nestedDeployShieldTarget.json'
 import palpatinesReturnTwoPlays from '../fixtures/reports/palpatinesReturnTwoPlays.json'
 import plotSpendsBeforePlayUnit from '../fixtures/reports/plotSpendsBeforePlayUnit.json'
+import plotChainStaleCandidate from '../fixtures/reports/plotChainStaleCandidate.json'
+import secSet from '../fixtures/secSet.json'
+import grievousKelnaccaPay from '../fixtures/reports/grievousKelnaccaPay.json'
+import hmwSet from '../fixtures/hmwSet.json'
 import rampResourceReady from '../fixtures/reports/rampResourceReady.json'
 import shieldedSentinelLockout from '../fixtures/reports/shieldedSentinelLockout.json'
 import sabineNothingToPlay from '../fixtures/reports/sabineNothingToPlay.json'
@@ -29,6 +33,7 @@ import vaneFriendlyUpgrade from '../fixtures/reports/vaneFriendlyUpgrade.json'
 import vaneFriendlyUpgradeCards from '../fixtures/reports/vaneFriendlyUpgradeCards.json'
 import warriorAmbushDecline from '../fixtures/reports/warriorAmbushDecline.json'
 import { buildCardDb } from '../../engine/cardDb'
+import { sweepPool } from '../../bench/sweep'
 import { resolve } from '../../engine/resolve'
 import '../../engine/cardDefinitions' // side-effect: registers every implemented card
 import { cardId as cardIdOf, type SwuCard } from '../../data/cards'
@@ -61,8 +66,8 @@ const ashCards = ashSet as SwuCard[]
  */
 const REPORTS: Record<string, unknown> = {
   advantageToEnemy, attackBuffPersists, baylanExhaust, cassianBaseAttackerAttacked, debuffOnOwnUnit, deployedLeaderExhaust,
-  exhaustedLeaderDraw, grassrootsHeal, haulcraftPrompt, hondoDeckTopGreedy, hondoTopCard, kimogilaArena, maeShieldAmbush, minefieldArenaChoice,
-  nestedDeployShieldTarget, palpatinesReturnTwoPlays, plotSpendsBeforePlayUnit, rampResourceReady,
+  exhaustedLeaderDraw, grassrootsHeal, grievousKelnaccaPay, haulcraftPrompt, hondoDeckTopGreedy, hondoTopCard, kimogilaArena, maeShieldAmbush, minefieldArenaChoice,
+  nestedDeployShieldTarget, palpatinesReturnTwoPlays, plotChainStaleCandidate, plotSpendsBeforePlayUnit, rampResourceReady,
   sabineNothingToPlay, sabineThenUnit, shieldedSentinelLockout, shieldedSentinelPing, sloaneSelfSentinel, triggerOrderNotOffered,
   triggerProbeOverflow, vaneFriendlyUpgrade, warriorAmbushDecline,
 }
@@ -74,6 +79,9 @@ const REPORTS: Record<string, unknown> = {
 export const REPORT_CARDS: Record<string, SwuCard[]> = {
   vaneFriendlyUpgrade: vaneFriendlyUpgradeCards as SwuCard[],
   hondoDeckTopGreedy: lawSet as unknown as SwuCard[],
+  // Bench fixtures from one set's games, under the ids those games played (reprints as implemented).
+  plotChainStaleCandidate: sweepPool(secSet as unknown as SwuCard[]),
+  grievousKelnaccaPay: sweepPool(hmwSet as unknown as SwuCard[]),
 }
 
 /**

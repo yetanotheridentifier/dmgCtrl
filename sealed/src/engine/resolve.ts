@@ -4,16 +4,16 @@ import type { DelayedEffect, HowPlayed, IfYouDo, IndirectDamageFollowUp, Pending
 import { opponentOf, updatePlayer, activeChoice, findChoice, removeChoice, hasPendingChoices, pushChoice, isFortify, isPlot, recordBaseActionUsed, upgradeSideId, PLAYED_FROM_HAND, PLAYED_ELSEWHERE } from './types'
 import { addLastingEffect, addDelayedEffect, clearLastingEffects, clearRoundEffects, clearNextUnitGrants, resetPhaseEvents, recordUnitEntered, recordBaseAttacked, recordCardPlayed, recordUnitAttacked, recordActionStarted, markAbilityUsed, spendNextUnitGrants, addDiscardPlayGrant, dropDiscardPlayGrant, removeTraitFromCards } from './types'
 import { addResourceFromHand, readyAllResources } from './resources'
-import { pay, payAsked, payable, payingStepFor, pickPayWith, payPayWith, finishPayWith, withoutPaying, unitCostPayers } from './payment'
-import { legalMoves, canTakePilot, effectiveCost, exploitTerms, exploitCost, exploitAffordable, raiseExploit, discardUnitPicks, discardForCostIndices, canAffordFromHand, affordableHandUnits, handUnitCost, offerAttack, ambushHasTarget, zoneCards, zoneCardOwner, zoneHolder, grantZoneRef, playFromCost, playFromBudget, playFromCandidates, validPlayTargets, selfPayingResource, smuggleTerms, smuggleCostUnits, type PlayFromTerms } from './legalMoves'
+import { canPay, pay, payAsked, payable, payingStepFor, pickPayWith, payPayWith, finishPayWith, withoutPaying, unitCostPayers } from './payment'
+import { legalMoves, canTakePilot, effectiveCost, aspectPenalty, exploitTerms, exploitCost, exploitAffordable, raiseExploit, discardUnitPicks, discardForCostIndices, canAffordFromHand, affordableHandUnits, handUnitCost, offerAttack, ambushHasTarget, zoneCards, zoneCardOwner, zoneHolder, grantZoneRef, playFromCost, playFromBudget, playFromCandidates, validPlayTargets, selfPayingResource, smuggleTerms, smuggleCostUnits, type PlayFromTerms } from './legalMoves'
 import { abilityBlank, abilityCardIds, playedEventBlanked,cardAbilitiesBlanked, leaderAbilitiesBlanked, collectAbilityUsed, collectArrivalTriggers, collectCardTriggers, collectPlayerTriggers, collectUnitTriggers, getCardDefinition, actionAbilityKey, leaderActions,baseEpicAction, baseActionKey, baseSourceId, usableBaseActions, stampChoiceSource, runAttributed, resumeAbility, runBountyCollection, whileResolving, type TriggerPoint } from './abilities'
 import { applyUnitDamage, dealDamageToUnit, defeatForCost, defeatUnit, defeatUnits, sweepStateBasedDefeats, preventionOffer, isDoomed, damageRecipient } from './combat'
 import { drainTriggers, enqueueTriggers, holdTriggers, pickNextTrigger, releaseTriggers, setProbeStepper } from './triggerQueue'
 import { KEYWORD_AMBUSH, KEYWORD_RESTORE, KEYWORD_SHIELDED, KEYWORD_SUPPORT } from './cardDefinitions'
-import { exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse } from './effects'
+import { afterResourcing, exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse, putUnitIntoPlay, handOverAttack } from './effects'
 import { seededShuffle, nextSeed } from './rng'
 import { effectivePower, effectiveHp, friendlyAdvantageInert } from './stats'
-import { hasKeyword, cardHasTrait, grantMatches, unitHasKeyword, unitKeywordValue, unitNegatesOverwhelm, unitDealsDamageFirst, unitSpillsExcessToUnit, unitHasTrait, unitDealsNoCombatDamage, unitDealsCombatDamageByHp } from './keywords'
+import { hasKeyword, cardHasTrait, grantMatches, unitHasKeyword, unitKeywordValue, unitNegatesOverwhelm, unitDealsDamageFirst, unitDealsDamageLast, unitSpillsExcessToUnit, unitHasTrait, unitDealsNoCombatDamage, unitDealsCombatDamageByHp } from './keywords'
 import { TOKEN_SHIELD, TOKEN_ADVANTAGE, TOKEN_EXPERIENCE, hasToken } from './tokenUpgrades'
 import { TOKEN_MANDALORIAN } from './tokenUnits'
 
@@ -1259,7 +1259,11 @@ function resumeAfterChoice(state: GameState, resolved: PendingChoice): GameState
   // initiative holder — `advanceTurn` below is action-phase logic and would hand the turn to the
   // wrong side here (or worse, re-enter regroup).
   // The draw step, held back for "when the regroup phase starts" choices, comes once they are answered.
-  if (state.phase === 'regroup') return state.pendingRegroupDraw ? regroupDraw(state) : { ...state, activePlayer: state.initiative }
+  // So does the ready step, held back for a ready limit's choices (Count Dooku).
+  if (state.phase === 'regroup') {
+    if (state.pendingReadyStep) return finishReadyStep(state)
+    return state.pendingRegroupDraw ? regroupDraw(state) : { ...state, activePlayer: state.initiative }
+  }
   // The action phase's opening choices are answered: play begins with the initiative holder.
   if (state.pendingRoundStart) return { ...state, pendingRoundStart: undefined, activePlayer: state.initiative }
   // A "when you take the initiative" choice: complete the deferred turn transition.
@@ -1338,7 +1342,7 @@ function resumePendingAttack(state: GameState): GameState {
     pa.target,
     pa.stage,
     pa.viaAmbush,
-    { preventAsked: pa.preventAsked, prevented: pa.prevented, defenderStrikesFirst: pa.defenderStrikesFirst, secondDefenderId: pa.secondDefenderId },
+    { preventAsked: pa.preventAsked, prevented: pa.prevented, defenderStrikesFirst: pa.defenderStrikesFirst, secondDefenderId: pa.secondDefenderId, takeOverAsked: pa.takeOverAsked },
   )
   return next.winner !== null || hasPendingChoices(next) ? next : advanceTurn(resetPasses(next))
 }
@@ -2373,7 +2377,9 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
         // I've Found Them discards what it did not draw; every other search bottoms it. Jendirian Valley
         // resources the card it found, exhausted (CR 1.7.7), rather than drawing it.
         if (choice.resourceIt) {
-          next = updatePlayer(next, owner, { resources: [...p.resources, { cardId: drawn, exhausted: true }], deck: [...rest, ...others] })
+          next = afterResourcing(updatePlayer(next, owner, { resources: [...p.resources, { cardId: drawn, exhausted: true }], deck: [...rest, ...others] }), owner)
+        } else if (choice.toTop) {
+          next = updatePlayer(next, owner, { deck: [drawn, ...rest, ...others] })
         } else {
           next = choice.discardRest
             ? grant(keep(next, rest, others))
@@ -2637,7 +2643,7 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
       // "You may resource a card from your hand" (Osha): CR 1.7.7 places it facedown and exhausted,
       // which `addResourceFromHand` does.
       if (handIndex !== undefined && handIndex < next.players[choice.controller].hand.length) {
-        next = updatePlayer(next, choice.controller, addResourceFromHand(next.players[choice.controller], handIndex))
+        next = afterResourcing(updatePlayer(next, choice.controller, addResourceFromHand(next.players[choice.controller], handIndex)), choice.controller)
       }
       break
     case 'playUnitFromHand': {
@@ -3352,6 +3358,46 @@ interface PreventionProgress {
   prevented?: string[]
   defenderStrikesFirst?: boolean
   secondDefenderId?: string
+  /** A hand card has been offered this attack on the base (Asajj Ventress), so it isn't offered again. */
+  takeOverAsked?: boolean
+}
+
+/**
+ * Offer a card in the attacker's controller's hand that may take over this attack on a base (Asajj
+ * Ventress), before the attacker deals its damage. The attack waits at its damage step; once the
+ * offer is answered it resumes with whichever unit is then the attacker.
+ */
+function offerBaseTakeOver(state: GameState, attacker: UnitState, target: AttackTarget, viaAmbush: boolean, power: number): GameState | undefined {
+  const playerId = state.activePlayer
+  if (power <= 0) return undefined
+  for (const cardId of new Set(state.players[playerId].hand)) {
+    const takeOver = getCardDefinition(cardId)?.takesOverBaseAttack
+    if (!takeOver?.attacker(state, attacker)) continue
+    const cost = takeOver.cost + aspectPenalty(state, playerId, takeOver.aspects)
+    if (!canPay(state, playerId, cost)) continue
+    const withChoice = pushChoice(state, {
+      kind: 'mayPayThen', id: `takeOver-${cardId}-${state.instanceCounter}`, controller: playerId, cost,
+      text: `reveal ${state.cards[cardId]?.name ?? cardId} from your hand and pay ${cost}: it enters play as the attacker, and ${state.cards[attacker.cardId]?.name ?? 'the attacker'} returns to its owner's hand`,
+      then: { cardId, owner: playerId, step: TAKE_OVER_ATTACK, unit: attacker.instanceId },
+    })
+    return { ...withChoice, pendingAttack: { attackerId: attacker.instanceId, target, activePlayer: playerId, stage: 'damage', viaAmbush, takeOverAsked: true } }
+  }
+  return undefined
+}
+
+const TAKE_OVER_ATTACK = 'takeOverAttack'
+
+/**
+ * The offer's cost is paid: reveal the card, return the attacker to its owner's hand, and put the card
+ * into play, exhausted, as the attacker. The suspended attack then deals its damage with the new unit.
+ */
+function takeOverAttack(state: GameState, owner: PlayerId, cardId: string, attackerId: string): GameState {
+  if (!state.players[owner].hand.includes(cardId)) return state
+  let next = returnUnitToHand(revealedFromHand(state, owner, [cardId]), attackerId)
+  const hand = next.players[owner].hand
+  next = updatePlayer(next, owner, { hand: hand.filter((_, i) => i !== hand.indexOf(cardId)) })
+  const newId = `u${next.instanceCounter}`
+  return handOverAttack(putUnitIntoPlay(next, owner, cardId, true), attackerId, newId)
 }
 
 /**
@@ -3387,6 +3433,8 @@ function completeAttack(state: GameState, attackerId: string, target: AttackTarg
   const attackerPower = powerOf(state, attacker)
 
   if (target.kind === 'base') {
+    const takeOver = prevent.takeOverAsked ? undefined : offerBaseTakeOver(state, attacker, target, viaAmbush, attackerPower)
+    if (takeOver) return takeOver
     // Through `dealDamageToBase` so base-damage prevention applies (At Attin Safety Droid);
     // the attack-end ctx reports what actually landed, not the raw power.
     const baseSource = { cardId: attacker.cardId, controller: playerId, instanceId: attackerId }
@@ -3496,7 +3544,11 @@ function completeAttack(state: GameState, attackerId: string, target: AttackTarg
   }, s)
   let next: GameState
   let power = attackerPower
-  if (prevent.defenderStrikesFirst) {
+  // "Deals combat damage after the other unit" (Greedo): an attacker that does is struck first, and a
+  // defender that does lets the attacker strike first. Both at once cancel out to simultaneous damage.
+  const attackerLast = unitDealsDamageLast(preCombat, attacker)
+  const defenderLast = defenders.some(d => unitDealsDamageLast(preCombat, d))
+  if (prevent.defenderStrikesFirst || (attackerLast && !defenderLast)) {
     // "You may have the defending unit deal combat damage before this unit" (The Stranger): the attacker
     // then strikes with what the hit left it (Grit counts the damage just taken), or not at all if the
     // hit defeated it.
@@ -3509,7 +3561,8 @@ function completeAttack(state: GameState, attackerId: string, target: AttackTarg
     // "Deals combat damage before the defender" (Carson Teva): a defender defeated by that
     // damage never strikes back. Without it, damage is simultaneous (CR 1.9.10) and both still land.
     const defenderSurvived = next.players[enemyId].units.some(u => u.instanceId === defender.instanceId)
-    if (defenderSurvived || !unitDealsDamageFirst(preCombat, attacker, { defender })) next = strikeBack(next)
+    const attackerFirst = unitDealsDamageFirst(preCombat, attacker, { defender }) || (defenderLast && !attackerLast)
+    if (defenderSurvived || !attackerFirst) next = strikeBack(next)
   }
   // What actually landed, for "if this unit dealt combat damage": a Shield or a prevention can soak
   // the whole hit, and then no damage was dealt at all. A defender the hit defeated took all of it.
@@ -3581,6 +3634,8 @@ function runIfYouDo(state: GameState, then: IfYouDo, settled: { targetInstanceId
     const left = Number(then.step.slice(DEPLOY_DISCARD.length)) - 1
     return deployAfterDiscards(discardFromHand(state, then.owner, settled.handIndex), then.owner, left)
   }
+  // So does taking over an attack on a base (Asajj Ventress): it rewrites the attack in progress.
+  if (then.step === TAKE_OVER_ATTACK && then.unit) return checkWin(takeOverAttack(state, then.owner, then.cardId, then.unit))
   // Attributed like the ability it resumes, so "if you do, deal 2 damage" is dealt by that card.
   return checkWin(resumeAbility(state, then, settled))
 }
@@ -3803,7 +3858,7 @@ function regroupChoice(state: GameState, handIndex: number | null): GameState {
 
   let next = state
   if (handIndex !== null) {
-    next = updatePlayer(state, playerId, addResourceFromHand(state.players[playerId], handIndex))
+    next = afterResourcing(updatePlayer(state, playerId, addResourceFromHand(state.players[playerId], handIndex)), playerId)
   }
   next = { ...next, regroupResourced: { ...next.regroupResourced, [playerId]: true } }
 
@@ -3811,13 +3866,81 @@ function regroupChoice(state: GameState, handIndex: number | null): GameState {
   if (!next.regroupResourced[other]) {
     return { ...next, activePlayer: other }
   }
+  return readyStep(next)
+}
+
+/** The ready step, once a player under a ready limit has chosen which units ready (Count Dooku). */
+function readyStep(state: GameState): GameState {
+  const asked = askReadyLimits(state)
+  return hasPendingChoices(asked) ? handRegroupTurn({ ...asked, pendingReadyStep: true }) : finishReadyStep(asked)
+}
+
+function finishReadyStep(state: GameState): GameState {
+  const next = { ...state, pendingReadyStep: undefined }
   // "There is an additional regroup phase after the first regroup phase each round" (Max Rebo): this
   // one's ready step, then a second regroup phase, once a round. Round effects outlast both.
   if (next.extraRegroupRound !== next.round && extraRegroupDue(next)) {
     const readied = readyEverything(readyEverything(next, 'player'), 'opponent')
-    return enterRegroup({ ...readied, extraRegroupRound: next.round })
+    return enterRegroup({ ...readied, regroupReadyPicks: undefined, extraRegroupRound: next.round })
   }
   return startNextRound(next)
+}
+
+/** The card limiting how many of `id`'s units ready in the regroup phase, if an enemy unit has one (Count Dooku). */
+function regroupReadyLimiter(state: GameState, id: PlayerId): string | undefined {
+  const opp = opponentOf(id)
+  for (const u of state.players[opp].units) {
+    const cardId = abilityCardIds(state, u, opp).find(c => getCardDefinition(c)?.limitsOpponentRegroupReady)
+    if (cardId) return cardId
+  }
+  return undefined
+}
+
+/** Whether `u` readies in the regroup ready step, before any limit on how many may. */
+function readiesInRegroupStep(state: GameState, u: UnitState): boolean {
+  // "This unit doesn't ready during the regroup phase unless its power is 4 or more" (Rampart): it
+  // stays exhausted, and its "when this unit readies" abilities do not fire, because it did not.
+  return !unitCannotReady(state, u)
+    && !(state.lastingEffects ?? []).some(e => e.skipsRegroupReady && e.targetInstanceId === u.instanceId) // Carbonite Chamber
+    && abilityCardIds(state, u).every(cardId => getCardDefinition(cardId)?.readiesInRegroup?.(state, u) ?? true)
+}
+
+/** For a player under a ready limit, each arena where more than 1 unit would ready, with those units. */
+function limitedArenas(state: GameState, id: PlayerId): { arena: 'ground' | 'space'; units: UnitState[] }[] {
+  if (!regroupReadyLimiter(state, id)) return []
+  const waiting = state.players[id].units.filter(u => u.exhausted && readiesInRegroupStep(state, u))
+  return (['ground', 'space'] as const)
+    .map(arena => ({ arena, units: waiting.filter(u => u.arena === arena) }))
+    .filter(a => a.units.length > 1)
+}
+
+/** Ask each limited player which unit of each over-full arena readies (Count Dooku). */
+function askReadyLimits(state: GameState): GameState {
+  let next = state
+  for (const id of ['player', 'opponent'] as PlayerId[]) {
+    const limiter = regroupReadyLimiter(state, id)
+    for (const { arena, units } of limitedArenas(state, id)) {
+      next = pushChoice(next, {
+        kind: 'selectUnitThen', id: `regroupReady-${id}-${arena}`, controller: id, targets: units.map(u => u.instanceId),
+        text: `choose the 1 ${arena} unit that readies`, intent: 'help', then: { cardId: limiter!, owner: id, step: 'regroupReady' },
+      })
+    }
+  }
+  return next
+}
+
+/**
+ * The units a ready limit holds back: all but one per over-full arena, the one chosen, or where no
+ * choice was put (a simulated regroup) the strongest.
+ */
+function heldByReadyLimit(state: GameState, id: PlayerId): Set<string> {
+  const held = new Set<string>()
+  for (const { units } of limitedArenas(state, id)) {
+    const kept = units.find(u => state.regroupReadyPicks?.includes(u.instanceId))
+      ?? units.reduce((best, u) => (effectivePower(state, u) > effectivePower(state, best) ? u : best))
+    for (const u of units) if (u !== kept) held.add(u.instanceId)
+  }
+  return held
 }
 
 /** Whether a unit in play calls for a second regroup phase this round (Max Rebo). */
@@ -3829,11 +3952,8 @@ function extraRegroupDue(state: GameState): boolean {
 function readyEverything(state: GameState, id: PlayerId): GameState {
   const p = state.players[id]
   const readied = readyAllResources(p)
-  // "This unit doesn't ready during the regroup phase unless its power is 4 or more" (Rampart): it
-  // stays exhausted, and its "when this unit readies" abilities do not fire, because it did not.
-  const readies = (u: UnitState) => !unitCannotReady(state, u)
-    && !(state.lastingEffects ?? []).some(e => e.skipsRegroupReady && e.targetInstanceId === u.instanceId) // Carbonite Chamber
-    && abilityCardIds(state, u).every(cardId => getCardDefinition(cardId)?.readiesInRegroup?.(state, u) ?? true)
+  const held = heldByReadyLimit(state, id)
+  const readies = (u: UnitState) => readiesInRegroupStep(state, u) && !held.has(u.instanceId)
   const justReadied = p.units.filter(u => u.exhausted && readies(u)).map(u => u.instanceId)
   const next = updatePlayer(state, id, {
     resources: readied.resources,
@@ -3881,7 +4001,7 @@ function dropDelayed(state: GameState, drop: (e: DelayedEffect) => boolean): Gam
 }
 
 function startNextRound(state: GameState): GameState {
-  let next = readyEverything(readyEverything(state, 'player'), 'opponent')
+  let next: GameState = { ...readyEverything(readyEverything(state, 'player'), 'opponent'), regroupReadyPicks: undefined }
   // "This round (including during the regroup phase)" ends once the ready step has passed.
   next = clearRoundEffects(next)
   next = resetPhaseEvents(next) // a fresh action phase begins

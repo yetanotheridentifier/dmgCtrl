@@ -481,6 +481,7 @@ Card-type-agnostic, all on `CardDefinition`:
 | `whilePlaying` | Exploit's step on the card's own terms: any number of friendly units, each dealt `damage` and saving `discount` (The Marauder), with `resources` any number of ready resources, each defeated and saving `discount` (Greater Sarlacc), or with `fromDiscard` up to `limit` unit cards costing at most `maxCost` in the discard pile, bottomed as an additional cost that saves nothing (Vernestra Rwoh); see `choices.md` |
 | `costDiscount` | a unit in play discounting cards its controller plays |
 | `waivesAspectPenalty` | a unit in play zeroing the aspect penalty |
+| `waivesAspectPenaltyFromDiscard` | the same waiver from a card in its owner's discard pile |
 | `ignoresOwnAspectPenalty` | the aspect icons whose penalty a card ignores while it is played (Rey with Kylo Ren), told the unit an upgrade is played on (The Darksaber on a Mandalorian) |
 | `attachRestriction` | may this upgrade attach to that unit, when this player plays it ("a friendly unit") |
 | `extraPilots` | Pilots this unit takes beyond the one ("you may play or deploy 1 additional Pilot on this unit"); see `keywords-effects.md` "Piloting" |
@@ -499,6 +500,10 @@ Card-type-agnostic, all on `CardDefinition`:
 | `preventBaseDamage` | caps an instance of base damage |
 | `makesDamageUnpreventable` | ignores Shields and prevention |
 | `dealsDamageFirst` | strikes before the defender |
+| `dealsDamageLast` | strikes after the unit it fights, attacking or defending; two such units strike together |
+| `takesOverBaseAttack` | offered from hand when a friendly unit it accepts would deal combat damage to a base: pay its cost plus the aspect penalty on its icons, and the attacker returns to its owner's hand while this card enters play, exhausted, as the attacker and deals the damage instead. Asked once per attack, before the damage |
+| `whenYouResource` | applied at once (never a choice) each time its controller resources a card, regroup included; taking control of a resource does not count |
+| `blanksWhenDefeated` | every unit, on both sides, loses its When Defeated abilities; read off the board before a defeat, so a unit defeated with it has lost them too |
 | `spillsExcessToUnit` | excess damage to another unit instead of the base |
 | `attacksEitherArena` | may attack units in either arena, not just its own |
 | `cannotAttackBases` | the enemy base is not a legal attack target |
@@ -507,6 +512,7 @@ Card-type-agnostic, all on `CardDefinition`:
 | `preventUnitDamage` | stops some of an instance of damage, with nothing to decide |
 | `suppressesBaseHealing` | bases can't be healed while this card is in play |
 | `readiesInRegroup` | whether this unit readies at regroup; absent means it does |
+| `limitsOpponentRegroupReady` | each opponent readies at most 1 ground and 1 space unit at regroup. The ready step waits while the limited player chooses which unit of an over-full arena readies; a search's simulated regroup, which puts no choice, readies the strongest |
 | `extraRegroupDraw` | its controller draws this many more at regroup (Admiral Holdo); copies add up, and a search's simulated regroup draws them too |
 | `survivesNoHp` | the unit isn't defeated by having no remaining HP while this holds; the state-based sweep defeats it once it stops |
 | `cannotReady` | the unit readies neither at regroup nor by an ability (Frozen in Carbonite) |

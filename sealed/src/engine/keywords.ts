@@ -179,6 +179,11 @@ export function unitDealsDamageFirst(state: GameState, unit: UnitState, ctx?: At
     .some(id => getCardDefinition(id)?.dealsDamageFirst?.(state, unit, ctx) ?? false)
 }
 
+/** True if the unit deals its combat damage after the unit it is fighting, attacking or defending (Greedo). */
+export function unitDealsDamageLast(state: GameState, unit: UnitState): boolean {
+  return abilityCardIds(state, unit).some(id => getCardDefinition(id)?.dealsDamageLast?.(state, unit) ?? false)
+}
+
 /** True if this unit's excess combat damage spills onto another unit rather than the base (Wipe Them Out). */
 export function unitSpillsExcessToUnit(state: GameState, unit: UnitState): boolean {
   return abilityCardIds(state, unit)
