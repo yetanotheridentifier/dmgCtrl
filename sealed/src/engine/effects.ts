@@ -1007,10 +1007,21 @@ export function collectLeavesPlay(state: GameState, unit: UnitState, controller:
  */
 function enterCapturedCard(state: GameState, captured: CapturedCard): GameState {
   const { cardId, owner } = captured
-  const card = state.cards[cardId]
-  const instanceId = `u${state.instanceCounter}`
   // "Friendly units that are rescued enter play ready" (DJ), read off the side it returns to.
   const ready = state.players[owner].units.some(u => abilityCardIds(state, u).some(id => getCardDefinition(id)?.rescuedEnterReady?.(state, u) ?? false))
+  // rescued units arrive exhausted unless an ability says otherwise
+  return putUnitIntoPlay(state, owner, cardId, !ready)
+}
+
+/**
+ * Put `cardId` into play as a unit under `owner`'s control without playing it (a rescued card, Asajj
+ * Ventress from hand): no cost, no When Played. It counts as having entered play this phase and
+ * raises the arrival triggers that read an entry rather than a play. The card has already left
+ * wherever it was; the caller takes it out.
+ */
+export function putUnitIntoPlay(state: GameState, owner: PlayerId, cardId: string, exhausted: boolean): GameState {
+  const card = state.cards[cardId]
+  const instanceId = `u${state.instanceCounter}`
   let next: GameState = {
     ...state,
     instanceCounter: state.instanceCounter + 1,
@@ -1023,16 +1034,31 @@ function enterCapturedCard(state: GameState, captured: CapturedCard): GameState 
           cardId,
           arena: card?.arena ?? 'ground',
           damage: 0,
-          exhausted: !ready, // rescued units arrive exhausted unless an ability says otherwise
+          exhausted,
           isLeader: false,
           upgrades: [],
         }],
       },
     },
   }
-  // Each rescued card is its own arrival, so each gets its own batch, as a created token does.
+  // Each card put into play is its own arrival, so each gets its own batch, as a created token does.
   next = recordUnitEntered(next, owner, instanceId)
   return fireBatch(next, collectArrivalTriggers(next, undefined, owner, instanceId))
+}
+
+/**
+ * The attack in progress goes on with `toId` as its attacker in place of `fromId` (Asajj Ventress
+ * "put into play as the attacker"): the suspended combat, the attacking marker, and the batch the
+ * attack set aside, which is put back when that attack ends.
+ */
+export function handOverAttack(state: GameState, fromId: string, toId: string): GameState {
+  const held = state.heldTriggers ?? []
+  return {
+    ...state,
+    ...(state.attackingInstanceId === fromId ? { attackingInstanceId: toId } : {}),
+    ...(state.pendingAttack?.attackerId === fromId ? { pendingAttack: { ...state.pendingAttack, attackerId: toId } } : {}),
+    ...(held.some(h => h.attackerId === fromId) ? { heldTriggers: held.map(h => (h.attackerId === fromId ? { ...h, attackerId: toId } : h)) } : {}),
+  }
 }
 
 /**

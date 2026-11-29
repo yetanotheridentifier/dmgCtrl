@@ -148,7 +148,7 @@ describe('implementation progress', () => {
     // 194 cards and the Experience and Shield tokens. Many reprint cards already built in other sets
     // (`data/reprints.ts`). The 79 cards still to build are listed in `oneOffCards4.test.ts`.
     expect(bySet.IC27.total).toEqual({ leaders: 8, bases: 4, units: 150, upgrades: 8, events: 24, tokens: 2 })
-    expect(bySet.IC27.done).toEqual({ leaders: 8, bases: 4, units: 149, upgrades: 8, events: 24, tokens: 2 })
+    expect(bySet.IC27.done).toEqual({ leaders: 8, bases: 4, units: 150, upgrades: 8, events: 24, tokens: 2 })
   })
 
   it('counts IBH by distinct cards, not collector numbers, and only Twin Suns of the extra sets prints tokens', () => {

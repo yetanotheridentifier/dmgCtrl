@@ -622,7 +622,7 @@ export interface GameState {
   // `defenderStrikesFirst` and `secondDefenderId` are set by the attacker's own On Attack choices, so
   // they are read when the damage is dealt: "you may have the defending unit deal combat damage before
   // this unit" (The Stranger), and "this unit can attack 2 units instead of 1" (Darth Maul).
-  pendingAttack?: { attackerId: string; target: AttackTarget; activePlayer: PlayerId; stage: 'onDefense' | 'damage'; viaAmbush?: boolean; preventAsked?: string[]; prevented?: string[]; defenderStrikesFirst?: boolean; secondDefenderId?: string }
+  pendingAttack?: { attackerId: string; target: AttackTarget; activePlayer: PlayerId; stage: 'onDefense' | 'damage'; viaAmbush?: boolean; preventAsked?: string[]; prevented?: string[]; defenderStrikesFirst?: boolean; secondDefenderId?: string; takeOverAsked?: boolean }
   /**
    * The round whose additional regroup phase has been taken ("There is an additional regroup phase
    * after the first regroup phase each round", Max Rebo), so it is taken once.

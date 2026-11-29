@@ -190,6 +190,37 @@ export function canTakePilot(state: GameState, host: UnitState, cardId: string):
   return pilots < room
 }
 
+/** The aspect icons `playerId` has while paying costs: leader, base, and units that provide theirs. */
+function providedAspects(state: GameState, playerId: PlayerId): string[] {
+  const p = state.players[playerId]
+  const provided: string[] = [
+    // A leader whose aspects depend on its face (Chancellor Palpatine // Darth Sidious) says which.
+    ...(getCardDefinition(p.leader.cardId)?.leaderAbilities?.aspects?.(state, playerId) ?? state.cards[p.leader.cardId]?.aspects ?? []),
+    ...(state.cards[p.base.cardId]?.aspects ?? []),
+  ]
+  // A unit may provide its aspect icons while its controller pays costs — The Darksaber.
+  for (const u of p.units) {
+    for (const cardId of abilityCardIds(state, u)) {
+      provided.push(...(getCardDefinition(cardId)?.providesAspects?.(state, u) ?? []))
+    }
+  }
+  return provided
+}
+
+/**
+ * The aspect penalty alone on a cost printed with `aspects` that is not a play (Asajj Ventress's
+ * "pay 5 resources" with her icons): 2 per icon `playerId` does not provide, matched as a multiset.
+ */
+export function aspectPenalty(state: GameState, playerId: PlayerId, aspects: string[]): number {
+  const provided = providedAspects(state, playerId)
+  return aspects.reduce((sum, icon) => {
+    const i = provided.indexOf(icon)
+    if (i === -1) return sum + 2
+    provided.splice(i, 1)
+    return sum
+  }, 0)
+}
+
 /**
  * Effective cost of playing a card, including the aspect penalty (CR 8.1):
  * +2 resources per aspect icon on the card beyond those provided by the
@@ -203,17 +234,7 @@ export function canTakePilot(state: GameState, host: UnitState, cardId: string):
  */
 export function effectiveCost(state: GameState, playerId: PlayerId, card: EngineCard, target?: UnitState, waive?: AspectWaiver, altCost?: { cost: number; aspects: string[] }): number {
   const p = state.players[playerId]
-  const provided: string[] = [
-    // A leader whose aspects depend on its face (Chancellor Palpatine // Darth Sidious) says which.
-    ...(getCardDefinition(p.leader.cardId)?.leaderAbilities?.aspects?.(state, playerId) ?? state.cards[p.leader.cardId]?.aspects ?? []),
-    ...(state.cards[p.base.cardId]?.aspects ?? []),
-  ]
-  // A unit may provide its aspect icons while its controller pays costs — The Darksaber.
-  for (const u of p.units) {
-    for (const cardId of abilityCardIds(state, u)) {
-      provided.push(...(getCardDefinition(cardId)?.providesAspects?.(state, u) ?? []))
-    }
-  }
+  const provided = providedAspects(state, playerId)
   let penalty = 0
   // The card's own cost abilities, unless it has lost them (a name Galen Erso has named).
   const own = cardAbilitiesBlanked(state, card.id, playerId) ? undefined : getCardDefinition(card.id)

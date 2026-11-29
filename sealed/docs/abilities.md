@@ -501,6 +501,7 @@ Card-type-agnostic, all on `CardDefinition`:
 | `makesDamageUnpreventable` | ignores Shields and prevention |
 | `dealsDamageFirst` | strikes before the defender |
 | `dealsDamageLast` | strikes after the unit it fights, attacking or defending; two such units strike together |
+| `takesOverBaseAttack` | offered from hand when a friendly unit it accepts would deal combat damage to a base: pay its cost plus the aspect penalty on its icons, and the attacker returns to its owner's hand while this card enters play, exhausted, as the attacker and deals the damage instead. Asked once per attack, before the damage |
 | `whenYouResource` | applied at once (never a choice) each time its controller resources a card, regroup included; taking control of a resource does not count |
 | `blanksWhenDefeated` | every unit, on both sides, loses its When Defeated abilities; read off the board before a defeat, so a unit defeated with it has lost them too |
 | `spillsExcessToUnit` | excess damage to another unit instead of the base |

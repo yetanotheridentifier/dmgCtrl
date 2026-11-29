@@ -4,13 +4,13 @@ import type { DelayedEffect, HowPlayed, IfYouDo, IndirectDamageFollowUp, Pending
 import { opponentOf, updatePlayer, activeChoice, findChoice, removeChoice, hasPendingChoices, pushChoice, isFortify, isPlot, recordBaseActionUsed, upgradeSideId, PLAYED_FROM_HAND, PLAYED_ELSEWHERE } from './types'
 import { addLastingEffect, addDelayedEffect, clearLastingEffects, clearRoundEffects, clearNextUnitGrants, resetPhaseEvents, recordUnitEntered, recordBaseAttacked, recordCardPlayed, recordUnitAttacked, recordActionStarted, markAbilityUsed, spendNextUnitGrants, addDiscardPlayGrant, dropDiscardPlayGrant, removeTraitFromCards } from './types'
 import { addResourceFromHand, readyAllResources } from './resources'
-import { pay, payAsked, payable, payingStepFor, pickPayWith, payPayWith, finishPayWith, withoutPaying, unitCostPayers } from './payment'
-import { legalMoves, canTakePilot, effectiveCost, exploitTerms, exploitCost, exploitAffordable, raiseExploit, discardUnitPicks, discardForCostIndices, canAffordFromHand, affordableHandUnits, handUnitCost, offerAttack, ambushHasTarget, zoneCards, zoneCardOwner, zoneHolder, grantZoneRef, playFromCost, playFromBudget, playFromCandidates, validPlayTargets, selfPayingResource, smuggleTerms, smuggleCostUnits, type PlayFromTerms } from './legalMoves'
+import { canPay, pay, payAsked, payable, payingStepFor, pickPayWith, payPayWith, finishPayWith, withoutPaying, unitCostPayers } from './payment'
+import { legalMoves, canTakePilot, effectiveCost, aspectPenalty, exploitTerms, exploitCost, exploitAffordable, raiseExploit, discardUnitPicks, discardForCostIndices, canAffordFromHand, affordableHandUnits, handUnitCost, offerAttack, ambushHasTarget, zoneCards, zoneCardOwner, zoneHolder, grantZoneRef, playFromCost, playFromBudget, playFromCandidates, validPlayTargets, selfPayingResource, smuggleTerms, smuggleCostUnits, type PlayFromTerms } from './legalMoves'
 import { abilityBlank, abilityCardIds, playedEventBlanked,cardAbilitiesBlanked, leaderAbilitiesBlanked, collectAbilityUsed, collectArrivalTriggers, collectCardTriggers, collectPlayerTriggers, collectUnitTriggers, getCardDefinition, actionAbilityKey, leaderActions,baseEpicAction, baseActionKey, baseSourceId, usableBaseActions, stampChoiceSource, runAttributed, resumeAbility, runBountyCollection, whileResolving, type TriggerPoint } from './abilities'
 import { applyUnitDamage, dealDamageToUnit, defeatForCost, defeatUnit, defeatUnits, sweepStateBasedDefeats, preventionOffer, isDoomed, damageRecipient } from './combat'
 import { drainTriggers, enqueueTriggers, holdTriggers, pickNextTrigger, releaseTriggers, setProbeStepper } from './triggerQueue'
 import { KEYWORD_AMBUSH, KEYWORD_RESTORE, KEYWORD_SHIELDED, KEYWORD_SUPPORT } from './cardDefinitions'
-import { afterResourcing, exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse } from './effects'
+import { afterResourcing, exhaustUnit, findUnit, giveToken, giveTokens, giveMixedTokens, attachUpgrades, collectUpgradeAttached, fireBatch, collectUnitsTrigger, dealDamageToBase, baseDamageAfterPrevention, defeatUpgradeAt, healUnit, healBase, resourceTopOfDeck, drawCards, discardFromHand, createTokenUnit, createTokenUnits, friendlyUnitsEnterReady, returnCardFromDiscardToHand, returnUnitToHand, grantNextUnit, readyUnit, readyResource, searchCount, discardCards, discardTaken, revealedFromHand, bottomTopCards, returnUpgradeToHand, defeatTokensOn, leaderCanExhaust, exhaustLeader, takeControlOfUnit, returnControlledUnits, returnControlledResources, unitCannotReady, defeatBaseUpgrade, upgradeAt, defeatResources, appendCaptured, captureUnit, friendlyCreditTokens, defeatCreditTokens, moveCardFromDiscardToDeckBottom, forceUse, putUnitIntoPlay, handOverAttack } from './effects'
 import { seededShuffle, nextSeed } from './rng'
 import { effectivePower, effectiveHp, friendlyAdvantageInert } from './stats'
 import { hasKeyword, cardHasTrait, grantMatches, unitHasKeyword, unitKeywordValue, unitNegatesOverwhelm, unitDealsDamageFirst, unitDealsDamageLast, unitSpillsExcessToUnit, unitHasTrait, unitDealsNoCombatDamage, unitDealsCombatDamageByHp } from './keywords'
@@ -1342,7 +1342,7 @@ function resumePendingAttack(state: GameState): GameState {
     pa.target,
     pa.stage,
     pa.viaAmbush,
-    { preventAsked: pa.preventAsked, prevented: pa.prevented, defenderStrikesFirst: pa.defenderStrikesFirst, secondDefenderId: pa.secondDefenderId },
+    { preventAsked: pa.preventAsked, prevented: pa.prevented, defenderStrikesFirst: pa.defenderStrikesFirst, secondDefenderId: pa.secondDefenderId, takeOverAsked: pa.takeOverAsked },
   )
   return next.winner !== null || hasPendingChoices(next) ? next : advanceTurn(resetPasses(next))
 }
@@ -3358,6 +3358,46 @@ interface PreventionProgress {
   prevented?: string[]
   defenderStrikesFirst?: boolean
   secondDefenderId?: string
+  /** A hand card has been offered this attack on the base (Asajj Ventress), so it isn't offered again. */
+  takeOverAsked?: boolean
+}
+
+/**
+ * Offer a card in the attacker's controller's hand that may take over this attack on a base (Asajj
+ * Ventress), before the attacker deals its damage. The attack waits at its damage step; once the
+ * offer is answered it resumes with whichever unit is then the attacker.
+ */
+function offerBaseTakeOver(state: GameState, attacker: UnitState, target: AttackTarget, viaAmbush: boolean, power: number): GameState | undefined {
+  const playerId = state.activePlayer
+  if (power <= 0) return undefined
+  for (const cardId of new Set(state.players[playerId].hand)) {
+    const takeOver = getCardDefinition(cardId)?.takesOverBaseAttack
+    if (!takeOver?.attacker(state, attacker)) continue
+    const cost = takeOver.cost + aspectPenalty(state, playerId, takeOver.aspects)
+    if (!canPay(state, playerId, cost)) continue
+    const withChoice = pushChoice(state, {
+      kind: 'mayPayThen', id: `takeOver-${cardId}-${state.instanceCounter}`, controller: playerId, cost,
+      text: `reveal ${state.cards[cardId]?.name ?? cardId} from your hand and pay ${cost}: it enters play as the attacker, and ${state.cards[attacker.cardId]?.name ?? 'the attacker'} returns to its owner's hand`,
+      then: { cardId, owner: playerId, step: TAKE_OVER_ATTACK, unit: attacker.instanceId },
+    })
+    return { ...withChoice, pendingAttack: { attackerId: attacker.instanceId, target, activePlayer: playerId, stage: 'damage', viaAmbush, takeOverAsked: true } }
+  }
+  return undefined
+}
+
+const TAKE_OVER_ATTACK = 'takeOverAttack'
+
+/**
+ * The offer's cost is paid: reveal the card, return the attacker to its owner's hand, and put the card
+ * into play, exhausted, as the attacker. The suspended attack then deals its damage with the new unit.
+ */
+function takeOverAttack(state: GameState, owner: PlayerId, cardId: string, attackerId: string): GameState {
+  if (!state.players[owner].hand.includes(cardId)) return state
+  let next = returnUnitToHand(revealedFromHand(state, owner, [cardId]), attackerId)
+  const hand = next.players[owner].hand
+  next = updatePlayer(next, owner, { hand: hand.filter((_, i) => i !== hand.indexOf(cardId)) })
+  const newId = `u${next.instanceCounter}`
+  return handOverAttack(putUnitIntoPlay(next, owner, cardId, true), attackerId, newId)
 }
 
 /**
@@ -3393,6 +3433,8 @@ function completeAttack(state: GameState, attackerId: string, target: AttackTarg
   const attackerPower = powerOf(state, attacker)
 
   if (target.kind === 'base') {
+    const takeOver = prevent.takeOverAsked ? undefined : offerBaseTakeOver(state, attacker, target, viaAmbush, attackerPower)
+    if (takeOver) return takeOver
     // Through `dealDamageToBase` so base-damage prevention applies (At Attin Safety Droid);
     // the attack-end ctx reports what actually landed, not the raw power.
     const baseSource = { cardId: attacker.cardId, controller: playerId, instanceId: attackerId }
@@ -3592,6 +3634,8 @@ function runIfYouDo(state: GameState, then: IfYouDo, settled: { targetInstanceId
     const left = Number(then.step.slice(DEPLOY_DISCARD.length)) - 1
     return deployAfterDiscards(discardFromHand(state, then.owner, settled.handIndex), then.owner, left)
   }
+  // So does taking over an attack on a base (Asajj Ventress): it rewrites the attack in progress.
+  if (then.step === TAKE_OVER_ATTACK && then.unit) return checkWin(takeOverAttack(state, then.owner, then.cardId, then.unit))
   // Attributed like the ability it resumes, so "if you do, deal 2 damage" is dealt by that card.
   return checkWin(resumeAbility(state, then, settled))
 }

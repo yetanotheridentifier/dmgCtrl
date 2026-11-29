@@ -38,7 +38,7 @@ const BUILT = [
   'IC27_021', 'IC27_049', 'IC27_138', 'IC27_142',
   'IC27_043', 'IC27_078', 'IC27_145', 'IC27_149',
   'IC27_089', 'IC27_172',
-  'IC27_148',
+  'IC27_148', 'IC27_147',
 ]
 const LEADERS = ['IC27_001', 'IC27_002', 'IC27_003', 'IC27_004', 'IC27_005', 'IC27_006', 'IC27_007', 'IC27_008']
 const src = (id: string, over: Partial<EngineCard> = {}) => card({ id, type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 3, ...over })
@@ -1257,6 +1257,43 @@ describe('IC27 units, twelfth batch', () => {
       expect(declinable(s)).toBe(true)
       expect(unitOffers(s)).toEqual(expect.arrayContaining(['e', 'f']))
       expect(U(accept(s, { targetInstanceId: 'e' }), 'e')!.exhausted).toBe(true)
+    })
+  })
+
+  describe('IC27_147 Asajj Ventress', () => {
+    const penalty = () => effectiveCost(board(), 'player', F.IC27_147) - F.IC27_147.cost
+    const attack = (mine: Side, attacker = 'a') => attackBase(board({ hand: ['IC27_147'], ...mine }), attacker)
+    const asajj = (s: GameState) => s.players.player.units.find(u => u.cardId === 'IC27_147')
+
+    it('offers to take over a friendly ground attack on a base, at 5 plus her aspect penalty', () => {
+      const s = attack({ units: [unit('a', 'PLAIN')] })
+      expect(choice(s)).toMatchObject({ kind: 'mayPayThen', controller: 'player', cost: 5 + penalty() })
+      expect(baseDamage(s)).toBe(0)
+      const done = accept(s)
+      noChoice(done)
+      expect(U(done, 'a')).toBeUndefined()
+      expect(done.players.player.hand).toEqual(['PLAIN'])
+      expect(asajj(done)).toMatchObject({ arena: 'ground', exhausted: true })
+      expect(baseDamage(done)).toBe(F.IC27_147.power)
+      expect(readyResources(done)).toBe(20 - 5 - penalty())
+      expect(done.attackingInstanceId).toBeUndefined()
+      expect(done.activePlayer).toBe('opponent')
+    })
+
+    it('declined, the attacker deals its own damage and she stays in hand', () => {
+      const done = skip(attack({ units: [unit('a', 'PLAIN')] }))
+      noChoice(done)
+      expect(baseDamage(done)).toBe(F.PLAIN.power)
+      expect(done.players.player.hand).toEqual(['IC27_147'])
+      expect(U(done, 'a')).toBeDefined()
+    })
+
+    it('is not offered for a space attacker, an attack on a unit, an unaffordable cost, or from the discard pile', () => {
+      noChoice(attack({ units: [unit('a', 'SP', { arena: 'space' })] }))
+      const onUnit = attackUnit(board({ hand: ['IC27_147'], units: [unit('a', 'PLAIN')] }, { units: [unit('e', 'TOUGH')] }), 'a', 'e')
+      expect((onUnit.pendingChoices ?? []).some(c => c.kind === 'mayPayThen')).toBe(false)
+      noChoice(attack({ units: [unit('a', 'PLAIN')], resources: ready(4) }))
+      noChoice(attackBase(board({ discard: ['IC27_147'], units: [unit('a', 'PLAIN')] }), 'a'))
     })
   })
 })
