@@ -125,7 +125,7 @@ revealed aspects. More accurate, arguably legitimate, but a different honesty cl
 **Finished for the eleven sets before IC27**: every card is built or plays as printed (the end of
 this section says how that is held, and names the one limit left).
 
-**IC27 (Icons) has 2 of its 194 cards still to build** (#1073), both units, listed in
+**IC27 (Icons) has 1 of its 194 cards still to build** (#1073), a unit, listed in
 `STILL_TO_BUILD` in `oneOffCards4.test.ts`; every leader and event is built. The triage finds 8 of them blocked
 by `trigger:one-off` and the rest buildable on existing effects; batch them as before (existing
 effects first, then any new hook). Its fixture is swu-db filled from swuapi.com (`--fill-swuapi`), so the

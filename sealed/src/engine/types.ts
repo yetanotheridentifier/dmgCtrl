@@ -653,6 +653,13 @@ export interface GameState {
    */
   pendingRegroupDraw?: boolean
   /**
+   * The regroup ready step waits for a limited player to choose which units ready (Count Dooku);
+   * it runs once those choices drain.
+   */
+  pendingReadyStep?: boolean
+  /** The units chosen to ready under a regroup ready limit, until the ready step has run. */
+  regroupReadyPicks?: string[]
+  /**
    * An opponent-interjected choice is pending as part of this player's action (Sabine Wren):
    * `activePlayer` is temporarily the choosing opponent, and this holds the original actor so that
    * once the interjected choice(s) drain, control is restored to them and the turn advances normally.

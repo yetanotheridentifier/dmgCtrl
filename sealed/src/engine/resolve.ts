@@ -1259,7 +1259,11 @@ function resumeAfterChoice(state: GameState, resolved: PendingChoice): GameState
   // initiative holder — `advanceTurn` below is action-phase logic and would hand the turn to the
   // wrong side here (or worse, re-enter regroup).
   // The draw step, held back for "when the regroup phase starts" choices, comes once they are answered.
-  if (state.phase === 'regroup') return state.pendingRegroupDraw ? regroupDraw(state) : { ...state, activePlayer: state.initiative }
+  // So does the ready step, held back for a ready limit's choices (Count Dooku).
+  if (state.phase === 'regroup') {
+    if (state.pendingReadyStep) return finishReadyStep(state)
+    return state.pendingRegroupDraw ? regroupDraw(state) : { ...state, activePlayer: state.initiative }
+  }
   // The action phase's opening choices are answered: play begins with the initiative holder.
   if (state.pendingRoundStart) return { ...state, pendingRoundStart: undefined, activePlayer: state.initiative }
   // A "when you take the initiative" choice: complete the deferred turn transition.
@@ -3818,13 +3822,81 @@ function regroupChoice(state: GameState, handIndex: number | null): GameState {
   if (!next.regroupResourced[other]) {
     return { ...next, activePlayer: other }
   }
+  return readyStep(next)
+}
+
+/** The ready step, once a player under a ready limit has chosen which units ready (Count Dooku). */
+function readyStep(state: GameState): GameState {
+  const asked = askReadyLimits(state)
+  return hasPendingChoices(asked) ? handRegroupTurn({ ...asked, pendingReadyStep: true }) : finishReadyStep(asked)
+}
+
+function finishReadyStep(state: GameState): GameState {
+  const next = { ...state, pendingReadyStep: undefined }
   // "There is an additional regroup phase after the first regroup phase each round" (Max Rebo): this
   // one's ready step, then a second regroup phase, once a round. Round effects outlast both.
   if (next.extraRegroupRound !== next.round && extraRegroupDue(next)) {
     const readied = readyEverything(readyEverything(next, 'player'), 'opponent')
-    return enterRegroup({ ...readied, extraRegroupRound: next.round })
+    return enterRegroup({ ...readied, regroupReadyPicks: undefined, extraRegroupRound: next.round })
   }
   return startNextRound(next)
+}
+
+/** The card limiting how many of `id`'s units ready in the regroup phase, if an enemy unit has one (Count Dooku). */
+function regroupReadyLimiter(state: GameState, id: PlayerId): string | undefined {
+  const opp = opponentOf(id)
+  for (const u of state.players[opp].units) {
+    const cardId = abilityCardIds(state, u, opp).find(c => getCardDefinition(c)?.limitsOpponentRegroupReady)
+    if (cardId) return cardId
+  }
+  return undefined
+}
+
+/** Whether `u` readies in the regroup ready step, before any limit on how many may. */
+function readiesInRegroupStep(state: GameState, u: UnitState): boolean {
+  // "This unit doesn't ready during the regroup phase unless its power is 4 or more" (Rampart): it
+  // stays exhausted, and its "when this unit readies" abilities do not fire, because it did not.
+  return !unitCannotReady(state, u)
+    && !(state.lastingEffects ?? []).some(e => e.skipsRegroupReady && e.targetInstanceId === u.instanceId) // Carbonite Chamber
+    && abilityCardIds(state, u).every(cardId => getCardDefinition(cardId)?.readiesInRegroup?.(state, u) ?? true)
+}
+
+/** For a player under a ready limit, each arena where more than 1 unit would ready, with those units. */
+function limitedArenas(state: GameState, id: PlayerId): { arena: 'ground' | 'space'; units: UnitState[] }[] {
+  if (!regroupReadyLimiter(state, id)) return []
+  const waiting = state.players[id].units.filter(u => u.exhausted && readiesInRegroupStep(state, u))
+  return (['ground', 'space'] as const)
+    .map(arena => ({ arena, units: waiting.filter(u => u.arena === arena) }))
+    .filter(a => a.units.length > 1)
+}
+
+/** Ask each limited player which unit of each over-full arena readies (Count Dooku). */
+function askReadyLimits(state: GameState): GameState {
+  let next = state
+  for (const id of ['player', 'opponent'] as PlayerId[]) {
+    const limiter = regroupReadyLimiter(state, id)
+    for (const { arena, units } of limitedArenas(state, id)) {
+      next = pushChoice(next, {
+        kind: 'selectUnitThen', id: `regroupReady-${id}-${arena}`, controller: id, targets: units.map(u => u.instanceId),
+        text: `choose the 1 ${arena} unit that readies`, intent: 'help', then: { cardId: limiter!, owner: id, step: 'regroupReady' },
+      })
+    }
+  }
+  return next
+}
+
+/**
+ * The units a ready limit holds back: all but one per over-full arena, the one chosen, or where no
+ * choice was put (a simulated regroup) the strongest.
+ */
+function heldByReadyLimit(state: GameState, id: PlayerId): Set<string> {
+  const held = new Set<string>()
+  for (const { units } of limitedArenas(state, id)) {
+    const kept = units.find(u => state.regroupReadyPicks?.includes(u.instanceId))
+      ?? units.reduce((best, u) => (effectivePower(state, u) > effectivePower(state, best) ? u : best))
+    for (const u of units) if (u !== kept) held.add(u.instanceId)
+  }
+  return held
 }
 
 /** Whether a unit in play calls for a second regroup phase this round (Max Rebo). */
@@ -3836,11 +3908,8 @@ function extraRegroupDue(state: GameState): boolean {
 function readyEverything(state: GameState, id: PlayerId): GameState {
   const p = state.players[id]
   const readied = readyAllResources(p)
-  // "This unit doesn't ready during the regroup phase unless its power is 4 or more" (Rampart): it
-  // stays exhausted, and its "when this unit readies" abilities do not fire, because it did not.
-  const readies = (u: UnitState) => !unitCannotReady(state, u)
-    && !(state.lastingEffects ?? []).some(e => e.skipsRegroupReady && e.targetInstanceId === u.instanceId) // Carbonite Chamber
-    && abilityCardIds(state, u).every(cardId => getCardDefinition(cardId)?.readiesInRegroup?.(state, u) ?? true)
+  const held = heldByReadyLimit(state, id)
+  const readies = (u: UnitState) => readiesInRegroupStep(state, u) && !held.has(u.instanceId)
   const justReadied = p.units.filter(u => u.exhausted && readies(u)).map(u => u.instanceId)
   const next = updatePlayer(state, id, {
     resources: readied.resources,
@@ -3888,7 +3957,7 @@ function dropDelayed(state: GameState, drop: (e: DelayedEffect) => boolean): Gam
 }
 
 function startNextRound(state: GameState): GameState {
-  let next = readyEverything(readyEverything(state, 'player'), 'opponent')
+  let next: GameState = { ...readyEverything(readyEverything(state, 'player'), 'opponent'), regroupReadyPicks: undefined }
   // "This round (including during the regroup phase)" ends once the ready step has passed.
   next = clearRoundEffects(next)
   next = resetPhaseEvents(next) // a fresh action phase begins
