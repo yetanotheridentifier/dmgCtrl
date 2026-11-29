@@ -8,9 +8,9 @@ npm --prefix sealed run dev        # dev server (Vite, hot reload, port 5174)
 npm --prefix sealed test           # test suite, minus the simulation tests
 npm --prefix sealed run test:bench # the simulation tests on their own
 npm --prefix sealed run test:watch # TDD loop
-npm --prefix sealed run lint       # eslint, at --max-warnings 0
+npm --prefix sealed run lint       # oxlint, at --max-warnings 0
 npx --prefix sealed tsc -b         # typecheck (also part of build)
-npm run check --prefix sealed      # validation gate: build identity, test, tsc, eslint
+npm run check --prefix sealed      # validation gate: build identity, test, tsc, oxlint
 npm run bench --prefix sealed      # AI benchmark: play many games between two AIs, report win rates
 ```
 
@@ -119,7 +119,7 @@ Full guide, output format, data model, the coverage sweep, the generalisation di
 triage, weight tuning and how to add an AI: [ai-benchmark.md](ai-benchmark.md).
 
 `npm run check` is the one-shot validation gate: it regenerates the build identity, then runs the
-tests, `tsc -b` and `eslint .` in sequence, stopping at the first failure. **It runs every test,
+tests, `tsc -b` and `oxlint` in sequence, stopping at the first failure. **It runs every test,
 including the simulation tests that `npm test` leaves out**, so it stays the honest local gate
 before handing work over.
 

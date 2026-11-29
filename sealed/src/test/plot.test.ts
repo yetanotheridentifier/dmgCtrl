@@ -207,7 +207,7 @@ describe('Mas Amedda (SEC_084) — When Played: Experience token to each of up t
     })
     const played = resolve(s, { type: 'playUnit', handIndex: 0 })
     expect(played.pendingChoices?.[0]).toMatchObject({ kind: 'selectUnitThen', targets: expect.arrayContaining(['o1', 'o2']) })
-    expect((played.pendingChoices?.[0] as { targets: string[] }).targets).not.toContain('plain')
+    expect((played.pendingChoices![0] as { targets: string[] }).targets).not.toContain('plain')
   })
 })
 
@@ -380,7 +380,7 @@ describe('Secret Marriage (TS26_46) — Shield up to 2 non-Vehicle units; draw i
   it('does not offer a Vehicle unit', () => {
     const s = state({ cards: F, players: { player: player({ hand: ['TS26_46'], resources: ready(10), units: [unit('veh', 'VEH'), unit('u1', 'TST_U1')] }), opponent: player() } })
     const played = resolve(s, { type: 'playEvent', handIndex: 0 })
-    expect((played.pendingChoices?.[0] as { targets: string[] }).targets).not.toContain('veh')
+    expect((played.pendingChoices![0] as { targets: string[] }).targets).not.toContain('veh')
   })
 
   it('draws a card when an enemy unit is shielded this way', () => {

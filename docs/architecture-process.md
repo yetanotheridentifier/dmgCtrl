@@ -566,7 +566,9 @@ npm run lint --prefix sealed # sealed
 
 Both run at **`--max-warnings 0`**, in CI's own `lint` job. A warning is therefore a build failure, which is the point: a rule worth enabling as a warning is worth acting on, and a permanently warning-but-green build teaches everyone to scroll past it.
 
-Each package lints itself with its own config. Flat config does not cascade, so `sealed` is in the root config's `ignores`; without that the root run would lint sealed's files with the PWA's ruleset as well as sealed's own run doing it properly.
+The linter is **oxlint**, which parses TypeScript itself and so does not depend on the `typescript` package or wait for it. Each package lints itself with its own `.oxlintrc.json`. The two configs name the same rules one by one (ESLint's recommended set, typescript-eslint's recommended set, and eslint-plugin-react-hooks' recommended set with the React Compiler rules), with every category off, so an oxlint upgrade switches nothing on unasked. They differ only in the import boundary each enforces. `sealed` is in the root config's `ignorePatterns`, so the root run lints only the PWA.
+
+Disable comments keep ESLint's rule names (`eslint-disable-next-line react-hooks/exhaustive-deps`), which oxlint reads.
 
 ### Test environments
 

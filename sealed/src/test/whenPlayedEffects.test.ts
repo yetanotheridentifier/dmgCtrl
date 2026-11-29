@@ -501,7 +501,7 @@ describe('When Played — search top 5 for a trait match (Clan Wren Loyalist)', 
     const deck = ['REBELCARD', 'NEUTRAL', 'MANDOCARD', 'NEUTRAL', 'NEUTRAL', 'EXTRA', 'EXTRA', 'EXTRA', 'EXTRA', 'MANDOCARD', 'EXTRA']
     const host = unit('u', 'TRAIT_U', { upgrades: [{ cardId: 'ASH_084', owner: 'player' }] })
     const s = play('ASH_107', { units: [host], deck })
-    expect((s.pendingChoices?.[0] as { revealed: string[] }).revealed).toHaveLength(10)
+    expect((s.pendingChoices![0] as { revealed: string[] }).revealed).toHaveLength(10)
     // The tenth card is a Mandalorian, so it is only reachable because the search was doubled.
     expect((s.pendingChoices![0] as { eligibleIndices: number[] }).eligibleIndices).toContain(9)
   })
@@ -511,7 +511,7 @@ describe('When Played — search top 5 for a trait match (Clan Wren Loyalist)', 
   it('still reveals five with no Star Map (control)', () => {
     const deck = ['REBELCARD', 'NEUTRAL', 'MANDOCARD', 'NEUTRAL', 'NEUTRAL', 'EXTRA', 'EXTRA', 'EXTRA', 'EXTRA', 'MANDOCARD', 'EXTRA']
     const s = play('ASH_107', { units: [unit('u', 'TRAIT_U')], deck })
-    expect((s.pendingChoices?.[0] as { revealed: string[] }).revealed).toHaveLength(5)
+    expect((s.pendingChoices![0] as { revealed: string[] }).revealed).toHaveLength(5)
   })
 
   it('draws the chosen card and bottoms the rest of the revealed cards', () => {

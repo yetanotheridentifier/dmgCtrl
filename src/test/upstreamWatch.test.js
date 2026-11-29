@@ -136,9 +136,5 @@ describe('upstream watch', () => {
         expect(Number.isInteger(w.blocks)).toBe(true)
       }
     })
-
-    it('watches typescript-eslint for TypeScript 7, for #991', () => {
-      expect(watches).toContainEqual(TS7)
-    })
   })
 })
