@@ -19,10 +19,11 @@ engine or the horizon invalidates a calibration done before it.
 
 ## Deferred
 
-**Re-check beam-reply's SEC and HMW matrix drops on the fixes (#1153).** Greedy now drops 0 on every
-suite that dropped (SEC seeds 1 to 4, HMW seed 1). Beam-reply dropped 35 (SEC) and 44 (HMW) on seed 1
-before the fixes and has not been re-run (about 39 hours and 15 hours). Any drop left now writes its
-reason and a fixture to `bench-results/failures/`.
+**Chairman Papanoida's Disclose can leave a player with no legal move (not yet ticketed).** The
+`beam-reply` SEC suite 1 rerun on the #1153 fixes dropped 8 games, all `stuck` on SEC_159's optional
+Disclose after an event's own hand-card choice was answered partway through it, all in Governor Pryce
+decks. The 8 fixtures are in `bench-results/failures/` (`matrix-beam-reply-SEC-s1-*`). Every other
+suite that dropped games now drops none.
 
 **Per-card win rates from pool suites.** A pool varies which cards a leader can have at all, so the
 pool suites already banked are a sample of decks as well as of games. Per-card win rates need far more
