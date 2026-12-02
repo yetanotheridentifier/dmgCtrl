@@ -19,12 +19,6 @@ engine or the horizon invalidates a calibration done before it.
 
 ## Deferred
 
-**Chairman Papanoida's Disclose can leave a player with no legal move (not yet ticketed).** The
-`beam-reply` SEC suite 1 rerun on the #1153 fixes dropped 8 games, all `stuck` on SEC_159's optional
-Disclose after an event's own hand-card choice was answered partway through it, all in Governor Pryce
-decks. The 8 fixtures are in `bench-results/failures/` (`matrix-beam-reply-SEC-s1-*`). Every other
-suite that dropped games now drops none.
-
 **Per-card win rates from pool suites.** A pool varies which cards a leader can have at all, so the
 pool suites already banked are a sample of decks as well as of games. Per-card win rates need far more
 decks than one suite's 52 before a card-sized effect clears the noise, and several pool suites are how

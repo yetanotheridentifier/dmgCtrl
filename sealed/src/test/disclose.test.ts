@@ -5,6 +5,7 @@ import { discloseRemaining } from '../engine/effects'
 import { pushChoice } from '../engine/types'
 import '../engine/cardDefinitions' // side effect: registers card behaviours
 import { state, player, card, CARDS } from './helpers/engineFixtures'
+import { loadReport, replayUpTo, REPORT_CARDS } from './helpers/replayReport'
 import type { EngineCard, GameState, PendingChoice } from '../engine/types'
 import type { Action } from '../engine/actions'
 
@@ -149,5 +150,48 @@ describe('disclose: resolving', () => {
     s = pick(s, 0)
     s = finish(s)
     expect(s.pendingChoices ?? []).toHaveLength(0)
+  })
+})
+
+/**
+ * A disclose is answered a card at a time, and each pick re-offers the same choice. The re-offer is
+ * the ability still resolving, so it stays ahead of anything that was already waiting (CR 7.6.11):
+ * otherwise the waiting choice is answered in the middle of it, the hand changes under the picks
+ * (hand indices), and a disclose that has already revealed a card can be neither finished nor
+ * declined.
+ */
+describe('a disclose part-way through stays ahead of a waiting choice', () => {
+  it('keeps its place after a pick', () => {
+    let s = raise(board(['PLAIN', 'PLAIN', 'VIG']), ['Aggression', 'Aggression'])
+    s = pushChoice(s, { kind: 'disclose', id: 'waiting', controller: 'player', need: ['Vigilance'], picks: [], optional: true })
+    s = pick(s, 0)
+    expect(s.pendingChoices!.map(c => c.id)).toEqual(['test-disclose', 'waiting'])
+    s = pick(s, 1)
+    expect(choice(s).id).toBe('test-disclose')
+    expect(canFinish(s)).toBe(true)
+  })
+
+  /**
+   * A matrix game (SEC, beam-reply) that stuck: an event drew cards, firing Chairman Papanoida's
+   * "you may disclose Aggression Aggression" beside the event's own hand-card choice. After the first
+   * pick the event's choice came up, was answered, and left the disclose holding picks into a changed
+   * hand with no legal move. Moves 83 and 84 are the two picks.
+   */
+  const report = loadReport('papanoidaDiscloseReoffer')
+  const extra = REPORT_CARDS.papanoidaDiscloseReoffer
+
+  it('is still the active choice after the first pick in the matrix game', () => {
+    const s = replayUpTo(report, 84, extra)
+    expect(s.pendingChoices!.length).toBeGreaterThan(1)
+    expect(choice(s)).toMatchObject({ kind: 'disclose', source: { cardId: 'SEC_159' }, picks: [1] })
+  })
+
+  it('can then be finished, and the game goes on', () => {
+    const s = replayUpTo(report, 85, extra)
+    expect(choice(s)).toMatchObject({ kind: 'disclose', source: { cardId: 'SEC_159' } })
+    expect(canFinish(s)).toBe(true)
+    const done = finish(s)
+    expect(done.pendingChoices?.some(c => c.source?.cardId === 'SEC_159' && c.kind === 'disclose') ?? false).toBe(false)
+    expect(legalMoves(done).length).toBeGreaterThan(0)
   })
 })

@@ -306,12 +306,12 @@ function dispatchAction(state: GameState, action: Action): GameState {
     // choice's source, which carries the original card down an arbitrarily long chain (#374).
     case 'skipTrigger': {
       const parent = action.choiceId ? findChoice(state, action.choiceId) : activeChoice(state)
-      return promoteNested(state, inheritSource(state, answeredAs(state, parent, s => resolveSkip(s, action.choiceId)), parent))
+      return promoteNested(state, inheritSource(state, answeredAs(state, parent, s => resolveSkip(s, action.choiceId)), parent), parent)
     }
     case 'acceptChoice': {
       const parent = findChoice(state, action.choiceId)
       const next = answeredAs(state, parent, s => resolveAccept(s, action.choiceId, action.targetInstanceId, action.deckIndex, action.optionIndex, action.baseTarget, action.handIndex, action.cardName, action.traitName))
-      return promoteNested(state, inheritSource(state, next, parent))
+      return promoteNested(state, inheritSource(state, next, parent), parent)
     }
     case 'resourceCard':
       return requirePhase(state, 'regroup', () => regroupChoice(state, action.handIndex))
@@ -359,14 +359,21 @@ function inheritSource(before: GameState, after: GameState, parent: PendingChoic
  *
  * Relative order within each group is preserved: several nested abilities are themselves simultaneous
  * and belong to their controller to order (CR 7.6.9).
+ *
+ * **The answered choice's own id goes first.** A choice answered a step at a time (a disclose's picks,
+ * an exploit's, `multiPick`) re-offers itself under its id, and a follow-up raised under it continues
+ * the same ability. Either way ability A is still resolving, so it comes before the nested abilities and
+ * before everything that was waiting. Counted as waiting, a part-made disclose fell behind an event's
+ * hand-card choice, which then changed the hand under its picks and left no legal move.
  */
-function promoteNested(before: GameState, after: GameState): GameState {
+function promoteNested(before: GameState, after: GameState, parent: PendingChoice | undefined): GameState {
   const queue = after.pendingChoices ?? []
   if (queue.length < 2) return after
-  const waited = new Set((before.pendingChoices ?? []).map(c => c.id))
-  const nested = queue.filter(c => !waited.has(c.id))
-  if (nested.length === 0 || nested.length === queue.length) return after
-  return { ...after, pendingChoices: [...nested, ...queue.filter(c => waited.has(c.id))] }
+  const own = queue.filter(c => c.id === parent?.id)
+  const waited = new Set((before.pendingChoices ?? []).map(c => c.id).filter(id => id !== parent?.id))
+  const nested = queue.filter(c => !waited.has(c.id) && c.id !== parent?.id)
+  if (own.length + nested.length === 0 || own.length + nested.length === queue.length) return after
+  return { ...after, pendingChoices: [...own, ...nested, ...queue.filter(c => waited.has(c.id))] }
 }
 
 function requirePhase(state: GameState, phase: GameState['phase'], fn: () => GameState): GameState {

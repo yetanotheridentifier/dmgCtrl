@@ -19,6 +19,7 @@ import nestedDeployShieldTarget from '../fixtures/reports/nestedDeployShieldTarg
 import palpatinesReturnTwoPlays from '../fixtures/reports/palpatinesReturnTwoPlays.json'
 import plotSpendsBeforePlayUnit from '../fixtures/reports/plotSpendsBeforePlayUnit.json'
 import plotChainStaleCandidate from '../fixtures/reports/plotChainStaleCandidate.json'
+import papanoidaDiscloseReoffer from '../fixtures/reports/papanoidaDiscloseReoffer.json'
 import secSet from '../fixtures/secSet.json'
 import grievousKelnaccaPay from '../fixtures/reports/grievousKelnaccaPay.json'
 import hmwSet from '../fixtures/hmwSet.json'
@@ -67,7 +68,7 @@ const ashCards = ashSet as SwuCard[]
 const REPORTS: Record<string, unknown> = {
   advantageToEnemy, attackBuffPersists, baylanExhaust, cassianBaseAttackerAttacked, debuffOnOwnUnit, deployedLeaderExhaust,
   exhaustedLeaderDraw, grassrootsHeal, grievousKelnaccaPay, haulcraftPrompt, hondoDeckTopGreedy, hondoTopCard, kimogilaArena, maeShieldAmbush, minefieldArenaChoice,
-  nestedDeployShieldTarget, palpatinesReturnTwoPlays, plotChainStaleCandidate, plotSpendsBeforePlayUnit, rampResourceReady,
+  nestedDeployShieldTarget, palpatinesReturnTwoPlays, papanoidaDiscloseReoffer, plotChainStaleCandidate, plotSpendsBeforePlayUnit, rampResourceReady,
   sabineNothingToPlay, sabineThenUnit, shieldedSentinelLockout, shieldedSentinelPing, sloaneSelfSentinel, triggerOrderNotOffered,
   triggerProbeOverflow, vaneFriendlyUpgrade, warriorAmbushDecline,
 }
@@ -81,6 +82,7 @@ export const REPORT_CARDS: Record<string, SwuCard[]> = {
   hondoDeckTopGreedy: lawSet as unknown as SwuCard[],
   // Bench fixtures from one set's games, under the ids those games played (reprints as implemented).
   plotChainStaleCandidate: sweepPool(secSet as unknown as SwuCard[]),
+  papanoidaDiscloseReoffer: sweepPool(secSet as unknown as SwuCard[]),
   grievousKelnaccaPay: sweepPool(hmwSet as unknown as SwuCard[]),
 }
 

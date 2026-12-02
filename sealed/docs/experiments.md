@@ -283,7 +283,8 @@ a rerun differs from the original only in the cells whose drops changed, and no 
 by more than 0.23 points (`beam-reply`) or 0.13 (`greedy`), against about 1.2 points of game noise. SEC's
 8 remaining drops share one shape: each is `stuck` on Chairman Papanoida's optional Disclose with no
 legal move, after an event's own choice of hand cards was answered partway through it. Every one is a
-Governor Pryce deck's game.
+Governor Pryce deck's game. A choice answered a step at a time now keeps its place ahead of waiting
+ones (`choices.md`, "Nesting is a layer"), and replayed on that, none of the 8 sticks.
 
 **The leaders once read as hard to build stay at the bottom when the deck is built for them.** On
 whole-set decks the bottom of ASH was put down to leaders that need specific cards a deck built without
