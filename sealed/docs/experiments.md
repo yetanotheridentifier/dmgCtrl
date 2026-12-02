@@ -228,7 +228,8 @@ The matchup matrix rates a set's leaders against each other: 52 decks a suite (5
 base aspect it does not already carry, each deck built from its own opened pool by the pool deck
 builder (below), every deck against every deck at 10 games a cell. Every set was measured under
 `greedy` on **four suites** (generator seeds 1 to 4) and under `beam-reply` on suite 1. A leader's
-rating is its decks' average win rate.
+rating is its decks' average win rate. SEC's and HMW's figures come from runs after the engine fixes
+for their dropped games (below); every other set's runs dropped none.
 
 **Changing the pool suite moves a leader's rating by 3 to 5 times game noise.** Within one suite a
 leader's rating carries a game standard error of about 1.2 points; across the four suites the same
@@ -238,7 +239,7 @@ noise in every set:
 | set | ASH | SOR | SHD | TWI | JTL | LOF | SEC | LAW | HMW | IC27 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | sd across suites | 4.0 | 4.8 | 5.0 | 4.5 | 6.1 | 5.3 | 5.0 | 3.7 | 4.8 | 5.6 |
-| pooled chi2/df (df 54; IC27 df 24) | 9.8 | 16.0 | 17.2 | 14.9 | 25.8 | 21.4 | 17.4 | 8.7 | 14.5 | 9.4 |
+| pooled chi2/df (df 54; IC27 df 24) | 9.8 | 16.0 | 17.2 | 14.9 | 25.8 | 21.4 | 17.4 | 8.7 | 14.4 | 9.4 |
 
 Single leaders move much further: JTL's Boba Fett read 46.5% on one suite and 73.8% on another, LOF's
 Morgan Elsbeth 61.8% and 35.6%. A pool decides which cards a leader can have at all, so a suite is a
@@ -260,9 +261,9 @@ Strongest and weakest three by the `greedy` mean, as mean +/- sd across the four
 | TWI | Anakin Skywalker 71.6 +/- 4.5 (65.1), Obi-Wan Kenobi 70.1 +/- 2.2 (63.7), Ahsoka Tano 67.3 +/- 8.5 (61.4) | Mace Windu 35.9 +/- 4.0 (47.0), Nala Se 34.6 +/- 3.4 (30.4), Chancellor Palpatine 20.9 +/- 2.6 (25.5) |
 | JTL | Rose Tico 64.7 +/- 6.2 (68.3), Boba Fett 61.5 +/- 11.4 (39.5), Poe Dameron 60.3 +/- 1.9 (61.5) | Grand Admiral Thrawn 40.7 +/- 9.0 (29.3), Admiral Trench 31.9 +/- 2.5 (33.0), Admiral Ackbar 29.0 +/- 4.9 (47.7) |
 | LOF | Cal Kestis 73.4 +/- 3.3 (67.8), Third Sister 68.6 +/- 3.3 (60.8), Obi-Wan Kenobi 64.3 +/- 1.0 (66.0) | Barriss Offee 34.5 +/- 2.9 (39.3), Rey 31.7 +/- 2.0 (39.3), Avar Kriss 25.0 +/- 4.6 (17.4) |
-| SEC | Colonel Yularen 70.9 +/- 3.4 (62.9), Leia Organa 63.1 +/- 1.7 (69.5), Dedra Meero 62.1 +/- 2.5 (50.5) | C-3P0 36.5 +/- 5.3 (43.8), Padmé Amidala 33.3 +/- 3.5 (41.1), DJ 24.9 +/- 5.8 (29.2) |
+| SEC | Colonel Yularen 70.9 +/- 3.4 (63.0), Leia Organa 63.1 +/- 1.8 (69.6), Dedra Meero 62.2 +/- 2.5 (50.5) | C-3P0 36.5 +/- 5.3 (43.8), Padmé Amidala 33.3 +/- 3.5 (41.0), DJ 25.0 +/- 5.7 (29.3) |
 | LAW | Chewbacca 77.0 +/- 2.5 (55.6), The Client 63.4 +/- 3.1 (61.2), Leia Organa 58.5 +/- 4.0 (47.9) | Lando Calrissian 36.1 +/- 2.2 (44.2), Jabba the Hutt 29.3 +/- 3.7 (38.8), Director Krennic 27.3 +/- 1.6 (32.9) |
-| HMW | Tarfful 77.5 +/- 2.3 (73.1), The Warrior 65.1 +/- 4.0 (60.6), Omega 63.3 +/- 1.5 (66.7) | Maz Kanata 33.0 +/- 3.0 (31.0), Maul 23.7 +/- 3.7 (28.1), Grand Moff Tarkin 17.3 +/- 0.7 (14.4) |
+| HMW | Tarfful 77.5 +/- 2.3 (73.1), The Warrior 65.1 +/- 4.0 (60.6), Omega 63.3 +/- 1.5 (66.7) | Maz Kanata 33.0 +/- 3.0 (31.0), Maul 23.7 +/- 3.7 (28.2), Grand Moff Tarkin 17.3 +/- 0.7 (14.4) |
 | IC27 | Kylo Ren 66.6 +/- 1.4 (61.8), Darth Maul 61.3 +/- 3.3 (56.3), Luke Skywalker 54.6 +/- 7.5 (66.7) | Asajj Ventress 40.8 +/- 3.6 (40.3), Princess Leia 39.4 +/- 7.8 (35.8), Darth Vader 29.6 +/- 5.8 (26.7) |
 
 **`beam-reply` compresses the ratings toward 50% relative to `greedy`.** On the same suite 1 decks the
@@ -274,11 +275,15 @@ TWI's Quinlan Vos is fourth under `greedy` (66.0%) and first under `beam-reply` 
 reads 69.1% and 41.4%, and Emperor Palpatine 26.8% and 48.6%. Which model is nearer real play is not
 measured.
 
-**SEC drops games under both models**: 195 across the four `greedy` suites (34, 33, 57 and 71) and 35
-under `beam-reply`. HMW dropped 11 in one `greedy` suite and 44 under
-`beam-reply`; no other set dropped any. The cause is not investigated: the matrix saves no fixtures
-for a dropped game. A dropped game leaves its cell short; whether the drops bias SEC's ratings
-is not known.
+**The dropped games did not bias the ratings.** SEC dropped 195 games across the four `greedy` suites
+(34, 33, 57 and 71) and 35 under `beam-reply`, and HMW 11 in one `greedy` suite and 44 under
+`beam-reply`, through two engine defects. On the same seeds after the fixes, SEC drops 0 in every
+`greedy` suite and 8 under `beam-reply`, and HMW 0 under both. The engine is deterministic on a seed, so
+a rerun differs from the original only in the cells whose drops changed, and no leader's rating moved
+by more than 0.23 points (`beam-reply`) or 0.13 (`greedy`), against about 1.2 points of game noise. SEC's
+8 remaining drops share one shape: each is `stuck` on Chairman Papanoida's optional Disclose with no
+legal move, after an event's own choice of hand cards was answered partway through it. Every one is a
+Governor Pryce deck's game.
 
 **The leaders once read as hard to build stay at the bottom when the deck is built for them.** On
 whole-set decks the bottom of ASH was put down to leaders that need specific cards a deck built without
