@@ -6,7 +6,10 @@ import { resolve } from '../engine/resolve'
 import { normaliseCard } from '../engine/cardDb'
 import { card, state, unit, player, ready, CARDS } from './helpers/engineFixtures'
 import { TOKEN_EXPERIENCE, TOKEN_SHIELD, TOKEN_ADVANTAGE } from '../engine/tokenUpgrades'
-import type { GameState, PlayerId, UpgradeAttachment } from '../engine/types'
+import type { GameState, PendingChoice, PlayerId, UpgradeAttachment } from '../engine/types'
+import { pushChoice } from '../engine/types'
+import { registerCard } from '../engine/abilities'
+import '../engine/cardDefinitions' // side effect: registers card behaviours
 
 const UPGRADE = (over: Partial<Parameters<typeof card>[0]> = {}) =>
   card({ id: 'TST_UP', type: 'upgrade', cost: 1, power: 0, hp: 0, ...over })
@@ -437,5 +440,96 @@ describe('unique unit rule', () => {
       players: { player: player({ hand: ['UNIQ_UNIT'], resources: ready(2), units: [unit('u1', 'UNIQ_UNIT')] }), opponent: player() },
     })
     expect(uniqueChoices(resolve(s, { type: 'playUnit', handIndex: 0 }))).toHaveLength(1)
+  })
+})
+
+describe('the unique rule is the next thing answered', () => {
+  // A choice another ability raises in the same step: the unique defeat must come before it.
+  const ask = (id: string, controller: PlayerId): PendingChoice =>
+    ({ kind: 'opponentGivesAdvantage', id, controller, count: 1, targets: [] })
+  registerCard('TST_WD_ASK', { abilities: [{ trigger: 'whenDefeated', description: 'ask', effect: (s, ctx) => pushChoice(s, ask('wd-ask', ctx.owner)) }] })
+  registerCard('TST_RG_ASK', { abilities: [{ trigger: 'whenRegroupStarts', description: 'ask', effect: (s, ctx) => pushChoice(s, ask('rg-ask', ctx.owner)) }] })
+  const cards = {
+    ...CARDS,
+    UNIQ_UNIT: card({ id: 'UNIQ_UNIT', type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 2, unique: true }),
+    UNIQ_TWO: card({ id: 'UNIQ_TWO', type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 2, unique: true }),
+    UNQ_UPG: card({ id: 'UNQ_UPG', type: 'upgrade', cost: 2, power: 1, hp: 1, unique: true }),
+    TST_WD_ASK: card({ id: 'TST_WD_ASK', type: 'unit', arena: 'ground', cost: 2, power: 0, hp: 2 }),
+    TST_RG_ASK: card({ id: 'TST_RG_ASK', type: 'unit', arena: 'ground', cost: 2, power: 0, hp: 2 }),
+    SOR_224: card({ id: 'SOR_224', type: 'event', cost: 6 }), // Change of Heart
+    SHD_077: card({ id: 'SHD_077', type: 'event', cost: 3 }), // Evidence of the Crime
+  }
+  const kinds = (s: GameState) => (s.pendingChoices ?? []).map(c => ('cardId' in c && c.kind.startsWith('selectUnique') ? `${c.kind}:${c.cardId}` : c.kind))
+  const answerUnique = (s: GameState): GameState => {
+    const c = s.pendingChoices![0] as { id: string; candidates: string[] }
+    return resolve(s, { type: 'acceptChoice', choiceId: c.id, targetInstanceId: c.candidates[c.candidates.length - 1] })
+  }
+
+  it('two copies rescued mid-attack are each settled before the guardian\'s When Defeated choice', () => {
+    const s = state({
+      cards,
+      players: {
+        player: player({ units: [unit('u1', 'UNIQ_UNIT'), unit('u2', 'UNIQ_TWO'), unit('a1', 'TST_U1', { exhausted: false })] }),
+        opponent: player({ units: [unit('g1', 'TST_WD_ASK', { captured: [{ cardId: 'UNIQ_UNIT', owner: 'player' }, { cardId: 'UNIQ_TWO', owner: 'player' }] })] }),
+      },
+    })
+    const attacked = resolve(s, { type: 'attack', attackerId: 'a1', target: { kind: 'unit', instanceId: 'g1' } })
+    expect(kinds(attacked)).toEqual(['selectUniqueUnitToDefeat:UNIQ_UNIT', 'selectUniqueUnitToDefeat:UNIQ_TWO', 'opponentGivesAdvantage'])
+    expect(attacked.activePlayer).toBe('player')
+    const once = answerUnique(attacked)
+    expect(kinds(once)).toEqual(['selectUniqueUnitToDefeat:UNIQ_TWO', 'opponentGivesAdvantage'])
+    const twice = answerUnique(once)
+    expect(kinds(twice)).toEqual(['opponentGivesAdvantage'])
+    expect(twice.activePlayer).toBe('opponent') // their When Defeated, answered once the defeats are done
+  })
+
+  it('a stolen copy handed back at regroup is settled before a "when the regroup phase starts" choice', () => {
+    const s = state({
+      cards,
+      consecutivePasses: 1,
+      players: {
+        player: player({ units: [unit('u1', 'UNIQ_UNIT'), unit('r1', 'TST_RG_ASK')] }),
+        opponent: player({ units: [unit('x1', 'UNIQ_UNIT', { owner: 'player' })] }),
+      },
+    })
+    const regroup = resolve(s, { type: 'pass' })
+    expect(regroup.phase).toBe('regroup')
+    expect(regroup.players.player.units.filter(u => u.cardId === 'UNIQ_UNIT')).toHaveLength(2)
+    expect(kinds(regroup)[0]).toBe('selectUniqueUnitToDefeat:UNIQ_UNIT')
+    expect(regroup.activePlayer).toBe('player')
+    // Both are the player's, and only the defeat is on offer until it is answered.
+    const uniqueId = regroup.pendingChoices![0].id
+    expect(legalMoves(regroup).every(m => 'choiceId' in m && m.choiceId === uniqueId)).toBe(true)
+    expect(kinds(answerUnique(regroup))).toEqual(['opponentGivesAdvantage'])
+  })
+
+  it('stealing a unique unit whose title you already control asks at once', () => {
+    let s = state({
+      cards,
+      players: {
+        player: player({ hand: ['SOR_224'], resources: ready(6), units: [unit('u1', 'UNIQ_UNIT')] }),
+        opponent: player({ units: [unit('e1', 'UNIQ_UNIT')] }),
+      },
+    })
+    s = resolve(s, { type: 'playEvent', handIndex: 0 })
+    s = resolve(s, { type: 'acceptChoice', choiceId: s.pendingChoices![0].id, targetInstanceId: 'e1' })
+    expect(s.players.player.units.map(u => u.instanceId)).toEqual(['u1', 'e1'])
+    expect(s.pendingChoices?.[0]).toMatchObject({ kind: 'selectUniqueUnitToDefeat', controller: 'player', candidates: ['u1', 'e1'] })
+  })
+
+  it('taking control of a unique upgrade whose title you already control asks at once (Evidence of the Crime)', () => {
+    let s = state({
+      cards,
+      players: {
+        player: player({ hand: ['SHD_077'], resources: ready(3), units: [unit('m', 'TST_U4', { upgrades: [{ cardId: 'UNQ_UPG', owner: 'player' }] })] }),
+        opponent: player({ units: [unit('e', 'TST_U4', { upgrades: [{ cardId: 'UNQ_UPG', owner: 'opponent' }] })] }),
+      },
+    })
+    s = resolve(s, { type: 'playEvent', handIndex: 0 })
+    const take = s.pendingChoices![0] as { id: string; candidates: { unitId: string }[] }
+    s = resolve(s, { type: 'acceptChoice', choiceId: take.id, optionIndex: take.candidates.findIndex(c => c.unitId === 'e') })
+    s = resolve(s, { type: 'acceptChoice', choiceId: s.pendingChoices![0].id, targetInstanceId: 'm' })
+    expect(s.players.player.units[0].upgrades).toEqual([{ cardId: 'UNQ_UPG', owner: 'player' }, { cardId: 'UNQ_UPG', owner: 'player' }])
+    expect(s.pendingChoices?.[0]).toMatchObject({ kind: 'selectUniqueToDefeat', controller: 'player', cardId: 'UNQ_UPG' })
   })
 })

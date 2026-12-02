@@ -894,14 +894,24 @@ A player cannot control two cards with the same unique title. Both checks are ke
 (a deck's duplicates share one), applied **per controller**, and re-run so three or more copies
 resolve down to one.
 
-- **Upgrades:** `uniqueUpgradeCheck(state, owner)` runs after every attach path. Two or more unique
-  upgrades of one card id raises `selectUniqueToDefeat`; you pick one to defeat (mandatory, no
-  cancel, centre-screen overlay). Keyed on the upgrade's `owner`, so the opponent's copy does not
-  conflict.
-- **Units:** `uniqueUnitChecks` runs as every action ends in `resolve`, after the state-based defeat
-  sweep, for both players. That covers every way a second copy arrives, not just playing one: a
-  rescue, a guardian leaving play and releasing its captives, a change of control or its end, and an
-  upgrade becoming a unit. It raises `selectUniqueUnitToDefeat` as a **board-target** selection, since
-  the copies may differ in damage and upgrades. A player with one already pending is not asked again,
-  so the next copy's choice follows the answer. A unit that entered play as a copy (Clone) is not unique
-  and is left out.
+`uniqueChecks` runs as every step ends in `resolve` (each action and each answer to a choice), after
+the state-based defeat sweep, for both players. That covers every way a second copy arrives, not just
+playing one: a rescue, a guardian leaving play and releasing its captives, taking control of a unit or
+an upgrade, a change of control ending (at regroup too), and an upgrade becoming a unit.
+
+- **Upgrades:** two or more unique upgrades of one card id raises `selectUniqueToDefeat`; you pick one
+  to defeat (mandatory, no cancel, centre-screen overlay). Keyed on the upgrade's `owner`, its
+  controller wherever it is attached, so the opponent's copy does not conflict. A second copy on a
+  base defeats the first without asking (`baseUniqueCheck`).
+- **Units:** two or more units of one unique card id raises `selectUniqueUnitToDefeat` as a
+  **board-target** selection, since the copies may differ in damage and upgrades. A unit that entered
+  play as a copy (Clone) is not unique and is left out.
+
+**The defeat is the next thing answered.** Every duplicated title raises its own choice, and they go to
+the front of the queue, the active player's first. `settleChoiceControl` hands control to the front
+one's controller, and `choiceMoves` gates that player's other choices behind it (after a payment in
+progress, ahead of trigger ordering). The choices are rebuilt from the board each step, so a copy that
+left play some other way drops out and three or more copies resolve down to one, an answer at a time.
+
+Abilities that resolve without a choice in the same step as the arrival still see both copies: the
+check runs as the step ends, not at the moment a copy arrives.

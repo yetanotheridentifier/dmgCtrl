@@ -424,12 +424,11 @@ AI share nothing.
   the deck generator build one set per deck, because they model sealed. Mixing sets needs copy limits
   by card rather than by id, a coverage report that maps one engine id back to several printings,
   per-format set legality, and deck-shape rules of its own.
-- **Unique rule on change of control.** The rule is built for units and upgrades and is per-player, but
-  `takeControlOfUnit` never re-checks it. Two cases slip through: stealing a unique unit you already
-  control, and your unique being stolen, you legally play your own second copy, then regroup handing
-  the first back. The unit fix is a `uniqueUnitCheck` call for the receiving player; the upgrade check
-  separately keys on the upgrade's owner rather than the controlling unit's controller, which is wrong
-  for a stolen unit carrying one. Raising a mandatory choice during regroup needs thought first.
+- **Unique rule at the moment of arrival.** The defeat is the next thing answered, but it is raised as
+  the step ends, so abilities that resolve without a choice in the same step still see both copies (a
+  regroup's "when the regroup phase starts" abilities after a unit is handed back, the rest of an attack
+  after a rescue). Closing that needs each arrival route to stop and resume around the choice. Worth
+  doing only if a play-test shows a case where it changes the outcome.
 - **Per-player unique-symbol rule** (defeat a duplicate).
 - **Suppressing a trigger-ordering prompt where the order cannot matter.** Three of one player's units
   dying together still asks two questions even when all three abilities do the same thing. Two slices

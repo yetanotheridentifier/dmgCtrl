@@ -1981,6 +1981,14 @@ export function activeChoice(state: GameState): PendingChoice | undefined {
   return state.pendingChoices?.[0]
 }
 
+/**
+ * A unique rule defeat (a unit or an upgrade). It is answered before anything else pending: it goes to
+ * the front of the queue, its controller is given control, and it gates their other choices.
+ */
+export function isUniqueDefeat(choice: PendingChoice): boolean {
+  return choice.kind === 'selectUniqueUnitToDefeat' || choice.kind === 'selectUniqueToDefeat'
+}
+
 /** True while any choice is pending (normal moves are suppressed). */
 export function hasPendingChoices(state: GameState): boolean {
   return (state.pendingChoices?.length ?? 0) > 0

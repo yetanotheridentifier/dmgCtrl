@@ -1,7 +1,7 @@
 import type { Action, AttackTarget } from './actions'
 import type { Arena, EngineCard, GameState, PlayerId, UnitState } from './types'
 import type { DelayedEffect, HowPlayed, IfYouDo, IndirectDamageFollowUp, PendingChoice, PendingTrigger, PlayFromRef, PlayFromTail, PlayFromZone, TriggerContext, UpgradeRef, UsedAbility } from './types'
-import { opponentOf, updatePlayer, activeChoice, findChoice, removeChoice, hasPendingChoices, pushChoice, isFortify, isPlot, recordBaseActionUsed, upgradeSideId, PLAYED_FROM_HAND, PLAYED_ELSEWHERE } from './types'
+import { opponentOf, updatePlayer, activeChoice, findChoice, removeChoice, hasPendingChoices, pushChoice, isFortify, isUniqueDefeat, isPlot, recordBaseActionUsed, upgradeSideId, PLAYED_FROM_HAND, PLAYED_ELSEWHERE } from './types'
 import { addLastingEffect, addDelayedEffect, clearLastingEffects, clearRoundEffects, clearNextUnitGrants, resetPhaseEvents, recordUnitEntered, recordBaseAttacked, recordCardPlayed, recordUnitAttacked, recordActionStarted, markAbilityUsed, spendNextUnitGrants, addDiscardPlayGrant, dropDiscardPlayGrant, removeTraitFromCards } from './types'
 import { addResourceFromHand, readyAllResources } from './resources'
 import { canPay, pay, payAsked, payable, payingStepFor, pickPayWith, payPayWith, finishPayWith, withoutPaying, unitCostPayers } from './payment'
@@ -41,7 +41,7 @@ export function resolve(state: GameState, action: Action): GameState {
   // "When this unit leaves play, that unit's owner takes control of it" (Grand Moff Tarkin), and of a
   // resource (DJ), is settled here, once per action, rather than at each of the ways a unit can leave play.
   const swept = checkWin(sweepStateBasedDefeats(returnControlledResources(returnControlledUnits(stepped, false))))
-  return rememberActor(settleChoiceControl(uniqueUnitChecks(swept), actor), actor)
+  return rememberActor(settleChoiceControl(uniqueChecks(swept), actor), actor)
 }
 
 // The trigger queue asks whether an ability's place in the order could be seen by answering the
@@ -74,8 +74,10 @@ function startsAction(state: GameState, action: Action): boolean {
  */
 function settleChoiceControl(state: GameState, actor: PlayerId): GameState {
   if (state.winner !== null || !hasPendingChoices(state)) return state
-  if (state.pendingChoices!.some(c => c.controller === state.activePlayer)) return state
-  const controller = state.pendingChoices![0].controller
+  // A unique rule defeat at the front is answered first, by its controller, whoever holds the turn.
+  const front = state.pendingChoices![0]
+  if (!isUniqueDefeat(front) && state.pendingChoices!.some(c => c.controller === state.activePlayer)) return state
+  const controller = front.controller
   if (controller === state.activePlayer) return state
   return { ...state, activePlayer: controller, pendingResumeActive: state.pendingResumeActive ?? actor }
 }
@@ -626,7 +628,7 @@ function playUnitCard(state: GameState, owner: PlayerId, cardId: string, ready?:
   } else {
     next = fireBatch(next, arrivals)
   }
-  return next // a second copy of a unique unit is settled by `uniqueUnitChecks`, once per action
+  return next // a second copy of a unique unit is settled by `uniqueChecks` as the step ends
 }
 
 /**
@@ -2507,12 +2509,10 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
       break
     }
     case 'selectUniqueToDefeat': {
-      // Unique rule: defeat the chosen duplicate upgrade, then re-check (3+ copies → repeat).
+      // Unique rule: defeat the chosen duplicate upgrade. A third copy is raised again by
+      // `uniqueChecks` as this step ends.
       const pick = choice.candidates[optionIndex ?? 0]
-      if (pick) {
-        next = defeatUpgradeAt(next, pick.unitId, pick.upgradeIndex)
-        next = uniqueUpgradeCheck(next, choice.controller)
-      }
+      if (pick) next = defeatUpgradeAt(next, pick.unitId, pick.upgradeIndex)
       break
     }
     case 'opponentGivesAdvantage':
@@ -2576,7 +2576,7 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
       break
     case 'selectUniqueUnitToDefeat': {
       // Unique rule for units: defeat the chosen duplicate unit. A third copy is raised again by
-      // `uniqueUnitChecks` as this action ends.
+      // `uniqueChecks` as this step ends.
       if (targetInstanceId && choice.candidates.includes(targetInstanceId)) {
         next = defeatUnit(next, targetInstanceId)
         next = checkWin(next)
@@ -2721,10 +2721,33 @@ function playTopCardFree(state: GameState, owner: PlayerId, cardId: string, targ
 }
 
 /**
- * Unique rule (CR): a player can't control two upgrades with the same title. After an upgrade
- * attaches, if `owner` now controls ≥2 unique upgrades of one card id, raise a choice to defeat one
- * (their pick). Re-run after each defeat so 3+ copies resolve down to one. Titles are keyed by card
- * id (a deck's duplicates share it). (The unit-side unique rule is a follow-up.)
+ * Unique rule (CR): a player can't control two units, or two upgrades, that share a unique title.
+ * Checked as every step ends (each action, and each answer to a choice), for both players, whatever
+ * put the second copy there: playing it, a rescue or a guardian leaving play, a change of control or
+ * its end, an upgrade becoming a unit, taking control of an upgrade.
+ *
+ * Every duplicated title raises its own choice, and the unique choices go to the **front** of the
+ * queue, the active player's first: the defeat is the next thing anyone answers, ahead of choices
+ * already waiting or raised in the same step. They are rebuilt from the board each step, so a copy
+ * that left play some other way drops out, and 3+ copies resolve down to one, one answer at a time.
+ */
+function uniqueChecks(state: GameState): GameState {
+  const rest = (state.pendingChoices ?? []).filter(c => !isUniqueDefeat(c))
+  let next: GameState = { ...state, pendingChoices: [] }
+  const first = state.activePlayer
+  for (const owner of [first, opponentOf(first)]) next = uniqueUpgradeCheck(uniqueUnitCheck(next, owner), owner)
+  const raised = next.pendingChoices ?? []
+  if (raised.length === 0 && rest.length === (state.pendingChoices ?? []).length) return state
+  const queue = [...raised, ...rest]
+  return { ...next, pendingChoices: queue.length ? queue : undefined }
+}
+
+/** Each id that appears more than once in `ids`, once, in order of first appearance. */
+const repeated = (ids: string[]): string[] => ids.filter((id, i) => ids.indexOf(id) === i && ids.lastIndexOf(id) !== i)
+
+/**
+ * Raise a choice for every unique upgrade title `owner` controls twice or more. An upgrade's
+ * controller is its owner (token upgrades aside, and those are never unique), wherever it is attached.
  */
 function uniqueUpgradeCheck(state: GameState, owner: PlayerId): GameState {
   const instances: UpgradeRef[] = []
@@ -2735,40 +2758,16 @@ function uniqueUpgradeCheck(state: GameState, owner: PlayerId): GameState {
       })
     }
   }
-  const dupCardId = instances.map(r => r.cardId).find((id, i, arr) => arr.indexOf(id) !== i)
-  if (!dupCardId) return state
-  const candidates = instances.filter(r => r.cardId === dupCardId)
-  return pushChoice(state, { kind: 'selectUniqueToDefeat', id: `unique-${dupCardId}`, controller: owner, cardId: dupCardId, candidates })
+  return repeated(instances.map(r => r.cardId)).reduce((s, cardId) =>
+    pushChoice(s, { kind: 'selectUniqueToDefeat', id: `unique-${cardId}`, controller: owner, cardId, candidates: instances.filter(r => r.cardId === cardId) }), state)
 }
 
-/**
- * Unique rule for units (CR): a player can't control two units that share a unique title. Checked as
- * every action ends, for both players, whatever put the second copy there: playing it, a rescue or a
- * guardian leaving play (capture), a change of control or its end, an upgrade becoming a unit. A
- * player with a pending choice of this kind is not asked again until it is answered, and after each
- * defeat the next action's check raises another while copies remain, so 3+ resolve down to one.
- */
-function uniqueUnitChecks(state: GameState): GameState {
-  let next = state
-  for (const owner of ['player', 'opponent'] as PlayerId[]) {
-    if ((next.pendingChoices ?? []).some(c => c.kind === 'selectUniqueUnitToDefeat' && c.controller === owner)) continue
-    next = uniqueUnitCheck(next, owner)
-  }
-  return next
-}
-
-/**
- * If `owner` controls ≥2 units of one unique card id, raise a choice to defeat one (their pick, off
- * the board). Keyed by card id (a deck's duplicates share it), mirroring the upgrade rule.
- */
+/** Raise a choice, picked off the board, for every unique unit title `owner` controls twice or more. */
 function uniqueUnitCheck(state: GameState, owner: PlayerId): GameState {
   // A copy is not unique (Clone), so it neither counts nor can be chosen.
   const unique = state.players[owner].units.filter(u => state.cards[u.cardId]?.unique && u.physicalCardId === undefined)
-  const uniqueIds = unique.map(u => u.cardId)
-  const dupCardId = uniqueIds.find((id, i, arr) => arr.indexOf(id) !== i)
-  if (!dupCardId) return state
-  const candidates = unique.filter(u => u.cardId === dupCardId).map(u => u.instanceId)
-  return pushChoice(state, { kind: 'selectUniqueUnitToDefeat', id: `unique-unit-${dupCardId}`, controller: owner, cardId: dupCardId, candidates })
+  return repeated(unique.map(u => u.cardId)).reduce((s, cardId) =>
+    pushChoice(s, { kind: 'selectUniqueUnitToDefeat', id: `unique-unit-${cardId}`, controller: owner, cardId, candidates: unique.filter(u => u.cardId === cardId).map(u => u.instanceId) }), state)
 }
 
 /**
@@ -2851,8 +2850,9 @@ function playUpgradeCardOnto(state: GameState, playerId: PlayerId, cardId: strin
     ...collectPlayUpgrade(next, playerId, card.id, onBase ? undefined : targetInstanceId),
     ...collectPlayCard(next, playerId, card.id, how),
   ])
-  // Two upgrades with the same unique title → defeat one, on a base as on a unit.
-  next = onBase ? baseUniqueCheck(next, playerId, card.id) : uniqueUpgradeCheck(next, playerId)
+  // Two upgrades with the same unique title on a base: the first is defeated. On a unit the player
+  // chooses, which `uniqueChecks` raises as the step ends.
+  if (onBase) next = baseUniqueCheck(next, playerId, card.id)
   return checkWin(next)
 }
 
