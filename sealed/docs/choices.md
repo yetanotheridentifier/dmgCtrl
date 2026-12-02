@@ -330,6 +330,14 @@ before control returns to the resolver, so a layer assigned later is assigned to
 The CR's worked example is the test: two units trade, one's When Defeated defeats a third unit, and that
 third unit's trigger resolves before the opponent's original, with no ordering prompt in between.
 
+**A choice answered a step at a time keeps its place.** `pushChoice` appends, so a choice raised
+while an answer resolves is moved to the front afterwards (`promoteNested` in `resolve.ts`). A choice
+that re-offers itself under its own id (a disclose's or an exploit's picks, `multiPick`,
+`distributeDamage`) or raises a follow-up under that id is the same ability still resolving, so it goes
+first: ahead of anything the answer newly triggered, and ahead of every choice that was already
+waiting. Placed behind a waiting choice, a part-made disclose had that choice answered in the middle of
+it, and the hand changed under its picks (hand indices) and left the player with no legal move.
+
 **An attack made by an ability takes the waiting batch off the queue.** Ambush, Support and "attack
 with a unit" resolve by attacking, and the attack has stages of its own that each ask whether "this
 event's batch" is still going. With the outer batch still queued, the attack reads it as its own

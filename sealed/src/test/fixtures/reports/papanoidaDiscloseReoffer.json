@@ -1,0 +1,791 @@
+{
+  "initialState": {
+    "players": {
+      "player": {
+        "leader": {
+          "cardId": "SEC_005",
+          "deployed": false,
+          "epicActionUsed": false,
+          "exhausted": false
+        },
+        "base": {
+          "cardId": "SEC_021",
+          "damage": 0
+        },
+        "hand": [
+          "SEC_254",
+          "SEC_105",
+          "SEC_250",
+          "SEC_069",
+          "SEC_260",
+          "SEC_067"
+        ],
+        "deck": [
+          "SEC_114",
+          "SEC_116",
+          "SEC_071",
+          "SEC_256",
+          "SEC_111",
+          "SEC_121",
+          "SEC_252",
+          "SEC_260",
+          "SEC_067",
+          "SEC_056",
+          "SEC_109",
+          "SEC_053",
+          "SEC_095",
+          "SEC_054",
+          "SEC_251",
+          "SEC_072",
+          "SEC_118",
+          "SEC_064",
+          "SEC_100",
+          "SEC_259",
+          "SEC_253",
+          "SEC_117",
+          "SEC_259",
+          "SEC_060"
+        ],
+        "discard": [],
+        "resources": [],
+        "units": []
+      },
+      "opponent": {
+        "leader": {
+          "cardId": "SEC_011",
+          "deployed": false,
+          "epicActionUsed": false,
+          "exhausted": false
+        },
+        "base": {
+          "cardId": "SEC_026",
+          "damage": 0
+        },
+        "hand": [
+          "SEC_144",
+          "SEC_135",
+          "SEC_172",
+          "SEC_239",
+          "SEC_175",
+          "SEC_239"
+        ],
+        "deck": [
+          "SEC_190",
+          "SEC_232",
+          "SEC_263",
+          "SEC_159",
+          "SEC_237",
+          "SEC_246",
+          "SEC_239",
+          "SEC_236",
+          "SEC_222",
+          "SEC_232",
+          "SEC_238",
+          "SEC_229",
+          "SEC_170",
+          "SEC_194",
+          "SEC_228",
+          "SEC_230",
+          "SEC_223",
+          "SEC_175",
+          "SEC_222",
+          "SEC_182",
+          "SEC_262",
+          "SEC_210",
+          "SEC_262",
+          "SEC_161"
+        ],
+        "discard": [],
+        "resources": [],
+        "units": []
+      }
+    },
+    "initiative": "player",
+    "initiativeTakenBy": null,
+    "activePlayer": "player",
+    "phase": "setup",
+    "round": 1,
+    "consecutivePasses": 0,
+    "regroupResourced": {
+      "player": false,
+      "opponent": false
+    },
+    "instanceCounter": 1,
+    "rngSeed": 4104750059,
+    "setupStage": "mulligan",
+    "winner": null
+  },
+  "moves": [
+    {
+      "by": "player",
+      "action": {
+        "type": "keepHand"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "keepHand"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "setupResource",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "skipTrigger",
+        "choiceId": "u2"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u1",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u2"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u3",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u4",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u3"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u6",
+        "targetInstanceId": "u3"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "deployLeader"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u5",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "skipTrigger",
+        "choiceId": "u5"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u6",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUpgrade",
+        "handIndex": 2,
+        "targetInstanceId": "u8"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u8",
+        "targetInstanceId": "u7"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u8",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u9",
+        "targetInstanceId": "u4"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u4",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "deployLeader"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u10-plot",
+        "optionIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u10",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u4"
+        },
+        "choiceId": "u11-attack"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u6",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u5",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u5",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u5",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u5",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u5"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 2
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "skipTrigger",
+        "choiceId": "u14"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u8",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u9",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u12"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u10",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u8"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u8",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u5",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u6"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "skipTrigger",
+        "choiceId": "u5"
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "playUnit",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "skipTrigger",
+        "choiceId": "u18"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u11",
+        "target": {
+          "kind": "unit",
+          "instanceId": "u8"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u9",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playEvent",
+        "handIndex": 0
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "skipTrigger",
+        "choiceId": "u17"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "ev20",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "ev20",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "pass"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "takeInitiative"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "resourceCard",
+        "handIndex": 4
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "skipResource"
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "attack",
+        "attackerId": "u10",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "player",
+      "action": {
+        "type": "attack",
+        "attackerId": "u16",
+        "target": {
+          "kind": "base"
+        }
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "playEvent",
+        "handIndex": 3
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u17",
+        "handIndex": 1
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "u17",
+        "handIndex": 5
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "ev22",
+        "handIndex": 5
+      }
+    },
+    {
+      "by": "opponent",
+      "action": {
+        "type": "acceptChoice",
+        "choiceId": "ev22",
+        "handIndex": 3
+      }
+    }
+  ]
+}
