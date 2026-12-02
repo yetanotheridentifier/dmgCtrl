@@ -1,6 +1,6 @@
 import type { Action } from './actions'
 import type { AspectWaiver, AttackerFilter, CapturedCard, DiscardPlayGrant, EngineCard, GameState, HandCardRef, KeywordInstance, PendingChoice, PlayFromRef, PlayFromZone, PlayerId, UnitState } from './types'
-import { opponentOf, hasPendingChoices, plotCostDelta, pushChoice, isFortify, upgradeSideId } from './types'
+import { opponentOf, hasPendingChoices, plotCostDelta, pushChoice, isFortify, isUniqueDefeat, upgradeSideId } from './types'
 import { readyResourceCount } from './resources'
 import { canPay, payable, unitCostPayers, usableCreditTokens, payWithAffordable, payWithCreditRange, payWithUnits } from './payment'
 import { cardHasTrait, grantMatches, keywordValue, unitHasKeyword, unitCannotAttack,unitCannotAttackBases, unitCannotBeAttacked, unitAttacksEitherArena, unitHasTrait, isLeaderUnit } from './keywords'
@@ -999,10 +999,12 @@ function choiceMoves(state: GameState): Action[] {
   // it would let the player settle the order by accident, by answering one of their own triggers and
   // thereby choosing themselves without being asked.
   // A paying step gates it the same way, and comes first: it stands in front of an action that has
-  // not happened yet, and that action may be the answer to one of the other choices.
+  // not happened yet, and that action may be the answer to one of the other choices. A unique rule
+  // defeat comes next: nothing else is answered while a player controls two copies of one title.
   const queued = state.pendingChoices ?? []
-  const gate = queued.find(c => c.kind === 'payWith' && c.controller === state.activePlayer) ?? queued.find(c =>
-    (c.kind === 'chooseTriggerOrder' || c.kind === 'chooseNextTrigger') && c.controller === state.activePlayer)
+  const mine = (c: PendingChoice) => c.controller === state.activePlayer
+  const gate = queued.find(c => c.kind === 'payWith' && mine(c)) ?? queued.find(c => isUniqueDefeat(c) && mine(c)) ?? queued.find(c =>
+    (c.kind === 'chooseTriggerOrder' || c.kind === 'chooseNextTrigger') && mine(c))
   const queue = gate ? [gate] : (state.pendingChoices ?? [])
 
   for (const choice of queue) {
