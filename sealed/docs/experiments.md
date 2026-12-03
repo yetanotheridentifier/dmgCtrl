@@ -110,7 +110,9 @@ With the page's CPU throttled 4x as a **proxy** for a phone, the main-thread dec
 90.3, p90 3386.2 and max 18497.9; through the worker the `postMessage` call measured max 2.3 and the
 longest block median 5.1, p90 5.5 and max 35.6, one position over a 16.7 ms frame. Chrome's CPU
 throttling applies to the page's thread and not to its workers, so the throttled worker's time to the
-move (median 23.3) is not a phone figure. **No real phone has been measured.**
+move (median 23.3) is not a phone figure. **No real phone has been measured.** Play-tested on a real
+phone, the AI is comfortably usable and the setting for how long it waits between decisions works;
+that is a judgement from play, not a timing, so the figures above remain the only numbers.
 
 The spread is the finding beside the worker: the median decision is well under the bench's
 ~143 ms mean, and the slowest one in ten costs most of a second on a desktop (on these positions,

@@ -1257,9 +1257,11 @@ export default function GameScreen({ deck, opponentDeck, onExit, onHelp, gameOpt
     // Leader abilities are driven from the leader card; a board-target choice is driven
     // from the board + a single Decline button — neither belongs in the action menu.
     const CLICK_HANDLED: Action['type'][] = ['playUnit', 'playEvent', 'playUpgrade', 'playBaseUpgrade', 'attack', 'resourceCard', 'setupResource', 'useLeaderAbility']
-    // A paying step's Credit token is not on the board, so that one answer is left for the menu.
-    const creditPick = (a: Action) => targetChoice?.kind === 'payWith' && a.type === 'acceptChoice' && a.targetInstanceId === undefined
-    const choiceBoardActions = targetChoice ? legal.filter(a => (a.type === 'acceptChoice' || a.type === 'skipTrigger') && a.choiceId === targetChoice.id && !creditPick(a)) : []
+    // An answer with nothing on the board to click is left for the menu: a paying step's Credit token,
+    // and a unique Pilot's upgrade copy ("Defeat the copy on <Vehicle>").
+    const offBoard = targetChoice?.kind === 'payWith' || targetChoice?.kind === 'selectUniqueUnitToDefeat'
+    const menuPick = (a: Action) => offBoard && a.type === 'acceptChoice' && a.targetInstanceId === undefined
+    const choiceBoardActions = targetChoice ? legal.filter(a => (a.type === 'acceptChoice' || a.type === 'skipTrigger') && a.choiceId === targetChoice.id && !menuPick(a)) : []
     // "Play a unit from hand" accepts are clicked on the hand card, not the menu.
     const isHandPlay = (a: Action) => a.type === 'acceptChoice' && a.handIndex !== undefined
     const isPilotPlay = (a: Action) => a.type === 'playUpgrade' && a.piloting === true

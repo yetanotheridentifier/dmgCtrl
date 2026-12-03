@@ -544,6 +544,11 @@ export function describeAction(state: GameState, by: PlayerId, action: Action, o
         return `Defeat the copy${host ? ` on ${host}` : ''}`
       }
       if (choice.kind === 'selectUniqueUnitToDefeat') {
+        const pick = action.optionIndex === undefined ? undefined : choice.upgradeCandidates?.[action.optionIndex]
+        if (pick) {
+          const host = upgradeHostName(state, pick.unitId)
+          return `Defeat the copy${host ? ` on ${host}` : ''}`
+        }
         const target = action.targetInstanceId ? anyUnitName(state, action.targetInstanceId) : undefined
         return `Defeat ${target ?? 'the duplicate'}`
       }

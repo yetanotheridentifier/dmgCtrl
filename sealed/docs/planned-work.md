@@ -393,15 +393,12 @@ extra ids for no extra work: each needs one line in `data/reprints.ts` naming it
 
 Sealed is redesigned for a phone as well as a desktop, as a separate PWA under `/sealed` that may
 merge with the dmgCtrl PWA later. The UI shares the PWA's controls and colour tokens; the engine and
-AI share nothing.
-
-1. **Time the AI on a real phone**: the longest main-thread task per decision, and the time to the
-   AI's move, beside the desktop figures in `experiments.md`. The search runs in a worker; only a
-   desktop with CPU throttling has been measured.
+AI share nothing. Nothing is queued: the AI plays at a usable pace on a real phone
+([experiments.md](experiments.md)), so timing it is not worth a ticket unless play shows otherwise.
 
 ## Deferred
 
-- **npm workspaces for the PWA, Sealed and the proxy.** The three already pin the same vite, vitest,
+- **#1182 npm workspaces for the PWA, Sealed and the proxy.** The three already pin the same vite, vitest,
   TypeScript, React and oxlint, but each has its own lockfile, so every upgrade is done three times.
   Workspaces give one install and one lockfile while each package keeps its own config and scripts,
   and they do not stand in the way of merging the two PWAs later.
@@ -429,7 +426,6 @@ AI share nothing.
   regroup's "when the regroup phase starts" abilities after a unit is handed back, the rest of an attack
   after a rescue). Closing that needs each arrival route to stop and resume around the choice. Worth
   doing only if a play-test shows a case where it changes the outcome.
-- **Per-player unique-symbol rule** (defeat a duplicate).
 - **Suppressing a trigger-ordering prompt where the order cannot matter.** Three of one player's units
   dying together still asks two questions even when all three abilities do the same thing. Two slices
   are suppressed today, both where the property is checkable rather than judged: **indistinguishable**

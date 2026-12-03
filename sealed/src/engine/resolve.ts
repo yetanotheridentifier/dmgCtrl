@@ -2575,9 +2575,12 @@ function resolveAccept(state: GameState, choiceId: string, targetInstanceId?: st
       }
       break
     case 'selectUniqueUnitToDefeat': {
-      // Unique rule for units: defeat the chosen duplicate unit. A third copy is raised again by
-      // `uniqueChecks` as this step ends.
-      if (targetInstanceId && choice.candidates.includes(targetInstanceId)) {
+      // Unique rule for units: defeat the chosen duplicate, a unit picked off the board or a Pilot's
+      // upgrade copy picked by index. A third copy is raised again by `uniqueChecks` as this step ends.
+      const upgradePick = optionIndex === undefined ? undefined : choice.upgradeCandidates?.[optionIndex]
+      if (upgradePick) {
+        next = defeatUpgradeAt(next, upgradePick.unitId, upgradePick.upgradeIndex)
+      } else if (targetInstanceId && choice.candidates.includes(targetInstanceId)) {
         next = defeatUnit(next, targetInstanceId)
         next = checkWin(next)
         if (next.winner !== null) return next
@@ -2735,7 +2738,7 @@ function uniqueChecks(state: GameState): GameState {
   const rest = (state.pendingChoices ?? []).filter(c => !isUniqueDefeat(c))
   let next: GameState = { ...state, pendingChoices: [] }
   const first = state.activePlayer
-  for (const owner of [first, opponentOf(first)]) next = uniqueUpgradeCheck(uniqueUnitCheck(next, owner), owner)
+  for (const owner of [first, opponentOf(first)]) next = uniqueCheck(next, owner)
   const raised = next.pendingChoices ?? []
   if (raised.length === 0 && rest.length === (state.pendingChoices ?? []).length) return state
   const queue = [...raised, ...rest]
@@ -2746,28 +2749,31 @@ function uniqueChecks(state: GameState): GameState {
 const repeated = (ids: string[]): string[] => ids.filter((id, i) => ids.indexOf(id) === i && ids.lastIndexOf(id) !== i)
 
 /**
- * Raise a choice for every unique upgrade title `owner` controls twice or more. An upgrade's
- * controller is its owner (token upgrades aside, and those are never unique), wherever it is attached.
+ * Raise a choice for every unique title `owner` controls twice or more, counting the units and the
+ * upgrades together: a Pilot is one title whether it is a unit or attached with Piloting.
+ *
+ * A title with a unit among its copies is picked off the board (`selectUniqueUnitToDefeat`), its
+ * upgrade copies offered alongside by index; one held only as upgrades keeps the upgrade picker
+ * (`selectUniqueToDefeat`). An upgrade's controller is its owner (token upgrades aside, and those are
+ * never unique), wherever it is attached. A unit that entered play as a copy (Clone) is not unique.
  */
-function uniqueUpgradeCheck(state: GameState, owner: PlayerId): GameState {
-  const instances: UpgradeRef[] = []
+function uniqueCheck(state: GameState, owner: PlayerId): GameState {
+  const units = state.players[owner].units.filter(u => state.cards[u.cardId]?.unique && u.physicalCardId === undefined)
+  const upgrades: UpgradeRef[] = []
   for (const pid of ['player', 'opponent'] as PlayerId[]) {
     for (const u of state.players[pid].units) {
       u.upgrades.forEach((up, i) => {
-        if (up.owner === owner && state.cards[up.cardId]?.unique) instances.push({ unitId: u.instanceId, upgradeIndex: i, cardId: up.cardId })
+        if (up.owner === owner && state.cards[up.cardId]?.unique) upgrades.push({ unitId: u.instanceId, upgradeIndex: i, cardId: up.cardId })
       })
     }
   }
-  return repeated(instances.map(r => r.cardId)).reduce((s, cardId) =>
-    pushChoice(s, { kind: 'selectUniqueToDefeat', id: `unique-${cardId}`, controller: owner, cardId, candidates: instances.filter(r => r.cardId === cardId) }), state)
-}
-
-/** Raise a choice, picked off the board, for every unique unit title `owner` controls twice or more. */
-function uniqueUnitCheck(state: GameState, owner: PlayerId): GameState {
-  // A copy is not unique (Clone), so it neither counts nor can be chosen.
-  const unique = state.players[owner].units.filter(u => state.cards[u.cardId]?.unique && u.physicalCardId === undefined)
-  return repeated(unique.map(u => u.cardId)).reduce((s, cardId) =>
-    pushChoice(s, { kind: 'selectUniqueUnitToDefeat', id: `unique-unit-${cardId}`, controller: owner, cardId, candidates: unique.filter(u => u.cardId === cardId).map(u => u.instanceId) }), state)
+  return repeated([...units.map(u => u.cardId), ...upgrades.map(r => r.cardId)]).reduce((s, cardId) => {
+    const asUnits = units.filter(u => u.cardId === cardId).map(u => u.instanceId)
+    const asUpgrades = upgrades.filter(r => r.cardId === cardId)
+    return pushChoice(s, asUnits.length === 0
+      ? { kind: 'selectUniqueToDefeat', id: `unique-${cardId}`, controller: owner, cardId, candidates: asUpgrades }
+      : { kind: 'selectUniqueUnitToDefeat', id: `unique-unit-${cardId}`, controller: owner, cardId, candidates: asUnits, ...(asUpgrades.length ? { upgradeCandidates: asUpgrades } : {}) })
+  }, state)
 }
 
 /**

@@ -1584,8 +1584,10 @@ function choiceMoves(state: GameState): Action[] {
         break
       }
       case 'selectUniqueUnitToDefeat': {
-        // Unique unit rule: pick which duplicate unit to defeat (board target). Mandatory.
+        // Unique unit rule: pick which duplicate to defeat (a unit on the board, or a Pilot's upgrade
+        // copy by index). Mandatory.
         for (const id of choice.candidates) moves.push({ type: 'acceptChoice', choiceId: choice.id, targetInstanceId: id })
+        choice.upgradeCandidates?.forEach((_, i) => moves.push({ type: 'acceptChoice', choiceId: choice.id, optionIndex: i }))
         break
       }
       case 'mayAttackAnyUnit': {
