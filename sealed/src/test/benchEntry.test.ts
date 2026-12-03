@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { createRequire } from 'node:module'
 
 /**
  * The bench as `npm run bench` starts it: its real entry point, under tsx, in a child process.
@@ -12,11 +12,12 @@ import { resolve } from 'node:path'
  * stop it at import, with a stack, before it could print its usage.
  */
 
-const TSX = resolve(process.cwd(), 'node_modules/.bin/tsx')
+// Resolved, not built from a path: the workspace install puts tsx wherever npm hoists it.
+const TSX_CLI = createRequire(import.meta.url).resolve('tsx/cli')
 
 describe('bench entry point', () => {
   it('starts under Node and reaches its own argument checks', () => {
-    const run = spawnSync(TSX, ['src/bench/main.ts', '--games', '0'], { encoding: 'utf8', timeout: 60_000 })
+    const run = spawnSync(process.execPath, [TSX_CLI, 'src/bench/main.ts', '--games', '0'], { encoding: 'utf8', timeout: 60_000 })
     expect(run.stderr).not.toMatch(/Error/)
     expect(run.stderr).toMatch(/^bench: --games must be a positive integer\nusage: /)
     expect(run.status).toBe(2)

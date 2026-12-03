@@ -13,7 +13,7 @@ Heuristics/MCTS/LLM rungs (T5.2+, E6, E7) are deliberately not built.
 ## Run
 
 ```bash
-npm --prefix sealed install
+npm install                      # at the repository root: sealed is an npm workspace
 npm --prefix sealed run dev      # local dev server
 npm --prefix sealed test         # test suite (also part of root `npm test`)
 npm --prefix sealed run build    # production build → sealed/dist, served at /sealed

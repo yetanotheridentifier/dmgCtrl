@@ -3,7 +3,7 @@
 ## Local development
 
 ```bash
-npm --prefix sealed install        # once
+npm install                        # once, at the repository root: sealed is an npm workspace
 npm --prefix sealed run dev        # dev server (Vite, hot reload, port 5174)
 npm --prefix sealed test           # test suite, minus the simulation tests
 npm --prefix sealed run test:bench # the simulation tests on their own

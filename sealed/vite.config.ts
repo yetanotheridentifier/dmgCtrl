@@ -125,8 +125,8 @@ export default defineConfig({
   },
   resolve: {
     alias: { '@pwa-shared': PWA_SHARED },
-    // The shared files sit under the PWA's tree, so a bare `react` from them would resolve to the
-    // PWA's node_modules: a second React, and the first hook call fails. One copy, this package's.
+    // The shared files sit under the PWA's tree. The workspace install hoists one React to the root,
+    // but should the versions ever part, npm nests a second copy, and the first hook call fails.
     dedupe: ['react', 'react-dom'],
   },
   // The opponent's worker (hooks/opponentWorker.ts) is a module worker, so it is bundled as one. Its

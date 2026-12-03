@@ -38,15 +38,15 @@ The app will appear on your home screen and open full screen without any browser
 
 ### Setup
 
-There are no npm workspaces, so each project installs its own dependencies. All three are needed before `npm test` will run, because it shells into `proxy` and `sealed`.
+`sealed` and `proxy` are npm workspaces of the root package, so one install at the root, from one lockfile, sets up all three. Each package keeps its own config, scripts and build.
 
 ```bash
 gh repo clone yetanotheridentifier/dmgCtrl
 cd dmgCtrl
-npm install --legacy-peer-deps
-npm install --prefix proxy
-npm install --prefix sealed
+npm install
 ```
+
+To add a dependency to one package, name its workspace: `npm install <package> --workspace sealed`.
 
 ### Run locally
 

@@ -58,7 +58,7 @@ The three QA scripts share their browser setup and SWU setup steps in `scripts/q
 
 **One-time setup** (Playwright + Chromium browser binary):
 ```bash
-npm install --legacy-peer-deps
+npm install
 npx playwright install chromium
 ```
 
@@ -89,7 +89,7 @@ Timing can be adjusted via `VISUAL_PAUSE_MS`, `IMAGE_TIMEOUT_MS` and `BACK_PAUSE
 
 **One-time setup** (Playwright + Chromium browser binary):
 ```bash
-npm install --legacy-peer-deps
+npm install
 npx playwright install chromium
 ```
 
@@ -122,7 +122,7 @@ LCP is also captured per run (largest element painted before first interaction).
 
 **One-time setup** (Playwright + Chromium browser binary):
 ```bash
-npm install --legacy-peer-deps
+npm install
 npx playwright install chromium
 ```
 
@@ -162,13 +162,12 @@ Use `--cold` to simulate a first-time user (clears `swu_bases_cache` before each
 
 ## Notes for AI Assistants
 
-- `npm install` requires `--legacy-peer-deps` due to Vite / vite-plugin-pwa version conflict
+- One `npm install` at the root installs the PWA and its two workspaces, `sealed` and `proxy`, from one lockfile
 - The app is designed for **landscape iPhone** — portrait mode is functional but not the primary target
 - swu-db.com blocks direct browser requests (CORS) — all calls go via the Cloudflare Worker proxy at `https://worker.dmgctrl.app`
 - swuapi.com has CORS enabled and can be called directly from the browser
 - Set codes with bases in the data: `SOR` (Spark of Rebellion), `SHD` (Shadows of the Galaxy), `TWI` (Twilight of the Republic), `JTL` (Jump to Lightspeed), `LOF` (Legends of the Force), `SEC` (Secrets of Power), `LAW` (A Lawless Time), `IBH` (Intro Battle: Hoth), `ASH` (Ashes of the Empire), `TS26` (2026 Twin Suns). No set list is hardcoded in the app: sets flow through from the card APIs, so a new set needs no code change
 - The owner's handle is `yetanotheridentifier` — replace in any URLs
-- Tests use `--legacy-peer-deps` in the GitHub Actions install step
 - `vmin` units are used for game screen sizing to work correctly across orientations
 - localStorage cache must be cleared (`localStorage.removeItem('swu_bases_cache')`) when testing data layer changes
 - Always use `npm test` to run tests — `npx vitest run` has a cache glitch causing spurious first-run failures
