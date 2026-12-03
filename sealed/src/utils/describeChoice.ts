@@ -237,8 +237,9 @@ function choiceBody(state: GameState, choice: PendingChoice): DescribePart[] {
     case 'selectUnitToExhaust':
       return ['choose a unit to exhaust']
     case 'selectUnitToDefeat':
-    case 'selectUniqueUnitToDefeat':
       return ['choose a unit to defeat']
+    case 'selectUniqueUnitToDefeat':
+      return [choice.upgradeCandidates?.length ? `you control two copies of ${cardName(state, choice.cardId)}: choose one to defeat` : 'choose a unit to defeat']
     case 'mayLastingBuff': {
       const buff = [choice.power || choice.hp ? `+${choice.power ?? 0}/+${choice.hp ?? 0}` : '', ...(choice.keywords ?? []).map(k => k.name)].filter(Boolean).join(' & ')
       return [`choose a unit to give ${buff || 'a bonus'} this phase`]

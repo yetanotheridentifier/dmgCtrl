@@ -443,6 +443,70 @@ describe('unique unit rule', () => {
   })
 })
 
+describe('the unique rule counts a Pilot as a unit and as an upgrade together', () => {
+  const cards = {
+    ...CARDS,
+    UNIQ_PILOT: card({ id: 'UNIQ_PILOT', type: 'unit', arena: 'ground', cost: 2, power: 2, hp: 2, unique: true, traits: ['PILOT'], piloting: { cost: 1, aspects: [] }, upgradePower: 1, upgradeHp: 1 }),
+    VEH: card({ id: 'VEH', type: 'unit', arena: 'space', cost: 3, power: 3, hp: 3, traits: ['VEHICLE'] }),
+  }
+  const pilotOn = (host: string, owner: PlayerId = 'player') => unit(host, 'VEH', { arena: 'space', upgrades: [{ cardId: 'UNIQ_PILOT', owner, unitCard: true }] })
+  type MixedChoice = { id: string; kind: string; controller: PlayerId; candidates: string[]; upgradeCandidates?: { unitId: string; upgradeIndex: number }[] }
+  const front = (s: GameState) => s.pendingChoices?.[0] as MixedChoice | undefined
+
+  it('playing the Pilot as an upgrade while its unit copy is in play asks which to defeat', () => {
+    const s = state({
+      cards,
+      players: { player: player({ hand: ['UNIQ_PILOT'], resources: ready(2), units: [unit('p1', 'UNIQ_PILOT'), unit('v1', 'VEH', { arena: 'space' })] }), opponent: player() },
+    })
+    const played = resolve(s, { type: 'playUpgrade', handIndex: 0, targetInstanceId: 'v1', piloting: true })
+    expect(played.players.player.units.find(u => u.instanceId === 'v1')!.upgrades.map(u => u.cardId)).toEqual(['UNIQ_PILOT'])
+    expect(front(played)).toMatchObject({ kind: 'selectUniqueUnitToDefeat', controller: 'player', cardId: 'UNIQ_PILOT', candidates: ['p1'], upgradeCandidates: [{ unitId: 'v1', upgradeIndex: 0 }] })
+    // Both copies are on offer: the unit on the board, the upgrade by index.
+    const moves = legalMoves(played).filter(m => 'choiceId' in m && m.choiceId === front(played)!.id)
+    expect(moves).toEqual([
+      { type: 'acceptChoice', choiceId: front(played)!.id, targetInstanceId: 'p1' },
+      { type: 'acceptChoice', choiceId: front(played)!.id, optionIndex: 0 },
+    ])
+    // Defeating the upgrade copy leaves the unit and the Vehicle.
+    const done = resolve(played, { type: 'acceptChoice', choiceId: front(played)!.id, optionIndex: 0 })
+    expect(done.players.player.units.map(u => u.instanceId)).toEqual(['p1', 'v1'])
+    expect(done.players.player.units.find(u => u.instanceId === 'v1')!.upgrades).toEqual([])
+    expect(done.players.player.discard).toContain('UNIQ_PILOT')
+    expect(done.pendingChoices ?? []).toHaveLength(0)
+  })
+
+  it('playing the unit while the Pilot is attached as an upgrade asks too, and the unit can go', () => {
+    const s = state({
+      cards,
+      players: { player: player({ hand: ['UNIQ_PILOT'], resources: ready(2), units: [pilotOn('v1')] }), opponent: player() },
+    })
+    const played = resolve(s, { type: 'playUnit', handIndex: 0 })
+    const c = front(played)!
+    expect(c).toMatchObject({ kind: 'selectUniqueUnitToDefeat', cardId: 'UNIQ_PILOT', upgradeCandidates: [{ unitId: 'v1', upgradeIndex: 0 }] })
+    expect(c.candidates).toHaveLength(1)
+    const done = resolve(played, { type: 'acceptChoice', choiceId: c.id, targetInstanceId: c.candidates[0] })
+    expect(done.players.player.units.map(u => u.instanceId)).toEqual(['v1'])
+    expect(done.players.player.units[0].upgrades.map(u => u.cardId)).toEqual(['UNIQ_PILOT'])
+  })
+
+  it('is per player: the opponent\'s Pilot upgrade does not conflict with your unit copy', () => {
+    const s = state({
+      cards,
+      players: { player: player({ hand: ['UNIQ_PILOT'], resources: ready(2) }), opponent: player({ units: [pilotOn('e1', 'opponent')] }) },
+    })
+    expect(resolve(s, { type: 'playUnit', handIndex: 0 }).pendingChoices ?? []).toHaveLength(0)
+  })
+
+  it('two upgrade copies and no unit copy keep the upgrade picker', () => {
+    const s = state({
+      cards,
+      players: { player: player({ hand: ['UNIQ_PILOT'], resources: ready(2), units: [pilotOn('v1'), unit('v2', 'VEH', { arena: 'space' })] }), opponent: player() },
+    })
+    const played = resolve(s, { type: 'playUpgrade', handIndex: 0, targetInstanceId: 'v2', piloting: true })
+    expect(front(played)).toMatchObject({ kind: 'selectUniqueToDefeat', cardId: 'UNIQ_PILOT' })
+  })
+})
+
 describe('the unique rule is the next thing answered', () => {
   // A choice another ability raises in the same step: the unique defeat must come before it.
   const ask = (id: string, controller: PlayerId): PendingChoice =>

@@ -1942,7 +1942,9 @@ type ChoiceVariant =
   // Unique rule (CR): a player controlling two upgrades with the same title defeats one (their
   // choice). `candidates` are the duplicate instances; picking one defeats it. Mandatory.
   | { kind: 'selectUniqueToDefeat'; id: string; controller: PlayerId; cardId: string; candidates: UpgradeRef[] }
-  | { kind: 'selectUniqueUnitToDefeat'; id: string; controller: PlayerId; cardId: string; candidates: string[] }
+  // `upgradeCandidates`: the same title's copies attached as upgrades (a Pilot played with Piloting),
+  // answered by `optionIndex` rather than a board target.
+  | { kind: 'selectUniqueUnitToDefeat'; id: string; controller: PlayerId; cardId: string; candidates: string[]; upgradeCandidates?: UpgradeRef[] }
   // Attack with any ready unit (Thrawn, Grogu); it gains Restore `restore` for that attack, which is
   // 0 when nothing grants it. Resolved by making the attack on the board — skipping declines it.
   // Mandatory unless `optional`: Thrawn and the attack-granting events print "Attack with a unit",

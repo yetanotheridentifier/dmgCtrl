@@ -890,22 +890,27 @@ triggers, so a new arrival fails until it is classified.
 
 ## Unique rule
 
-A player cannot control two cards with the same unique title. Both checks are keyed by card id
-(a deck's duplicates share one), applied **per controller**, and re-run so three or more copies
-resolve down to one.
+A player cannot control two cards with the same unique title. The check is keyed by card id (a
+deck's duplicates share one, as do printings and listed reprints, which canonicalise onto it), applied
+**per controller**, and re-run so three or more copies resolve down to one.
 
 `uniqueChecks` runs as every step ends in `resolve` (each action and each answer to a choice), after
 the state-based defeat sweep, for both players. That covers every way a second copy arrives, not just
 playing one: a rescue, a guardian leaving play and releasing its captives, taking control of a unit or
 an upgrade, a change of control ending (at regroup too), and an upgrade becoming a unit.
 
-- **Upgrades:** two or more unique upgrades of one card id raises `selectUniqueToDefeat`; you pick one
-  to defeat (mandatory, no cancel, centre-screen overlay). Keyed on the upgrade's `owner`, its
-  controller wherever it is attached, so the opponent's copy does not conflict. A second copy on a
-  base defeats the first without asking (`baseUniqueCheck`).
-- **Units:** two or more units of one unique card id raises `selectUniqueUnitToDefeat` as a
-  **board-target** selection, since the copies may differ in damage and upgrades. A unit that entered
-  play as a copy (Clone) is not unique and is left out.
+A title counts the player's units and upgrades **together**, so a unique Pilot is one title whether it
+is a unit or attached with Piloting. An upgrade's controller is its `owner`, wherever it is attached,
+so the opponent's copy does not conflict. A unit that entered play as a copy (Clone) is not unique and
+is left out. Which choice is raised depends on where the copies are:
+
+- **Any copy is a unit:** `selectUniqueUnitToDefeat`, a **board-target** selection, since the copies
+  may differ in damage and upgrades. A copy attached as an upgrade has nothing of its own to click, so
+  it rides along in `upgradeCandidates`, answered by index and shown as a button naming its host
+  ("Defeat the copy on ...").
+- **Every copy is an upgrade:** `selectUniqueToDefeat`; you pick one to defeat (mandatory, no cancel,
+  centre-screen overlay).
+- **On a base:** a second copy defeats the first without asking (`baseUniqueCheck`).
 
 **The defeat is the next thing answered.** Every duplicated title raises its own choice, and they go to
 the front of the queue, the active player's first. `settleChoiceControl` hands control to the front
