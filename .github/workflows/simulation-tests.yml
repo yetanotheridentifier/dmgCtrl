@@ -37,8 +37,9 @@ jobs:
         with:
           node-version: 24
 
-      - name: Install sealed dependencies
-        run: npm install --prefix sealed --ignore-scripts
+      # At the root: `sealed` is an npm workspace, so its dependencies come from the root lockfile.
+      - name: Install dependencies
+        run: npm install --ignore-scripts
 
       # The heading is ours: Vitest's GitHub reporter hardcodes its own and would otherwise
       # leave an anonymous block that reads like any other suite's. The next step removes that

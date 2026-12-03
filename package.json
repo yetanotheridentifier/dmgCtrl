@@ -3,6 +3,10 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "sealed",
+    "proxy"
+  ],
   "scripts": {
     "identity": "node scripts/buildIdentity.mjs",
     "prepare": "node scripts/buildIdentity.mjs",

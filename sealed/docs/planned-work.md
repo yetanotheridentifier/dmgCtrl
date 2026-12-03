@@ -398,10 +398,6 @@ AI share nothing. Nothing is queued: the AI plays at a usable pace on a real pho
 
 ## Deferred
 
-- **#1182 npm workspaces for the PWA, Sealed and the proxy.** The three already pin the same vite, vitest,
-  TypeScript, React and oxlint, but each has its own lockfile, so every upgrade is done three times.
-  Workspaces give one install and one lockfile while each package keeps its own config and scripts,
-  and they do not stand in the way of merging the two PWAs later.
 - **Merging Sealed into the dmgCtrl PWA**, its docs included. Sealed is a separate PWA for now; the
   option is kept open by copying PWA patterns in the same shape.
 - **#579 an engine record of the effects it applies.** The correct answer to what the log's board

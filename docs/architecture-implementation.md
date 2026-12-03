@@ -422,7 +422,7 @@ Run with `node scripts/inspect-base-data.mjs` to inspect the live merged dataset
 
 Prerequisites:
 - Dev server must be running (`npm run dev`)
-- Playwright and the Chromium browser binary must be installed (one-time setup: `npm install --legacy-peer-deps && npx playwright install chromium`)
+- Playwright and the Chromium browser binary must be installed (one-time setup: `npm install && npx playwright install chromium`)
 
 Run with:
 ```bash
@@ -456,7 +456,7 @@ Scenarios 3 to 5 read `swu_bases_cache` in localStorage to find suitable bases a
 
 Prerequisites:
 - HTTPS dev server must be running (`npm run dev:https`)
-- Playwright and the Chromium browser binary must be installed (one-time setup: `npm install --legacy-peer-deps && npx playwright install chromium`)
+- Playwright and the Chromium browser binary must be installed (one-time setup: `npm install && npx playwright install chromium`)
 
 Run with:
 ```bash

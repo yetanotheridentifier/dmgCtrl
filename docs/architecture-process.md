@@ -55,6 +55,8 @@ test ┘        → preview  (pull request)
 | `preview` | `npm install` (for wrangler) → deploy the same build to a `pr-<number>` Cloudflare Worker, and link it on the pull request |
 | `deploy` | Upload `dist/` to GitHub Pages |
 
+Each `npm install` is one install at the root: `sealed` and `proxy` are npm workspaces, so the root lockfile covers all three packages.
+
 `lint` and `test` are separate jobs and run in parallel; `build` waits for both. Kept apart so one push reports both answers: as steps in a single job, a lint failure stopped the tests from running at all, and the test result only appeared on the next push.
 
 Sealed's simulation tests are not in that `test` job. They play real games to reach their numbers and are CPU-bound, so they get their own workflow (`.github/workflows/simulation-tests.yml`), which runs on pull requests, on pushes to `main`, and nightly. Each job has its own runner, so that costs a runner rather than wall-clock time and it still finishes inside the test job's window. It does not gate deployment. See [sealed/docs/operations.md](../sealed/docs/operations.md) for the reasoning behind each trigger.
