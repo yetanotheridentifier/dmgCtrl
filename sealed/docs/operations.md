@@ -119,7 +119,8 @@ Full guide, output format, data model, the coverage sweep, the generalisation di
 triage, weight tuning and how to add an AI: [ai-benchmark.md](ai-benchmark.md).
 
 `npm run check` is the one-shot validation gate: it regenerates the build identity, then runs the
-tests, `tsc -b` and `oxlint` in sequence, stopping at the first failure. **It runs every test,
+ordinary tests, the simulation tests, `tsc -b` and `oxlint` in sequence, stopping at the first
+failure. **It runs every test,
 including the simulation tests that `npm test` leaves out**, so it stays the honest local gate
 before handing work over.
 
@@ -153,9 +154,14 @@ environment.
 That workflow does not gate deployment. It is not in `deploy.yml`, and `build` waits only on
 `lint` and `test`.
 
-Locally, `npm test` leaves them out so the inner loop stays around 25s, and `npm run check`
-includes them. Both projects share one worker pool, so `check` is about 122s rather than the 126s
-of running them one after the other; the floor is the suite's CPU, not the split.
+Locally, `npm test` leaves them out to keep the inner loop shorter, and `npm run check` runs them as
+a step of their own after it. On an 8-core, 16-thread machine that is about 130s for `npm test` and
+295s for the simulation tests, a little over seven minutes for the whole check.
+
+**At most 8 test files run at once** (`maxTestWorkers` in `vite.config.ts`). The suite is CPU-bound,
+so workers beyond the physical cores only slow each other down: on that machine 15 workers were no
+faster than 8, and tests overran their timeouts. A test that times out only in a full run is a sign
+of contention, so look at what is competing with it before raising its limit.
 
 ### Test environments
 
