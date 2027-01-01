@@ -9,6 +9,7 @@ import { BackIcon, CloseIcon, SearchIcon } from './icons'
 import { Button, IconButton, OptionRow, SelectButton, Sheet } from './shared/controls'
 import { useHoldsUpdate } from './shared/updateHold'
 import { FactionIcon } from './factionIcon'
+import { ShipIcon } from './shipIcon'
 import { FIELD_STYLE } from '../styles/field'
 import { XwingSaveListSheet } from './xwingSaveListSheet'
 import type { XwingPilot } from '../utils/parseXwsText'
@@ -341,7 +342,7 @@ export default function XwingListBuilder({ editing, start, side, onBack, onSaved
         </div>
         <Sheet open={shipSheet} title="Ship" onClose={() => setShipSheet(false)}>
           {ships.map(s => (
-            <OptionRow key={s.ship} title={s.name} detail={shipCount(s.ship) > 0 ? `${shipCount(s.ship)} in list` : undefined} selected={s.ship === shownShip?.ship} onClick={() => chooseShip(s.ship)} />
+            <OptionRow key={s.ship} icon={<ShipIcon ship={s.ship} />} title={s.name} detail={shipCount(s.ship) > 0 ? `${shipCount(s.ship)} in list` : undefined} selected={s.ship === shownShip?.ship} onClick={() => chooseShip(s.ship)} />
           ))}
         </Sheet>
         {saveSheet}
@@ -361,7 +362,8 @@ export default function XwingListBuilder({ editing, start, side, onBack, onSaved
               const selected = s.ship === shownShip?.ship
               return (
                 <button key={s.ship} type="button" aria-pressed={selected} onClick={() => chooseShip(s.ship)} style={rowStyle(selected)}>
-                  <span>{s.name}</span>
+                  <ShipIcon ship={s.ship} size={28} />
+                  <span style={{ flex: 1 }}>{s.name}</span>
                   {n > 0 && <span style={countStyle}>{selected ? `${n} in list` : n}</span>}
                 </button>
               )

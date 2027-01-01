@@ -1,0 +1,11 @@
+/* Ship silhouettes: the xwing-miniatures ship font (MIT, see data/xwing-miniatures-ships.LICENSE). */
+@font-face {
+  font-family: 'xwing-miniatures-ships';
+  src: url('../data/xwing-miniatures-ships.ttf') format('truetype');
+  font-display: block;
+}
+
+/* Drawn from the attribute, so the character is never part of the row's text. */
+.ship-icon::before {
+  content: attr(data-glyph);
+}
