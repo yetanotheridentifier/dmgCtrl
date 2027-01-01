@@ -216,6 +216,11 @@ describe('card data corrections — wrong source values overridden', () => {
     expect(c.cost).toBe(5)
   })
 
+  it('corrects Yellow Aces Bomber (ASH_253) to its printed 2 power (source ships 3)', () => {
+    const c = normaliseCard({ Set: 'ASH', Number: '253', Name: 'Yellow Aces Bomber', Type: 'Unit', Cost: '3', Power: '3', HP: '4', Arenas: ['Space'] })
+    expect([c.power, c.hp]).toEqual([2, 4])
+  })
+
   it('leaves cards without a correction entry on their source values', () => {
     const c = normaliseCard({ Set: 'ASH', Number: '999', Name: 'Uncorrected', Type: 'Unit', Cost: '4', Arenas: ['Ground'] })
     expect(c.cost).toBe(4)
