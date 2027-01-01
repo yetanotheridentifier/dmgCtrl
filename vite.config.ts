@@ -49,7 +49,7 @@ export const PWA_MANIFEST: Partial<ManifestOptions> = {
  * default patterns stop at js, css and html. Base card art comes from the CDN and is not here.
  */
 export const PWA_WORKBOX: Partial<VitePWAOptions['workbox']> = {
-  globPatterns: ['**/*.{js,css,html,png,svg}'],
+  globPatterns: ['**/*.{js,css,html,png,svg,ttf}'],
   // The sealed app lives under /sealed as a separate build, and the tiers page at /tiers is a page
   // of its own: the PWA's service worker must not rewrite their navigations to the PWA index.
   navigateFallbackDenylist: [/^\/sealed/, /^\/tiers(\/|$)/],

@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import XwingGameScreen from '../components/xwingGameScreen'
 import { useOrientation } from '../hooks/useOrientation'
+import { SHIP_GLYPHS } from '../data/shipGlyphs'
 
 // The redesigned game screen: three columns, whole-tile ships, the centre panel by phase, the log
 // drawer, the round-and-timer sheet, and game over with Rematch, One more round and New setup.
@@ -104,6 +105,17 @@ describe('ship tiles', () => {
     await user.click(tile)
     expect(screen.getByTestId('opponent-ship-btn-0')).toHaveTextContent('Destroyed')
     expect(screen.getByTestId('player-score')).toHaveTextContent('12')
+  })
+
+  it('shows each ship\'s silhouette, in full-width rows and paired tiles, and keeps it when destroyed', async () => {
+    const { user } = renderGame({ playerPilots: [...MINE, ACADEMY, ACADEMY] })
+    const silhouette = (id: string) => screen.getByTestId(id).querySelector('[data-glyph]')
+    expect(silhouette('opponent-ship-btn-0')).toHaveAttribute('data-glyph', SHIP_GLYPHS.tieadvancedx1)
+    expect(silhouette('player-ship-btn-4')).toHaveAttribute('data-glyph', SHIP_GLYPHS.tielnfighter)
+    await user.click(screen.getByRole('button', { name: 'Start game' }))
+    await user.click(screen.getByTestId('opponent-ship-btn-0'))
+    await user.click(screen.getByTestId('opponent-ship-btn-0'))
+    expect(silhouette('opponent-ship-btn-0')).toHaveAttribute('data-glyph', SHIP_GLYPHS.tieadvancedx1)
   })
 
   it('shows each ship\'s faction symbol before its name, from the pilot', () => {
