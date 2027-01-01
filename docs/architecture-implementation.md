@@ -92,7 +92,7 @@ src/
     rotatedCards.ts         Lookup table of hyperspace card numbers that require 90° rotation correction
 
   data/
-    xwaCards.ts             Generated XWA card table — `xwaPilots: Record<string, XwaPilot>` (734 pilots keyed by full XWS id, e.g. `lukeskywalker`, `lukeskywalker-battleofyavin`; each has YASB's display `name`, `ship` and `faction` XWS ids, current XWA `points`, `loadout` when YASB has one, `unique`, `limit` (per-squad cap from the card or the XWA restricted list) and YASB's numeric `yasbId`) and `xwaShips: Record<string, string>` (ship XWS id → display name, plus `upsilonclassshuttle`, the xwing-data2 id other builders export); written by `scripts/generate-xwing-data.mjs` from a pinned raithos/xwing commit; do not edit by hand
+    xwaCards.ts             Generated XWA card table — `xwaPilots: Record<string, XwaPilot>` (757 pilots keyed by full XWS id, e.g. `lukeskywalker`, `lukeskywalker-battleofyavin`; each has YASB's display `name`, `ship` and `faction` XWS ids, current XWA `points`, `loadout` when YASB has one, `unique`, `limit` (per-squad cap from the card or the XWA restricted list) and YASB's numeric `yasbId`) and `xwaShips: Record<string, string>` (ship XWS id → display name, plus `upsilonclassshuttle`, the xwing-data2 id other builders export); written by `scripts/generate-xwing-data.mjs` from a pinned raithos/xwing commit; do not edit by hand
     factionGlyphs.ts        `FACTION_GLYPHS`: each XWS faction's symbol as an SVG path and viewBox, the xwing-miniatures font's glyph outlines (Resistance is the rebel-outline glyph) as drawn on the list-builder design; font units with y up, so drawn with `scale(1,-1)`
 
   utils/

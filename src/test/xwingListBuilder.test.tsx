@@ -325,7 +325,7 @@ describe('XwingListBuilder', () => {
 
   it('an edited list over 50 at today\'s costs says the costs have changed', () => {
     renderBuilder({ editing: { ...SWARM, pilots: [...SWARM.pilots.slice(0, 6), p('blacksquadronace', 3), p('obsidiansquadronpilot')] } })
-    expect(status()).toHaveTextContent('4 points over (46–50): costs have changed')
+    expect(status()).toHaveTextContent('5 points over (46–50): costs have changed')
   })
 
   it('Back while editing, with the list as saved, leaves the builder without asking', async () => {

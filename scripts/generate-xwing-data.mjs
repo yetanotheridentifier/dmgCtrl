@@ -18,7 +18,7 @@ import coffee from 'coffeescript'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
-export const YASB_COMMIT = 'f598bb5d12b703f2c7f4f235c5d63b9ad9d22c8c'
+export const YASB_COMMIT = '9bd26daac752e9d2cc957c2dc61ac9129118414b'
 const SOURCE_URL = `https://raw.githubusercontent.com/raithos/xwing/${YASB_COMMIT}/coffeescripts/content/cards-common.coffee`
 const OUTPUT = resolve(__dirname, '..', 'src', 'data', 'xwaCards.ts')
 
