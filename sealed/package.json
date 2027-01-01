@@ -15,7 +15,7 @@
     "test:watch": "vitest",
     "bench": "node scripts/buildIdentity.mjs && tsx src/bench/main.ts",
     "tune": "node scripts/buildIdentity.mjs && tsx src/bench/tune.ts",
-    "check": "node scripts/buildIdentity.mjs && vitest run && tsc -b && oxlint --max-warnings 0"
+    "check": "npm test && npm run test:bench && tsc -b && npm run lint"
   },
   "dependencies": {
     "dexie": "^4.4.4",
