@@ -225,6 +225,21 @@ describe('useXwingLists', () => {
     expect(stored).toHaveLength(0)
   })
 
+  // --- repriceList ---
+
+  it('repriceList replaces only the pilots, persists, and is not counted as a list saved', () => {
+    const { result } = renderHook(() => useXwingLists(), { wrapper: XwingListsProvider })
+    act(() => { result.current.saveList('Squad A', PILOTS_A, 'scumandvillainy') })
+    act(() => { result.current.saveList('Squad B', PILOTS_B) })
+    const [before, other] = result.current.lists
+    mockOnXwingListSaved.mockClear()
+    const pilots = PILOTS_A.map(p => ({ ...p, points: p.points + 1 }))
+    act(() => { result.current.repriceList(before.id, pilots) })
+    expect(result.current.lists).toEqual([{ ...before, pilots }, other])
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual([{ ...before, pilots }, other])
+    expect(mockOnXwingListSaved).not.toHaveBeenCalled()
+  })
+
   // --- Shared store ---
 
   it('every consumer under one provider sees the same lists', () => {

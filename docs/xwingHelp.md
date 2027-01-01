@@ -76,7 +76,13 @@ Each saved list shows its faction symbol, name, points, ship count, faction and 
 - **Rename**: edit the name in place, then **Save name** or **Cancel**. A name already used by another list is not accepted.
 - **Delete**: asks you to confirm, naming the list.
 
-Points totals on Squad Lists and setup are the costs the list was saved with. They do not update when pilot points change until you edit and save the list. A tournament keeps its own copy of each list, so editing or deleting a saved list does not change a tournament under way.
+Points totals on Squad Lists and setup are the costs the list was saved with. When pilot points have changed since, the list says so under its total, such as "Points changed · now 53, 3 over 50":
+
+- **Update points** saves the list at today's costs. Setup works out the deficit from the saved total, so update a list before playing it.
+- A list over 50 or under 46 at today's costs is marked in red, and stays marked until you **Edit** it back to 46 to 50.
+- A pilot the app doesn't know keeps the points it was saved with.
+
+A tournament keeps its own copy of each list, so editing or deleting a saved list does not change a tournament under way.
 
 ## Game
 
