@@ -6,6 +6,7 @@ import {
   factionShips,
   listFaction,
   listProblems,
+  pointsCheck,
   pilotProblems,
   saveStatus,
 } from '../utils/xwingListRules'
@@ -149,6 +150,47 @@ describe('xwingListRules', () => {
     const stale = { name: 'howlrunner', ship: 'tielnfighter', points: 99 }
     const unknown = { name: 'notapilot', ship: 'tielnfighter', points: 7 }
     expect(atCurrentCost([stale, unknown])).toEqual([p('howlrunner'), unknown])
+  })
+
+  // --- A saved list against today's costs ---
+
+  const kanan = p('kananjarrus')
+  const miranda = p('mirandadoni')
+  const lothal = p('lothalrebel')
+  const sum = (...ps: XwingPilot[]) => ps.reduce((n, x) => n + x.points, 0)
+
+  it('a list at today\'s costs is unchanged', () => {
+    expect(pointsCheck([kanan, miranda, lothal])).toEqual({ changed: false, message: null, illegal: false })
+  })
+
+  it('a list whose costs moved gives its total now', () => {
+    const now = sum(kanan, miranda, lothal)
+    expect(pointsCheck([{ ...kanan, points: kanan.points - 1 }, miranda, lothal]))
+      .toEqual({ changed: true, message: `Points changed · now ${now}`, illegal: false })
+  })
+
+  it('a list whose changes cancel out is still changed, at the same total', () => {
+    const now = sum(kanan, miranda, lothal)
+    expect(pointsCheck([{ ...kanan, points: kanan.points - 1 }, { ...miranda, points: miranda.points + 1 }, lothal]))
+      .toEqual({ changed: true, message: `Points changed · still ${now}`, illegal: false })
+  })
+
+  it('a list now over 50, or under 46, says by how much', () => {
+    const over = [{ ...kanan, points: kanan.points - 1 }, miranda, lothal, p('cavernangelszealot')]
+    const now = sum(kanan, miranda, lothal, p('cavernangelszealot'))
+    expect(pointsCheck(over)).toEqual({ changed: true, message: `Points changed · now ${now}, ${now - 50} over 50`, illegal: true })
+    const low = sum(kanan, miranda)
+    expect(pointsCheck([{ ...kanan, points: kanan.points + 1 }, miranda]))
+      .toEqual({ changed: true, message: `Points changed · now ${low}, ${46 - low} under 46`, illegal: true })
+  })
+
+  it('a list over 50 at the costs it was saved with is still marked', () => {
+    const list = [kanan, miranda, lothal, p('cavernangelszealot')]
+    expect(pointsCheck(list)).toEqual({ changed: false, message: `${sum(...list) - 50} over 50`, illegal: true })
+  })
+
+  it('a pilot missing from the table keeps its saved points and flags nothing', () => {
+    expect(pointsCheck([{ name: 'notapilot', ship: 'x', points: 2 }, kanan, miranda, lothal])).toEqual({ changed: false, message: null, illegal: false })
   })
 
   // --- Default name ---
