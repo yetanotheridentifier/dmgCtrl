@@ -24,8 +24,9 @@ import {
  *
  * These are the positions where the search that read everything is known to change its move, so the
  * file is quick enough to run on every push, and it asserts that the control still does: positions
- * that could not show a leak would pass whatever the bot read. `aiHiddenInformationCorpus.test.ts`
- * asks the same of a wider sample and of every registered bot.
+ * that could not show a leak would pass whatever the bot read. Three more files
+ * ask the same at a size that takes minutes: `aiHiddenInformationMirror` and `aiHiddenInformationCoverage`
+ * of a wider sample, and `aiHiddenInformationRegistry` of every registered bot.
  */
 
 /**

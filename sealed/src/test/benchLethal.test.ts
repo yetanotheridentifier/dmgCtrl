@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { runLethal, GATE_VARIANTS, type LethalReport, type GateRow } from '../bench/lethal'
-import { DEFAULT_LETHAL_GATE } from '../ai/lethal'
+import { benchDeckSet } from '../bench/decks'
+import { runCorpus } from '../bench/gameRun'
+import { DEFAULT_LETHAL_GATE, hasLethal } from '../ai/lethal'
+import { beamAi } from '../ai/greedyAi'
+import { legalMoves } from '../engine/legalMoves'
 import '../engine/cardDefinitions'
 
 /** The row for the gate the bot actually runs. Always first, so a reader meets the baseline first. */
@@ -97,26 +101,41 @@ describe('runLethal', () => {
     expect(report.solverNodes).toBeGreaterThan(0)
   })
 
+  it('searches at the depth and budget it is given', () => {
+    const given = runLethal({ gamesPerDeck: 1, seed: 4242, deckLimit: 1, stepCeiling: 20, solverDepth: 2, solverNodes: 500, oracleSamples: 0 })
+    expect([given.solverDepth, given.solverNodes]).toEqual([2, 500])
+    expect(given.nodes.maxNodes).toBeLessThanOrEqual(500)
+  })
+
   /**
    * More depth cannot find less lethal, provided the node budget is not what is binding. That proviso
-   * is the point: if a deeper run reports FEWER lethal positions, the budget bound the search rather
-   * than the depth, and the whole sweep would be measuring the rail again (as the #410 screen did).
+   * is the point: if a deeper search misses a line a shallower one found, the budget bound the search
+   * rather than the depth, and the whole sweep would be measuring the rail again (as the #410 screen did).
+   *
+   * **Asked of each position, not of the totals**, so a line lost on one board cannot be hidden by a
+   * line gained on another. It also means the deeper search runs only where the shallower one found a
+   * line: nowhere else can it find less, and proving there is no line at depth 4 is nearly all the cost.
    */
-  it('finds at least as much lethal at greater depth', () => {
-    // The proviso has to be ENFORCED, not just stated. Both arms ran on the default 4000-node rail,
-    // which depth 2 never exhausts and depth 4 routinely does, so the assertion held only while the
-    // corpus happened to stay clear of it. It stopped holding the moment the bot generating the corpus
-    // changed, and the failure said "depth found less" when the truth was "the rail bound the deeper
-    // search". A budget neither depth can exhaust makes depth the only difference between the arms.
-    //
-    // **It takes 50x the default to stop binding**, not a little headroom: at 40,000 the deeper search
-    // still reports less, and only 200,000 makes depth 4 monotone over depth 2 here.
-    const solverNodes = 200_000
-    const shallow = runLethal({ gamesPerDeck: 1, seed: 4242, deckLimit: 2, solverDepth: 2, solverNodes, oracleSamples: 0 })
-    const deep = runLethal({ gamesPerDeck: 1, seed: 4242, deckLimit: 2, solverDepth: 4, solverNodes, oracleSamples: 0 })
-    const found = (r: typeof shallow): number => r.lethal.attacksOnly + r.lethal.searchOnly
-    expect(found(deep)).toBeGreaterThanOrEqual(found(shallow))
-  }, 240_000)
+  it('finds at greater depth every line it finds at less', () => {
+    // The proviso has to be ENFORCED, not just stated: on the default 4000-node rail depth 2 never runs
+    // out and depth 4 routinely does. **It takes 50x the default to stop binding**, not a little
+    // headroom: at 40,000 the deeper search still reported less over this corpus.
+    const nodes = 200_000
+    const { decks, cardDb } = benchDeckSet('coverage', 4242)
+    let found = 0
+    const lost: string[] = []
+    // The corpus `report` is measured on: the same decks and seed, with the same bot on both seats.
+    const corpus = runCorpus(decks.slice(0, 2), { gamesPerDeck: 1, seed: 4242 }, s => {
+      if (legalMoves(s).length > 0 && hasLethal(s, s.activePlayer, { depth: 2, nodes })) {
+        found++
+        if (!hasLethal(s, s.activePlayer, { depth: 4, nodes })) lost.push(`round ${s.round}, ${s.activePlayer}`)
+      }
+      return beamAi(s)
+    }, cardDb)
+    expect(corpus.games).toBe(report.games)
+    expect(found, 'a corpus with no lethal would assert nothing').toBeGreaterThan(0)
+    expect(lost).toEqual([])
+  }, 120_000)
 
   /**
    * The gate exists to avoid spending 39 ms a call, or 798 ms once the node budget is raised far

@@ -207,13 +207,18 @@ describe('deck populations', () => {
   })
 
   it('lets the term and lethal corpora play any population', () => {
-    const terms = runTerms({ gamesPerDeck: 1, seed: 4242, decks: 'mirror', weights: ['saturation'] })
+    // Which population is played, not what is measured on it, so the game is cut short: both analyses
+    // search at every decision, and a whole game of that is a minute each.
+    const opening = { gamesPerDeck: 1, seed: 4242, decks: 'mirror', stepCeiling: 20 } as const
+    const terms = runTerms({ ...opening, weights: ['saturation'] })
     expect(terms.decks).toBe('mirror')
     expect(terms.games).toBe(1)
-    const lethal = runLethal({ gamesPerDeck: 1, seed: 4242, decks: 'mirror', oracleSamples: 0 })
+    expect(terms.decisions).toBeGreaterThan(0)
+    const lethal = runLethal({ ...opening, oracleSamples: 0 })
     expect(lethal.decks).toBe('mirror')
     expect(lethal.games).toBe(1)
-  }, 240_000)
+    expect(lethal.decisions).toBeGreaterThan(0)
+  }, 30_000)
 
   it('lets the generalisation harness play any population', () => {
     const report = runGeneralisation({ gamesPerDeck: 2, seed: 5, aiA: 'random', aiB: 'random', decks: 'mirror' })

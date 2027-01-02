@@ -86,18 +86,16 @@ const PWA_SHARED = fileURLToPath(new URL('../src/components/shared', import.meta
 
 /**
  * Tests that play real games to get their numbers, rather than asserting against a fixture.
- * Seven files, about 254s of the suite's ~350s of CPU, and the run is CPU-bound in CI, so they
- * are the difference between a five-minute pipeline and a two-and-a-half-minute one.
- *
- * They run as the `sealed-bench` project, nightly rather than per push. Their samples are
+ * They are most of the suite's CPU, and the run is CPU-bound in CI, so they run as the `sealed-bench`
+ * project, in a workflow of its own that does not gate a deploy. Files run side by side and the tests
+ * in one file do not, so a file here is best kept well under two minutes. Their samples are
  * deliberately not trimmed to make them fit: these measure rates over simulated games, and a
  * smaller sample widens the interval until the test stops meaning anything.
  *
- * The trade is that a regression here is caught that night rather than on the pull request.
  * Most guard the bench harness, which is tooling. `choicePrompt` is the exception and is
  * user-facing: it plays the coverage decks to reach every kind of prompt. So is
- * `aiHiddenInformationCorpus`, which holds the bot to reading nothing its seat cannot see, and
- * for that reason has a per-push counterpart (`aiHiddenInformation`) on a handful of positions.
+ * the three `aiHiddenInformation` files, which hold the bot to reading nothing its seat cannot see, and
+ * for that reason have a counterpart in the `test` job (`aiHiddenInformation`) on a handful of positions.
  */
 const SIMULATION_TESTS = [
   'src/test/benchLethal.test.ts',
@@ -108,7 +106,9 @@ const SIMULATION_TESTS = [
   'src/test/aiShieldedSentinelReport.test.ts',
   'src/test/aiWeightScale.test.ts',
   'src/test/lockoutDecksPlay.test.ts',
-  'src/test/aiHiddenInformationCorpus.test.ts',
+  'src/test/aiHiddenInformationMirror.test.ts',
+  'src/test/aiHiddenInformationCoverage.test.ts',
+  'src/test/aiHiddenInformationRegistry.test.ts',
 ]
 
 /**
