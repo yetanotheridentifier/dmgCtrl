@@ -365,6 +365,34 @@ describe('Oppo Rancisis (LOF_105): he gains what another friendly unit has', () 
     const s = oppo([unit('f', 'AMBUSHER'), unit('g', 'GRD')])
     expect(unitHasKeyword(s, U(s, 'g'), 'Ambush')).toBe(false)
   })
+
+  // Both copies are in play until the unique rule's choice is answered, and each reads the other.
+  describe('with a second copy of him in play', () => {
+    it('neither gains anything from the pair alone', () => {
+      const s = oppo([unit('o2', 'LOF_105')])
+      expect(names(s, 'o')).toEqual([])
+      expect(names(s, 'o2')).toEqual([])
+    })
+
+    it('both gain what a third unit has, and one gains what an upgrade gives the other', () => {
+      const third = oppo([unit('o2', 'LOF_105'), unit('f', 'AMBUSHER')])
+      expect(names(third, 'o')).toEqual(['Ambush'])
+      expect(names(third, 'o2')).toEqual(['Ambush'])
+      const upgraded = oppo([unit('o2', 'LOF_105', { upgrades: [{ cardId: 'SENT_UP', owner: 'player' }] })])
+      expect(unitHasKeyword(upgraded, U(upgraded, 'o'), 'Sentinel')).toBe(true)
+    })
+
+    it('playing him again raises the unique rule, and the copy left still gains keywords', () => {
+      const s = board({ hand: ['LOF_105'], resources: ready(20), leader: undeployed('PLAIN_L'), units: [unit('o', 'LOF_105'), unit('f', 'AMBUSHER')] })
+      const played = resolve(s, { type: 'playUnit', handIndex: 0 })
+      expect(choice(played)).toMatchObject({ kind: 'selectUniqueUnitToDefeat', cardId: 'LOF_105' })
+      const settled = accept(played, { targetInstanceId: 'o' })
+      const left = settled.players.player.units.filter(u => u.cardId === 'LOF_105')
+      expect(left).toHaveLength(1)
+      expect(left[0].instanceId).not.toBe('o')
+      expect(unitHasKeyword(settled, left[0], 'Ambush')).toBe(true)
+    })
+  })
 })
 
 // ── JTL_047 Admiral Yularen ───────────────────────────────────────────────────────────────────

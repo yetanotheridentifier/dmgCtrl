@@ -11883,9 +11883,9 @@ registerCard('JTL_053', { // The Ghost
  * Oppo Rancisis gains each of seven keywords while another friendly unit has it, and Raid 2 or
  * Restore 2 (his own numeral, not theirs) while another has Raid or Restore. Read through
  * `nonAuraKeywordNames`, which is the same boundary an aura reads its target across: what another
- * unit has only from an aura does not reach him, and nothing here can re-enter the aura pass. He is
- * unique and reads only FRIENDLY units, so the one cycle his own hook could make is himself, and he
- * leaves himself out.
+ * unit has only from an aura does not reach him, and nothing here can re-enter the aura pass. He leaves
+ * himself out. A second copy of him, in play until the unique rule is answered, reads him back, which
+ * `nonAuraKeywords` breaks: the pair gain nothing from each other's gaining.
  */
 const OPPO_UNVALUED = ['Ambush', 'Grit', 'Hidden', 'Overwhelm', 'Saboteur', 'Sentinel', 'Shielded']
 registerCard('LOF_105', { // Oppo Rancisis

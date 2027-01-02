@@ -125,12 +125,26 @@ function baseKeywordList(state: GameState, unit: UnitState, ctx?: StatModContext
  * target, to count or scale them (Gallius Rax, Marchion Ro), or about its own source, to lend them
  * on (The Ghost). `unitKeywords` there would recurse back through the aura pass, and a scaling aura
  * would go on to double its own contribution.
+ *
+ * Two units whose conditional keywords read each other (two copies of Oppo Rancisis, until the unique
+ * rule is answered) would recurse for ever, so a nested request for a unit in flight answers from its
+ * printed sources, as `unitKeywords` does. The ids are held apart from `computingKeywords`, because an
+ * aura rightly asks this of the very unit `unitKeywords` is computing.
  */
 export function nonAuraKeywords(state: GameState, unit: UnitState): KeywordInstance[] {
-  const suppressed = suppressedKeywordsOf(state, unit)
-  const base = baseKeywordList(state, unit)
-  return withKeywordSwaps(state, unit, suppressed.size > 0 ? base.filter(k => !suppressed.has(k.name)) : base)
+  if (computingNonAuraKeywords.has(unit.instanceId)) return withKeywordSwaps(state, unit, printedKeywordList(state, unit))
+  computingNonAuraKeywords.add(unit.instanceId)
+  try {
+    const suppressed = suppressedKeywordsOf(state, unit)
+    const base = baseKeywordList(state, unit)
+    return withKeywordSwaps(state, unit, suppressed.size > 0 ? base.filter(k => !suppressed.has(k.name)) : base)
+  } finally {
+    computingNonAuraKeywords.delete(unit.instanceId)
+  }
 }
+
+/** Instance ids {@link nonAuraKeywords} is currently computing. */
+const computingNonAuraKeywords = new Set<string>()
 
 /** Distinct keyword names a unit has from non-aura sources. See {@link nonAuraKeywords}. */
 export function nonAuraKeywordNames(state: GameState, unit: UnitState): Set<string> {
