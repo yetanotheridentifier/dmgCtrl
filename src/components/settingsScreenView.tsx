@@ -13,13 +13,14 @@ const START_SCREENS: { value: StartScreen; label: string }[] = [
   { value: 'gameSelect', label: 'Game select' },
   { value: 'swu', label: 'Star Wars: Unlimited' },
   { value: 'xwing', label: 'X-Wing' },
+  { value: 'killteam', label: 'Kill Team' },
 ]
 
-const SETUP_NAMES: Record<Game, string> = { swu: 'SWU setup', xwing: 'X-Wing setup' }
+const OPENS_NAMES: Record<Game, string> = { swu: 'SWU setup', xwing: 'X-Wing setup', killteam: 'Kill Team' }
 
 // Last game played says where it leads now, as that changes with each game.
 const lastGameDetail = (lastGame: Game | null) => lastGame
-  ? `Opens ${SETUP_NAMES[lastGame]}, the game you played last`
+  ? `Opens ${OPENS_NAMES[lastGame]}, the game you played last`
   : 'Opens game select until you play a game'
 
 const FORCE_TOKENS: { value: ForceTokenDisplay; label: string }[] = [
@@ -150,9 +151,9 @@ export default function SettingsScreenView(props: Props) {
     </div>
   )
 
-  // Opened from a game, General and that game's group; from game select, every group.
-  const showSwu = props.game !== 'xwing'
-  const showXwing = props.game !== 'swu'
+  // Opened from a game, General and that game's group (Kill Team has none); from game select, every group.
+  const showSwu = !props.game || props.game === 'swu'
+  const showXwing = !props.game || props.game === 'xwing'
 
   return (
     <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: isPortrait ? '14px' : '12px', color: 'var(--color-text-primary)' }}>
@@ -170,7 +171,7 @@ export default function SettingsScreenView(props: Props) {
             {general}
             {showSwu && showXwing && xwing}
           </div>
-          <div data-testid="settings-right">{showSwu ? swu : xwing}</div>
+          <div data-testid="settings-right">{showSwu ? swu : showXwing && xwing}</div>
         </div>
       )}
       <Sheet open={startSheetOpen} title="Start screen" onClose={() => setStartSheetOpen(false)}>

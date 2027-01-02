@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
 import AppScreenLayout from './layout/appScreenLayout'
-import { BackIcon, DotsIcon, LogIcon } from './icons'
-import TimerDisplay from './shared/timerDisplay'
 import { LogDrawer } from './shared/logDrawer'
-import { Button, IconButton, SegmentedControl, Sheet, Stepper } from './shared/controls'
+import { Button, SegmentedControl, Sheet } from './shared/controls'
+import { BigButton, Breakdown, GameColumns, ResultBanner, ScoreTiles, TimerSheet, type BreakdownRow } from './shared/gameColumns'
+import { MUTED_CAPS, PANEL_BLOCK } from '../styles/gamePanel'
 import type { HistoryEntry } from '../hooks/useGameHistory'
 import type { Initiative } from '../hooks/useInitiative'
 import { halfPoints, type ShipEntry } from '../utils/shipRoster'
@@ -105,10 +105,6 @@ function getDisabledPlayerValues(scenario: string | undefined, opponentSelected:
 
 const PRE_GAME_HINT = 'Tap a ship to damage it; tap again or long-press to destroy'
 const LONG_PRESS_MS = 400
-
-const CAPS: React.CSSProperties = { fontSize: '11px', letterSpacing: '0.14em', color: 'var(--color-accent)' }
-const MUTED_CAPS: React.CSSProperties = { fontSize: '11px', letterSpacing: '0.1em', color: 'var(--color-text-muted)' }
-const PANEL_BLOCK: React.CSSProperties = { borderRadius: '12px', background: 'var(--color-surface)' }
 
 // The symbol before a ship's name: its faction's, or the dmgCtrl mark once it is destroyed.
 const NAME_LEAD: React.CSSProperties = { verticalAlign: '-2px', marginRight: '6px' }
@@ -276,16 +272,6 @@ const counterStyle = (disabled: boolean): React.CSSProperties => ({
   cursor: disabled ? 'default' : 'pointer',
 })
 
-function ScoreTile({ side, score, first }: { side: 'player' | 'opponent'; score: number; first: boolean }) {
-  return (
-    <div data-testid={`${side}-score-tile`} style={{ ...PANEL_BLOCK, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', padding: '6px 0' }}>
-      <span style={CAPS}>{side === 'player' ? 'YOU' : 'OPP'}</span>
-      <span data-testid={`${side}-score`} style={{ fontSize: '30px', fontWeight: 300, lineHeight: 1 }}>{score}</span>
-      <span style={{ ...MUTED_CAPS, fontSize: '10px', minHeight: '12px' }}>{first ? 'FIRST' : ''}</span>
-    </div>
-  )
-}
-
 function choiceStyle(selected: boolean, disabled: boolean): React.CSSProperties {
   return {
     flex: 1,
@@ -339,40 +325,6 @@ function MissionPoints({ round, scenario, alreadyScored, pendingPlayer, pendingO
   )
 }
 
-function BigButton({ testId, title, subtitle, onClick }: { testId: string; title: string; subtitle?: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      data-testid={testId}
-      onClick={onClick}
-      style={{
-        flex: 1,
-        minHeight: '48px',
-        padding: '0 4px',
-        border: 'none',
-        borderRadius: '14px',
-        background: 'var(--color-accent)',
-        color: 'var(--color-on-accent)',
-        fontFamily: 'inherit',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: '2px',
-        cursor: 'pointer',
-        WebkitTapHighlightColor: 'transparent',
-      }}
-    >
-      {/* One line, so the button keeps its height in the narrowest panel. */}
-      <span style={{ fontSize: '20px', fontWeight: 600, whiteSpace: 'nowrap' }}>{title}</span>
-      {subtitle && <span style={{ fontSize: '12px' }}>{subtitle}</span>}
-    </button>
-  )
-}
-
-const RESULT_TEXT = { win: 'Game won', loss: 'Game lost', draw: 'Draw' }
-const RESULT_COLOUR = { win: 'var(--color-success)', loss: 'var(--color-error)', draw: 'var(--color-text-primary)' }
-
 function reasonText(reason: GameOverReason | null, round: number): string | null {
   if (reason === 'time') return `Time ran out in round ${round}`
   if (reason === 'rounds') return `Round ${round} finished`
@@ -381,31 +333,12 @@ function reasonText(reason: GameOverReason | null, round: number): string | null
   return null
 }
 
-function Breakdown({ player, opponent, result }: { player: ScoreBreakdown; opponent: ScoreBreakdown; result: 'win' | 'loss' | 'draw' }) {
-  const rows: [string, keyof ScoreBreakdown][] = [['Mission', 'mission'], ['Ships', 'ships'], ['Deficit', 'deficit']]
-  if (player.adjustments !== 0 || opponent.adjustments !== 0) rows.push(['−/+', 'adjustments'])
-  const cell: React.CSSProperties = { textAlign: 'right', fontVariantNumeric: 'tabular-nums' }
-  return (
-    <table data-testid="score-breakdown" style={{ ...PANEL_BLOCK, width: '100%', borderSpacing: 0, padding: '4px 8px', fontSize: '12px', color: 'var(--color-text-body)' }}>
-      <thead>
-        <tr><th /><th style={{ ...cell, ...CAPS, fontWeight: 400 }}>YOU</th><th style={{ ...cell, ...CAPS, fontWeight: 400 }}>OPP</th></tr>
-      </thead>
-      <tbody>
-        {rows.map(([label, key]) => (
-          <tr key={key}>
-            <td>{label}</td>
-            <td data-testid={`breakdown-player-${key}`} style={cell}>{player[key]}</td>
-            <td data-testid={`breakdown-opponent-${key}`} style={cell}>{opponent[key]}</td>
-          </tr>
-        ))}
-        <tr style={{ fontWeight: 600 }}>
-          <td>Total</td>
-          <td data-testid="breakdown-player-total" style={{ ...cell, color: result === 'win' ? RESULT_COLOUR.win : result === 'loss' ? RESULT_COLOUR.loss : undefined }}>{player.total}</td>
-          <td data-testid="breakdown-opponent-total" style={{ ...cell, color: result === 'loss' ? RESULT_COLOUR.win : result === 'win' ? RESULT_COLOUR.loss : undefined }}>{opponent.total}</td>
-        </tr>
-      </tbody>
-    </table>
-  )
+function breakdownRows(player: ScoreBreakdown, opponent: ScoreBreakdown): BreakdownRow[] {
+  const row = (label: string, key: keyof ScoreBreakdown) => ({ key, label, player: player[key], opponent: opponent[key] })
+  return [
+    row('Mission', 'mission'), row('Ships', 'ships'), row('Deficit', 'deficit'),
+    ...(player.adjustments !== 0 || opponent.adjustments !== 0 ? [row('−/+', 'adjustments')] : []),
+  ]
 }
 
 const NEXT_PHASE: Record<string, string> = { Planning: 'System', System: 'Activation', Activation: 'Engagement', Engagement: 'End' }
@@ -433,21 +366,6 @@ export default function XwingGameScreenView(props: Props) {
   const showOverOpponentColumn = gameStarted && (enableXwingAlwaysIncDec || (opponentShips.length === 0 && !scenarioScoringActive))
   const nextRoundLabel = roundEndsGame ? 'End game' : `Start round ${round + 1}`
 
-  const header = (side: 'player' | 'opponent') => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', height: '44px', flexShrink: 0 }}>
-      {side === 'player' && <IconButton label={onBackToTournament ? 'Back to tournament' : 'Back to setup'} onClick={onBack}><BackIcon /></IconButton>}
-      <div style={{ ...CAPS, fontSize: '12px', flex: 1, textAlign: side === 'player' ? 'left' : 'right' }}>
-        {side === 'player' ? 'YOUR SHIPS' : "OPPONENT'S SHIPS"}
-      </div>
-      {side === 'opponent' && (
-        <button type="button" data-testid="log-btn" aria-label="Log" onClick={onLogToggle} style={{ width: '44px', height: '44px', border: 'none', borderRadius: '12px', background: 'var(--color-surface-raised)', color: 'var(--color-text-body)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          <LogIcon />
-        </button>
-      )}
-      {side === 'opponent' && <IconButton label="More: help and settings" onClick={() => setOpenSheet('more')}><DotsIcon /></IconButton>}
-    </div>
-  )
-
   const centre = (() => {
     if (!gameStarted) {
       return (
@@ -461,14 +379,10 @@ export default function XwingGameScreenView(props: Props) {
       )
     }
     if (gameOver && result) {
-      const reason = reasonText(gameOverReason, round)
       return (
         <>
-          <div data-testid="result-banner" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            <span style={{ fontSize: '18px', fontWeight: 600, color: RESULT_COLOUR[result] }}>{RESULT_TEXT[result]}</span>
-            {reason && <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>{reason}</span>}
-          </div>
-          <Breakdown player={playerBreakdown} opponent={opponentBreakdown} result={result} />
+          <ResultBanner result={result} reason={reasonText(gameOverReason, round)} />
+          <Breakdown rows={breakdownRows(playerBreakdown, opponentBreakdown)} totals={{ player: playerBreakdown.total, opponent: opponentBreakdown.total }} result={result} />
           <div style={{ flex: 1 }} />
           {onBackToTournament ? <Button variant="primary" onClick={onBackToTournament}>Back to tournament</Button> : (
             <>
@@ -532,40 +446,29 @@ export default function XwingGameScreenView(props: Props) {
 
   return (
     <AppScreenLayout>
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) clamp(180px, 24cqw, 240px) minmax(0, 1fr)', gridTemplateRows: 'minmax(0, 1fr)', gap: '12px', color: 'var(--color-text-primary)' }}>
-        <div data-testid="player-column" style={{ display: 'flex', flexDirection: 'column', gap: '10px', minHeight: 0 }}>
-          {header('player')}
+      <GameColumns
+        playerTitle="YOUR SHIPS"
+        opponentTitle="OPPONENT'S SHIPS"
+        backLabel={onBackToTournament ? 'Back to tournament' : 'Back to setup'}
+        onBack={onBack}
+        onLog={onLogToggle}
+        onMore={() => setOpenSheet('more')}
+        timer={{ label: enableXwingPhases ? `Round ${round} / 12` : 'Timer', remaining: timerRemaining, testId: 'xwing-timer', onOpen: () => setOpenSheet('timer') }}
+        player={<>
           {showOverPlayerColumn && <ScoreButtons scorer="opponent" disabled={gameOver} onIncrement={() => onOpponentIncrement(1)} onDecrement={() => onOpponentDecrement(1)} />}
           <ShipColumn side="player" ships={playerShips} names={playerNames} disabled={tilesDisabled} gameOver={gameOver} onAdvance={onPlayerShipAdvance} />
-        </div>
-
-        <div data-testid="centre-panel" style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', boxSizing: 'border-box', borderRadius: '16px', background: 'var(--color-sheet)', minHeight: 0, overflowY: 'auto', position: 'relative' }}>
-          <button
-            type="button"
-            data-testid="round-timer-btn"
-            onClick={() => setOpenSheet('timer')}
-            style={{ height: '44px', flexShrink: 0, border: 'none', borderRadius: '12px', background: 'var(--color-surface)', color: 'var(--color-text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 12px', fontFamily: 'inherit', cursor: 'pointer' }}
-          >
-            <span style={{ fontSize: '14px', color: 'var(--color-text-muted)' }}>{enableXwingPhases ? `Round ${round} / 12` : 'Timer'}</span>
-            <TimerDisplay remaining={timerRemaining} testId="xwing-timer" style={{ fontSize: '18px', fontWeight: 300, letterSpacing: '0.06em' }} />
-          </button>
+        </>}
+        centre={<>
           {/* At game over the breakdown carries the totals, which leaves room for its choices. */}
-          {!gameOver && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '8px', flexShrink: 0 }}>
-              <ScoreTile side="player" score={playerScore} first={showFirst && initiative === 'player'} />
-              <ScoreTile side="opponent" score={opponentScore} first={showFirst && initiative === 'opponent'} />
-            </div>
-          )}
+          {!gameOver && <ScoreTiles player={playerScore} opponent={opponentScore} first={showFirst ? initiative : null} />}
           {playing && scenario && scenario !== 'None' && <div data-testid="scenario-name" style={{ ...MUTED_CAPS, textAlign: 'center' }}>{scenario}</div>}
           {centre}
-        </div>
-
-        <div data-testid="opponent-column" style={{ display: 'flex', flexDirection: 'column', gap: '10px', minHeight: 0 }}>
-          {header('opponent')}
+        </>}
+        opponent={<>
           {showOverOpponentColumn && <ScoreButtons scorer="player" disabled={gameOver} onIncrement={() => onPlayerIncrement(1)} onDecrement={() => onPlayerDecrement(1)} />}
           <ShipColumn side="opponent" ships={opponentShips} names={opponentNames} disabled={tilesDisabled} gameOver={gameOver} onAdvance={onOpponentShipAdvance} />
-        </div>
-      </div>
+        </>}
+      />
 
       <LogDrawer open={logOpen} entries={logEntries} onClose={onLogToggle} onUndo={onLogUndo} />
 
@@ -574,21 +477,16 @@ export default function XwingGameScreenView(props: Props) {
         {onSettings && <Button onClick={() => { close(); onSettings() }}>Settings</Button>}
       </Sheet>
 
-      <Sheet open={openSheet === 'timer'} title="Round and timer" onClose={close}>
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '12px' }}>
-          <span style={{ fontSize: '1rem' }}>{gameStarted ? `Round ${round} of 12` : 'Before the game'}</span>
-          <TimerDisplay remaining={timerRemaining} testId="sheet-timer" style={{ fontSize: '1.6rem', fontWeight: 300 }} />
-        </div>
-        {!gameStarted && (
-          <>
-            <Stepper label="Game length" value={timerMinutes} min={5} max={180} step={5} onChange={onTimerMinutesChange} />
-            <div style={{ fontSize: '13px', lineHeight: '19px', color: 'var(--color-text-muted)' }}>
-              Minutes, in 5-minute steps until Start game; then it’s fixed for this game. The next X-Wing game starts at the same length.
-            </div>
-          </>
-        )}
-        <Button onClick={close}>Done</Button>
-      </Sheet>
+      <TimerSheet
+        open={openSheet === 'timer'}
+        title="Round and timer"
+        onClose={close}
+        progress={gameStarted ? `Round ${round} of 12` : null}
+        remaining={timerRemaining}
+        minutes={timerMinutes}
+        onMinutesChange={onTimerMinutesChange}
+        gameName="X-Wing"
+      />
     </AppScreenLayout>
   )
 }

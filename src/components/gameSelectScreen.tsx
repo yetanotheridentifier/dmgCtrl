@@ -8,26 +8,29 @@ interface Props {
   lastGame: Game | null
   onSelectSwu: () => void
   onSelectXwing: () => void
+  onSelectKillTeam: () => void
   onHelp: () => void
   onSettings: () => void
   // The install banner, under the tiles, when it is showing.
   banner?: ReactNode
 }
 
-// Both logos are drawn with the same on-screen area (pt²), so they carry the same visual weight
-// whatever their shapes. Each width follows from this and the logo's aspect ratio (its native size).
+// Every logo is drawn with the same on-screen area (pt²), so they carry the same visual weight
+// whatever their shapes, or as wide as the tile if that is narrower. Each width follows from this
+// and the logo's aspect ratio (its native size).
 const LOGO_AREA = 15_000
 
 const TILES: { game: Game; label: string; logo: string; size: [number, number]; alt: string }[] = [
   { game: 'swu', label: 'Star Wars: Unlimited', logo: 'Star-Wars-Unlimited-logo-white.png', size: [959, 686], alt: 'Star Wars Unlimited' },
   { game: 'xwing', label: 'X-Wing', logo: 'Star-Wars-X-wing-logo.png', size: [1830, 750], alt: 'Star Wars X-Wing' },
+  { game: 'killteam', label: 'Kill Team', logo: 'Kill-Team-logo.png', size: [660, 207], alt: 'Warhammer 40,000 Kill Team' },
 ]
 
 const logoWidth = ([width, height]: [number, number]) => Math.round(Math.sqrt(LOGO_AREA * width / height))
 
-function GameSelectScreen({ lastGame, onSelectSwu, onSelectXwing, onHelp, onSettings, banner }: Props) {
+function GameSelectScreen({ lastGame, onSelectSwu, onSelectXwing, onSelectKillTeam, onHelp, onSettings, banner }: Props) {
   const { isPortrait } = useOrientation()
-  const onSelect: Record<Game, () => void> = { swu: onSelectSwu, xwing: onSelectXwing }
+  const onSelect: Record<Game, () => void> = { swu: onSelectSwu, xwing: onSelectXwing, killteam: onSelectKillTeam }
 
   return (
     <AppScreenLayout>
@@ -55,7 +58,7 @@ function GameSelectScreen({ lastGame, onSelectSwu, onSelectXwing, onHelp, onSett
           minHeight: 0,
           display: 'grid',
           gap: '16px',
-          ...(isPortrait ? { gridTemplateRows: '1fr 1fr' } : { gridTemplateColumns: '1fr 1fr' }),
+          ...(isPortrait ? { gridTemplateRows: 'repeat(3, minmax(0, 1fr))' } : { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }),
         }}>
           {TILES.map(({ game, label, logo, size, alt }) => {
             const last = game === lastGame
@@ -75,7 +78,7 @@ function GameSelectScreen({ lastGame, onSelectSwu, onSelectXwing, onHelp, onSett
                   alignItems: 'center',
                   justifyContent: 'center',
                   cursor: 'pointer',
-                  padding: '32px 24px',
+                  padding: '32px 12px',
                   overflow: 'hidden',
                   WebkitTapHighlightColor: 'transparent',
                 }}

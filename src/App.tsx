@@ -9,6 +9,7 @@ import { useHoldsUpdate } from './components/shared/updateHold'
 import SwuSetupScreen from './components/swuSetupScreen'
 import SwuGameScreen from './components/swuGameScreen'
 import SwuTwinSunsGame from './components/swuTwinSunsGame'
+import KillTeamGameScreen from './components/killTeamGameScreen'
 import { XwingListsProvider } from './hooks/useXwingLists'
 import SwuTournamentScreen from './components/swuTournamentScreen'
 import HelpScreen, { type HelpSource } from './components/helpScreen'
@@ -37,7 +38,7 @@ const BANNER_SCREENS: Screen[] = ['gameSelect', 'setup', 'xwingSetup']
 
 // Settings shows the settings of the game it was opened from, and every game's from game select.
 const gameOfScreen = (screen: Screen | undefined): Game | undefined =>
-  screen === 'gameSelect' || screen === undefined ? undefined : screen.startsWith('xwing') ? 'xwing' : 'swu'
+  screen === 'gameSelect' || screen === undefined ? undefined : screen === 'killteam' ? 'killteam' : screen.startsWith('xwing') ? 'xwing' : 'swu'
 
 // Help opens at the section for the screen it was opened from.
 const helpSourceOf = (screen: Screen | undefined): HelpSource =>
@@ -48,6 +49,7 @@ const helpSourceOf = (screen: Screen | undefined): HelpSource =>
   screen === 'xwingSetup' ? 'xwingSetup' :
   screen === 'xwingLists' ? 'xwingLists' :
   screen === 'xwingTournament' ? 'xwingTournament' :
+  screen === 'killteam' ? 'killteam' :
   'setup'
 
 function AppScreens() {
@@ -89,6 +91,7 @@ function AppScreens() {
   const [selectedPlayMode, setSelectedPlayMode] = useState<PlayMode>('casual')
   const [isInGame, setIsInGame] = useState(false)
   const [isInXwing, setIsInXwing] = useState(false)
+  const [isInKillTeam, setIsInKillTeam] = useState(screen === 'killteam')
   const [isInXwingSetup, setIsInXwingSetup] = useState(screen === 'xwingSetup' || backStack.includes('xwingSetup'))
   // Squad Lists opened from a list sheet's Import XWS starts at the paste box.
   const [xwingListsImport, setXwingListsImport] = useState(false)
@@ -107,16 +110,18 @@ function AppScreens() {
   const { loading, bases, error: basesError, retry: retryBases } = useBases()
   const install = useInstallPrompt()
 
-  // A game lives only in memory, and stays mounted under Help, Settings and its tournament.
+  // A game lives only in memory, and stays mounted under Help, Settings and its tournament. Kill Team,
+  // whose screen opens before a game starts, holds for itself once one has.
   useHoldsUpdate(isInGame || isInXwing)
   useAppUpdate(() => saveForUpdate({ screen, backStack }))
 
   useEffect(() => { void onAppStart() }, [])
 
-  // A game counts as played once its setup opens.
+  // A game counts as played once it opens.
   useEffect(() => {
     if (screen === 'setup') recordLastGame('swu')
     if (screen === 'xwingSetup') recordLastGame('xwing')
+    if (screen === 'killteam') recordLastGame('killteam')
   }, [screen])
 
   useEffect(() => {
@@ -325,6 +330,7 @@ function AppScreens() {
         lastGame={readLastGame()}
         onSelectSwu={() => setScreen('setup')}
         onSelectXwing={enterXwingSetup}
+        onSelectKillTeam={() => { setIsInKillTeam(true); setScreen('killteam') }}
         onHelp={handleHelp}
         onSettings={handleSettings}
         banner={banner}
@@ -414,6 +420,11 @@ function AppScreens() {
           />
         )}
       </Suspense>
+      {isInKillTeam && (
+        <div style={screen === 'killteam' ? undefined : { display: 'none' }}>
+          <KillTeamGameScreen onBack={() => { setIsInKillTeam(false); setScreen('gameSelect') }} onHelp={handleHelp} onSettings={handleSettings} />
+        </div>
+      )}
       {isInGame && twinSunsSeats && selectedBase && (
         <div style={screen === 'game' ? undefined : { display: 'none' }}>
           <SwuTwinSunsGame

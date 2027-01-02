@@ -74,6 +74,7 @@ describe('SettingsScreen: page', () => {
     [undefined, ['General', 'Star Wars: Unlimited', 'X-Wing']],
     ['swu', ['General', 'Star Wars: Unlimited']],
     ['xwing', ['General', 'X-Wing']],
+    ['killteam', ['General']],
   ])('opened for %s, shows %j', (game, groups) => {
     mockOrientation.isPortrait = true
     show({ game })
@@ -134,13 +135,13 @@ describe('SettingsScreen: General', () => {
     expect(within(section('General')).getByRole('button', { name: 'Start screen: X-Wing' })).toBeInTheDocument()
   })
 
-  it('Start screen opens a sheet of Last game played, Game select, Star Wars: Unlimited and X-Wing, the current one marked', async () => {
+  it('Start screen opens a sheet of Last game played, Game select and each game, the current one marked', async () => {
     show()
     await userEvent.click(screen.getByRole('button', { name: 'Start screen: Game select' }))
     const sheet = screen.getByRole('dialog', { name: 'Start screen' })
     const names = within(sheet).getAllByRole('button').map(b => b.getAttribute('aria-pressed') === null ? null : b.textContent).filter(Boolean)
     expect(names[0]).toMatch(/^Last game played/)
-    expect(names.slice(1)).toEqual(['Game select', 'Star Wars: Unlimited', 'X-Wing'])
+    expect(names.slice(1)).toEqual(['Game select', 'Star Wars: Unlimited', 'X-Wing', 'Kill Team'])
     expect(within(sheet).getByRole('button', { name: 'Game select' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(sheet).getByRole('button', { name: /^Last game played/ })).toHaveAttribute('aria-pressed', 'false')
     expect(within(sheet).getByRole('button', { name: 'Star Wars: Unlimited' })).toHaveAttribute('aria-pressed', 'false')
@@ -160,6 +161,15 @@ describe('SettingsScreen: General', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Start screen: Last game played' }))
     expect(within(screen.getByRole('dialog', { name: 'Start screen' })).getByRole('button', { name: /^Last game played/ }))
       .toHaveTextContent('Opens X-Wing setup, the game you played last')
+    localStorage.removeItem('last_game')
+  })
+
+  it('Last game played names Kill Team, which has no setup', async () => {
+    localStorage.setItem('last_game', 'killteam')
+    show()
+    await userEvent.click(screen.getByRole('button', { name: 'Start screen: Game select' }))
+    expect(within(screen.getByRole('dialog', { name: 'Start screen' })).getByRole('button', { name: /^Last game played/ }))
+      .toHaveTextContent('Opens Kill Team, the game you played last')
     localStorage.removeItem('last_game')
   })
 

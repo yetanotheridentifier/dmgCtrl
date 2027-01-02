@@ -9,6 +9,7 @@ import {
   onImageLoadFailed, onBasesLoadFailed, onBasesLoadStale, onWakeLockFailed,
   onTournamentStarted, onTournamentRoundCompleted, onTournamentDropped, onTournamentEnded,
   onXwingGameStarted, onXwingGameEnded, onXwingRoundAdvanced, onXwingListSaved,
+  onKillTeamGameStarted, onKillTeamGameEnded,
 } from '../services/analytics'
 import { RELEASE } from '../buildIdentity'
 
@@ -998,4 +999,23 @@ describe('onXwingRoundAdvanced', () => {
     }
   })
 
+})
+
+// ---------------------------------------------------------------------------
+// Kill Team
+// ---------------------------------------------------------------------------
+
+describe('Kill Team game events', () => {
+  const sent = () => JSON.parse(vi.mocked(fetch).mock.calls[0][1]?.body as string).events[0]
+
+  it("a started game is game_started with game: 'killteam'", async () => {
+    await onKillTeamGameStarted()
+    expect(sent()).toMatchObject({ name: 'game_started', data: { game: 'killteam' } })
+  })
+
+  it("an ended game is game_ended with game: 'killteam' and how it went", async () => {
+    const payload = { turning_point: 4, player_score: 12, opponent_score: 9, result: 'win', elapsed_seconds: 5400, timer_expired: false } as const
+    await onKillTeamGameEnded(payload)
+    expect(sent()).toMatchObject({ name: 'game_ended', data: { game: 'killteam', ...payload } })
+  })
 })

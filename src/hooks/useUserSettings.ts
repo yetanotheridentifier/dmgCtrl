@@ -8,7 +8,7 @@ const STORAGE_KEY = 'user_settings'
 const OTHER_APP_KEYS = ['swu_setup', 'xwing_setup', 'xwing_favourites', 'favourites', 'tournament_state']
 
 export type ForceTokenDisplay = 'always-on' | 'lof-only' | 'always-off'
-export type StartScreen = 'lastGame' | 'gameSelect' | 'swu' | 'xwing'
+export type StartScreen = 'lastGame' | 'gameSelect' | 'swu' | 'xwing' | 'killteam'
 
 // Stored with the settings. Before version 2 there was no Last game played, and Game select was
 // the default, so a stored Game select cannot be told from one never chosen: it becomes Last game
@@ -32,12 +32,13 @@ interface UserSettings {
   bo1TimerMinutes: number
   bo3TimerMinutes: number
   xwingTimerMinutes: number
+  killTeamTimerMinutes: number
   meleePlayerGuid: string
 }
 
 const VALID_FORCE_TOKEN_DISPLAY: ForceTokenDisplay[] = ['always-on', 'lof-only', 'always-off']
 
-const VALID_START_SCREENS: StartScreen[] = ['lastGame', 'gameSelect', 'swu', 'xwing']
+const VALID_START_SCREENS: StartScreen[] = ['lastGame', 'gameSelect', 'swu', 'xwing', 'killteam']
 
 const DEFAULTS: UserSettings = {
   useHyperspace: true,
@@ -51,6 +52,7 @@ const DEFAULTS: UserSettings = {
   bo1TimerMinutes: 25,
   bo3TimerMinutes: 55,
   xwingTimerMinutes: 75,
+  killTeamTimerMinutes: 120,
   meleePlayerGuid: '',
 }
 
@@ -91,6 +93,7 @@ function fromStored(parsed: Record<string, unknown>): UserSettings {
     bo1TimerMinutes: (parsed.bo1TimerMinutes as number) ?? DEFAULTS.bo1TimerMinutes,
     bo3TimerMinutes: (parsed.bo3TimerMinutes as number) ?? DEFAULTS.bo3TimerMinutes,
     xwingTimerMinutes: (parsed.xwingTimerMinutes as number) ?? DEFAULTS.xwingTimerMinutes,
+    killTeamTimerMinutes: (parsed.killTeamTimerMinutes as number) ?? DEFAULTS.killTeamTimerMinutes,
     meleePlayerGuid: (parsed.meleePlayerGuid as string) ?? DEFAULTS.meleePlayerGuid,
   }
 }
@@ -131,6 +134,7 @@ type UserSettingsValue = UserSettings & {
   setBo1TimerMinutes: (v: number) => void
   setBo3TimerMinutes: (v: number) => void
   setXwingTimerMinutes: (v: number) => void
+  setKillTeamTimerMinutes: (v: number) => void
   setMeleePlayerGuid: (v: string) => void
 }
 
@@ -159,6 +163,7 @@ export function UserSettingsProvider({ children }: { children: ReactNode }) {
     setBo1TimerMinutes: (v) => update({ bo1TimerMinutes: v }),
     setBo3TimerMinutes: (v) => update({ bo3TimerMinutes: v }),
     setXwingTimerMinutes: (v) => update({ xwingTimerMinutes: v }),
+    setKillTeamTimerMinutes: (v) => update({ killTeamTimerMinutes: v }),
     setMeleePlayerGuid: (v) => update({ meleePlayerGuid: v }),
   }
 

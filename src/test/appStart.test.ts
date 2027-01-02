@@ -5,7 +5,9 @@ beforeEach(() => localStorage.clear())
 
 describe('gameFromPath', () => {
 
-  it('reads /swu and /xwing, with or without a trailing slash', () => {
+  it('reads /swu, /xwing and /killteam, with or without a trailing slash', () => {
+    expect(gameFromPath('/killteam', '/')).toBe('killteam')
+    expect(gameFromPath('/killteam/', '/')).toBe('killteam')
     expect(gameFromPath('/swu', '/')).toBe('swu')
     expect(gameFromPath('/swu/', '/')).toBe('swu')
     expect(gameFromPath('/xwing', '/')).toBe('xwing')
@@ -55,6 +57,13 @@ describe('launchScreen: the first that applies', () => {
   it('SWU or X-Wing opens that setup, whichever was played last', () => {
     expect(launchScreen({ ...none, startScreen: 'swu', lastGame: 'xwing' })).toBe('setup')
     expect(launchScreen({ ...none, startScreen: 'xwing', lastGame: 'swu' })).toBe('xwingSetup')
+  })
+
+  // Kill Team has no setup: its game screen is where it opens.
+  it('Kill Team opens its game screen, from its address, the start screen or as the last game played', () => {
+    expect(launchScreen({ ...none, route: 'killteam' })).toBe('killteam')
+    expect(launchScreen({ ...none, startScreen: 'killteam', lastGame: 'swu' })).toBe('killteam')
+    expect(launchScreen({ ...none, lastGame: 'killteam' })).toBe('killteam')
   })
 
   it('Game select opens game select, whichever was played last', () => {
@@ -122,6 +131,8 @@ describe('the screen kept across an update reload', () => {
     saveForUpdate({ screen: 'game', backStack: [] })
     expect(takeForUpdate(noTournaments)).toBeNull()
     saveForUpdate({ screen: 'help', backStack: ['xwing'] })
+    expect(takeForUpdate(noTournaments)).toBeNull()
+    saveForUpdate({ screen: 'help', backStack: ['killteam'] })
     expect(takeForUpdate(noTournaments)).toBeNull()
   })
 

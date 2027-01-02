@@ -59,6 +59,8 @@ vi.mock('../services/analytics', () => ({
   onXwingGameStarted: vi.fn().mockResolvedValue(undefined),
   onXwingGameEnded: vi.fn().mockResolvedValue(undefined),
   onXwingListSaved: vi.fn().mockResolvedValue(undefined),
+  onKillTeamGameStarted: vi.fn().mockResolvedValue(undefined),
+  onKillTeamGameEnded: vi.fn().mockResolvedValue(undefined),
 }))
 
 const mockBases = vi.hoisted(() => [
@@ -102,6 +104,7 @@ vi.mock('../hooks/useBases', () => ({
 const mockUserSettings = vi.hoisted(() => ({
   useHyperspace: true,
   startScreen: 'swu',
+  killTeamTimerMinutes: 120,
   setUseHyperspace: vi.fn(),
 }))
 vi.mock('../hooks/useUserSettings', () => ({
@@ -1268,6 +1271,13 @@ describe('App start', () => {
     await waitFor(() => expect(xwingSetupShown()).toBeInTheDocument())
   })
 
+  it('/killteam opens the Kill Team game, without waiting for SWU card data', () => {
+    window.history.replaceState(null, '', '/killteam')
+    vi.mocked(useBases).mockReturnValue({ bases: [], loading: true, error: null, retry: mockRetry })
+    render(<App />)
+    expect(screen.getByRole('button', { name: 'Start game' })).toBeInTheDocument()
+  })
+
   it('/swu opens SWU setup whatever the start screen says', async () => {
     window.history.replaceState(null, '', '/swu')
     mockUserSettings.startScreen = 'lastGame'
@@ -1612,6 +1622,29 @@ describe('App updates', () => {
     await chooseBaseAndGo(user, 'Catacombs of Cadera')
     expect(isUpdateHeld()).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect(isUpdateHeld()).toBe(false)
+  })
+
+  it('a Kill Team game comes through Help and Settings as it was, and Back leaves it for game select', async () => {
+    const user = userEvent.setup()
+    mockUserSettings.startScreen = 'gameSelect'
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Kill Team' }))
+    expect(store.get('last_game')).toBe('killteam')
+    await user.click(screen.getByRole('button', { name: 'Start game' }))
+    await user.click(screen.getByRole('button', { name: /^You/ }))
+    await user.click(screen.getByRole('button', { name: 'Add 1 to your Crit Op' }))
+    for (const overlay of ['Help', 'Settings']) {
+      await user.click(screen.getByRole('button', { name: 'More: help and settings' }))
+      await user.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('button', { name: overlay }))
+      if (overlay === 'Help') expectHelpAt('Kill Team help', 'Game')
+      else expect(screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))).toEqual(['General'])
+      expect(isUpdateHeld()).toBe(true)
+      await user.click(screen.getByRole('button', { name: 'Back' }))
+      expect(screen.getByTestId('player-score')).toHaveTextContent('1')
+    }
+    await user.click(screen.getByRole('button', { name: 'Back to game select' }))
+    expect(screen.getByRole('button', { name: 'Kill Team, last played' })).toBeInTheDocument()
     expect(isUpdateHeld()).toBe(false)
   })
 
