@@ -409,6 +409,9 @@ AI share nothing. Nothing is queued: the AI plays at a usable pace on a real pho
   sits in the search's hot path, so landing it needs a bench run against a matched control rather
   than a green suite.
 - **Token-unit art**, and a permanent set for ASH tokens.
+- **Dropping the `ws` override** in the root `package.json`. It holds `ws` at 8.23.4 or later because
+  Cloudflare's tools pin a version with known vulnerabilities. Remove it once `miniflare` and
+  `@cloudflare/vite-plugin` ask for 8.23.4 or later themselves.
 - **Concession accept and decline rates, once live records arrive.** The bot offers to concede a
   certain loss and the player chooses. When games are transmitted back, measure how often each answer
   is chosen, and how often players concede on their own; if one answer dominates, the offer may be
