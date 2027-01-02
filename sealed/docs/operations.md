@@ -138,9 +138,8 @@ The sealed suite is split into two Vitest projects:
 | `sealed-bench` | the files in `SIMULATION_TESTS` (`vite.config.ts`) | `npm run test:bench`, and CI's own **Simulation tests** workflow |
 
 The split is about CPU, not importance. The simulation tests play real games to reach their
-numbers, and cost roughly 254s of the suite's ~350s of test CPU. A single job is CPU-bound on a
-4-vCPU runner, so leaving them in the test job was the difference between a five-minute pipeline
-and a two-minute one. Their sample sizes are deliberately **not** trimmed to make them fit: they
+numbers, and are most of the suite's test CPU. A single job is CPU-bound on a 4-vCPU runner, so in
+the test job they would add minutes to every pipeline. Their sample sizes are deliberately **not** trimmed to make them fit: they
 measure rates over simulated games, and a smaller sample widens the interval until the assertion
 stops meaning anything.
 
@@ -155,8 +154,12 @@ That workflow does not gate deployment. It is not in `deploy.yml`, and `build` w
 `lint` and `test`.
 
 Locally, `npm test` leaves them out to keep the inner loop shorter, and `npm run check` runs them as
-a step of their own after it. On an 8-core, 16-thread machine that is about 130s for `npm test` and
-295s for the simulation tests, a little over seven minutes for the whole check.
+a step of their own after it. On an 8-core, 16-thread machine that is about 105s for `npm test` and
+190s for the simulation tests, five minutes for the whole check.
+
+**Test files run side by side, and the tests within a file one after another**, so a group takes at
+least as long as its longest file. Split a long file whose cases are independent, and give a test that
+only reads how a corpus was set up a `stepCeiling`, so it does not play and analyse whole games.
 
 **At most 8 test files run at once** (`maxTestWorkers` in `vite.config.ts`). The suite is CPU-bound,
 so workers beyond the physical cores only slow each other down: on that machine 15 workers were no

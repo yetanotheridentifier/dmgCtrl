@@ -93,7 +93,7 @@ const PWA_SHARED = fileURLToPath(new URL('../src/components/shared', import.meta
  * smaller sample widens the interval until the test stops meaning anything.
  *
  * Most guard the bench harness, which is tooling. `choicePrompt` is the exception and is
- * user-facing: it plays the coverage decks to reach every kind of prompt. So is
+ * user-facing: it plays the coverage decks to reach every kind of prompt. So are
  * the three `aiHiddenInformation` files, which hold the bot to reading nothing its seat cannot see, and
  * for that reason have a counterpart in the `test` job (`aiHiddenInformation`) on a handful of positions.
  */
