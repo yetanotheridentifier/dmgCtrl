@@ -20,6 +20,11 @@ name: Close outside pull requests
 # never checks out, builds or reads anything from the pull request, uses no third-party actions,
 # and passes event data to the script only through `env`, never interpolated into `run:`. Keep it
 # that way. It also means a change to this file only takes effect once it is on `main`.
+#
+# It depends on a repository setting. GitHub blocks `pull_request_target` in public repositories
+# unless an Actions policy allows it (Settings > Actions > Policies), and ours allows it for this
+# file's path only. Without the policy, or if this file is renamed, every run ends in
+# `startup_failure` with no job, and outside pull requests stay open.
 
 on:
   pull_request_target:
