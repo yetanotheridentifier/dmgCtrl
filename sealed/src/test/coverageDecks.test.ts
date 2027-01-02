@@ -57,9 +57,9 @@ describe('buildCoverageDecks', () => {
 })
 
 /**
- * A deck draws on one set. Sealed is the format this app models, and a sealed pool is opened from one
- * set, so a pool spanning several sets is built as one coverage deck set per set, never as decks that
- * mix them. Cross-set formats (Premier, Eternal, chaos sealed) need their own copy and legality rules.
+ * A sealed deck draws on one set, which its pool is opened from, so a pool spanning several sets is
+ * built as one coverage deck set per set, never as decks that mix them. The formats that do mix sets
+ * (Premier, Eternal, chaos sealed) are `deckFormats.test.ts`.
  */
 describe('buildCoverageDecks over several sets', () => {
   // A copy of ASH under another code: each set's decks are then known exactly, because they must

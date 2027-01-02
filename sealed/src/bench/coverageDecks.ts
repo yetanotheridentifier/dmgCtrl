@@ -1,8 +1,11 @@
 import type { SwuCard } from '../data/cards'
 import type { ParsedDeck } from '../utils/parseProtectThePod'
-import { generateDeck } from '../deckgen/generateDeck'
-import { unpaidAspects } from '../deckgen/rules'
+import { buildDeckFromPool, generateDeck } from '../deckgen/generateDeck'
+import { openChaosPool } from '../deckgen/packs'
+import { SEALED_RULES, unpaidAspects, type DeckRules } from '../deckgen/rules'
 import { colourBases, settleBase } from '../deckgen/bases'
+import { asFormatCards, FORMATS, formatPool, type DeckFormat } from './formats'
+import { poolFor } from './setPools'
 
 /**
  * Whole-pool coverage (#408): a set of legal, realistic decks whose union exercises every card in the
@@ -11,9 +14,9 @@ import { colourBases, settleBase } from '../deckgen/bases'
  * everything is covered. Each deck steers toward not-yet-covered cards via `prefer`, without breaking
  * its own legality (see the moderate PREFER_BONUS in the generator). Deterministic from `seed`.
  *
- * **A deck draws on one set.** The generator models a sealed pool, which is opened from one set, so a
- * pool spanning several sets is covered set by set, in pool order, and no deck mixes them. Copy limits
- * are per card id, which a cross-set reprint would slip past, so mixing sets needs rules of its own.
+ * **A sealed deck draws on one set**, which its pool is opened from, so a pool spanning several sets is
+ * covered set by set, in pool order, and no deck mixes them. The formats that do mix sets go through
+ * {@link buildFormatDecks}.
  *
  * Any card that no leader + base can include penalty-free is reported in `uncovered` rather than
  * dropped silently, so it can be handled deliberately.
@@ -23,7 +26,7 @@ const id = (c: SwuCard): string => `${c.Set}_${c.Number}`
 
 export interface CoverageResult {
   decks: ParsedDeck[]
-  /** Deck-able card ids that no leader + base could include without an aspect penalty. */
+  /** Deck-able card ids in no deck: for a covered pool, those no leader + base could include without an aspect penalty. */
   uncovered: string[]
 }
 
@@ -42,14 +45,36 @@ export function buildCoverageDecks(pool: SwuCard[], seed = 1): CoverageResult {
   const decks: ParsedDeck[] = []
   const uncovered: string[] = []
   for (const cards of bySet.values()) {
-    const covered = coverOneSet(cards, seed)
+    const covered = coverPool(cards, seed, SEALED_RULES)
     decks.push(...covered.decks)
     uncovered.push(...covered.uncovered)
   }
   return { decks, uncovered }
 }
 
-function coverOneSet(pool: SwuCard[], seed: number): CoverageResult {
+/**
+ * The decks of a format that mixes sets. A constructed format's cover its whole card pool, as a set's
+ * coverage decks do. Chaos sealed's do not aim to: there is one per leader, each from its own opened pool,
+ * and `uncovered` lists the cards none of them played.
+ */
+export function buildFormatDecks(format: Exclude<DeckFormat, 'sealed'>, seed = 1): CoverageResult {
+  const pool = formatPool(format)
+  return format === 'chaos' ? chaosDecks(pool, seed) : coverPool(pool, seed, FORMATS[format].rules)
+}
+
+function chaosDecks(pool: SwuCard[], seed: number): CoverageResult {
+  const sets = FORMATS.chaos.sets.map(code => poolFor([code]))
+  const leaders = pool.filter(c => c.Type === 'Leader')
+  const decks = leaders.map((leader, i) => {
+    const poolSeed = (Math.imul(seed, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0 || 1
+    const opened = asFormatCards(openChaosPool(sets, poolSeed, { leader }), pool)
+    return buildDeckFromPool(opened, pool, poolSeed, { leader }).deck
+  })
+  const played = new Set(decks.flatMap(d => d.cards.map(e => e.id)))
+  return { decks, uncovered: pool.filter(c => c.Type !== 'Leader' && c.Type !== 'Base' && !played.has(id(c))).map(id) }
+}
+
+function coverPool(pool: SwuCard[], seed: number, rules: DeckRules): CoverageResult {
   const leaders = pool.filter(c => c.Type === 'Leader')
   // One base to build on per colour, chosen as a generated deck's is; each deck is settled on its base after.
   const bases = colourBases(pool.filter(c => c.Type === 'Base'), seed)
@@ -69,13 +94,13 @@ function coverOneSet(pool: SwuCard[], seed: number): CoverageResult {
     let best: ParsedDeck | undefined
     let bestNew = -1
     for (const base of bases) {
-      const { deck, report } = generateDeck({ leader, base, pool, seed, prefer })
+      const { deck, report } = generateDeck({ leader, base, pool, seed, prefer, rules })
       if (!report.ok) continue
       const newCards = deck.cards.filter(e => !covered.has(e.id)).length
       if (newCards > bestNew) { bestNew = newCards; best = deck }
     }
     // Fall back to any base if none produced a clean deck (keeps the leader represented).
-    if (!best) best = generateDeck({ leader, base: bases[0], pool, seed, prefer }).deck
+    if (!best) best = generateDeck({ leader, base: bases[0], pool, seed, prefer, rules }).deck
     best = settleBase(best, pool, seed)
     decks.push(best)
     mark(best)
@@ -96,7 +121,7 @@ function coverOneSet(pool: SwuCard[], seed: number): CoverageResult {
     // leader and base of one colour, and the first such pair can be too thin to fill the curve.
     let best: { deck: ParsedDeck; violations: number } | undefined
     for (const { leader, base } of combos) {
-      const { deck, report } = generateDeck({ leader, base, pool, seed: seed + guard + 1, prefer, require: new Map([[id(target), 1]]) })
+      const { deck, report } = generateDeck({ leader, base, pool, seed: seed + guard + 1, prefer, rules, require: new Map([[id(target), 1]]) })
       if (!best || report.violations.length < best.violations) best = { deck, violations: report.violations.length }
       if (report.ok) break
     }

@@ -25,6 +25,7 @@ import {
 import { pairedDifference, renderPaired } from './paired'
 import type { CostReport } from './cost'
 import { CONTROL_DECKS, DECK_SOURCES, type DeckSource } from './decks'
+import { DECK_FORMATS, type DeckFormat } from './formats'
 
 const isPoolSource = (d: DeckSource | undefined): boolean => d === 'pool-built' || d === 'pool-random'
 /** The set a pool comparison opens its pools from, which `--set` names; undefined for any other run. */
@@ -126,6 +127,8 @@ interface Args {
   fillSwuApi: boolean
   /** The sets the sweep's pool is drawn from (`--set`), resolved to canonical order. ASH when absent. */
   poolSets: string[]
+  /** The format the sweep builds decks for (`--format`). Any but sealed names its own sets. */
+  format: DeckFormat
   /** Deck population for the A/B: `mirror` (default) or `coverage`. See `DeckSource`. */
   decks?: DeckSource
   /** Set codes for `--triage` and `--fixture`, taken from the positional arguments. */
@@ -213,6 +216,8 @@ export function parseArgs(argv: string[]): Args {
     return v
   }
   let poolSets = ['ASH']
+  let setsNamed = false
+  let format: DeckFormat | undefined
   let decks: DeckSource | undefined
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
@@ -275,6 +280,12 @@ export function parseArgs(argv: string[]): Args {
       const v = argv[++i]
       if (v === undefined || v.startsWith('--')) throw new Error('--set needs a set code, a comma-separated list of them, or all')
       poolSets = resolveSealedSets(v.split(','))
+      setsNamed = true
+    }
+    else if (arg === '--format') {
+      const v = argv[++i]
+      if (!DECK_FORMATS.includes(v as DeckFormat)) throw new Error(`--format must be one of ${DECK_FORMATS.join(', ')}, got "${v}"`)
+      format = v as DeckFormat
     }
     else if (arg.startsWith('--')) throw new Error(`Unknown flag: ${arg}`)
     else positional.push(arg)
@@ -312,11 +323,13 @@ export function parseArgs(argv: string[]): Args {
     throw new Error('--decks applies to the head-to-head, --generalise, --decisions, --terms and --lethal')
   }
   if (shards !== undefined && (!Number.isFinite(shards) || shards < 1)) throw new Error('--shard must be a positive integer')
+  if (format !== undefined && !sweep) throw new Error('--format applies to --sweep only')
+  if (format !== undefined && format !== 'sealed' && setsNamed) throw new Error(`--format ${format} names its own sets: leave out --set`)
   // The matrix rates one set's leaders against each other; a mixed pool builds decks nobody builds.
   if (matrix && poolSets.length !== 1) throw new Error(`--matrix takes one set, got ${poolSets.join(',')}`)
   // A pool comparison opens each pool from one set, as a sealed event does.
   if (isPoolSource(decks) && poolSets.length !== 1) throw new Error(`--decks ${decks} takes one set, got ${poolSets.join(',')}`)
-  return { games, gamesSet, seed, seeds, sweep, generalise, matrix, decisions, terms, cost, budget, lethal, depth, solverNodes, deckCount, matchups, shards, status, control, history, out, weights, shardIndex, shardCount, triage, fixture, fillSwuApi, poolSets, decks, sets: positional.map(s => s.toUpperCase()), rows, legal, view, files: positional, record, delete: del, dryRun, backup, restore, collected, refused, lookedAt: lookedAt ?? [], aiExplicit: positional.length > 0, ais: positional, aiA: positional[0] ?? 'random', aiB: positional[1] ?? 'random' }
+  return { games, gamesSet, seed, seeds, sweep, generalise, matrix, decisions, terms, cost, budget, lethal, depth, solverNodes, deckCount, matchups, shards, status, control, history, out, weights, shardIndex, shardCount, triage, fixture, fillSwuApi, poolSets, format: format ?? 'sealed', decks, sets: positional.map(s => s.toUpperCase()), rows, legal, view, files: positional, record, delete: del, dryRun, backup, restore, collected, refused, lookedAt: lookedAt ?? [], aiExplicit: positional.length > 0, ais: positional, aiA: positional[0] ?? 'random', aiB: positional[1] ?? 'random' }
 }
 
 /**
@@ -410,6 +423,7 @@ function formatSweep(report: SweepReport, wallMs: number, aiName: string): strin
     `dmgCtrl coverage sweep  (engine ${report.commitId})`,
     `${report.decks} decks × ${report.gamesPerDeck} games × ${report.seeds.length} seed(s)   ${aiName} mirror`,
     '',
+    row('format', report.format),
     row('sets', report.sets.join(', ')),
     row('seeds', report.seeds.join(', ')),
     row('total games', `${report.totalGames}`),
@@ -451,7 +465,7 @@ function runSweepMode(args: Args): void {
   const start = Date.now()
   let report: SweepReport
   try {
-    report = runSweep({ gamesPerDeck, seeds: args.seeds, aiName: args.aiA, pool: poolFor(args.poolSets) })
+    report = runSweep({ gamesPerDeck, seeds: args.seeds, aiName: args.aiA, pool: poolFor(args.poolSets), format: args.format })
   } catch (err) {
     console.error(`bench: ${(err as Error).message}`)
     process.exit(2)
@@ -1931,7 +1945,7 @@ function main(): void {
     console.error(`bench: ${(err as Error).message}`)
     console.error('usage: npm run bench --prefix sealed -- [--games N] [--seed N] [--shard N] [--record]')
     console.error('       [--sweep|--generalise|--matrix|--decisions|--terms|--cost|--budget|--lethal|--matchups] [ai ...]')
-    console.error('       npm run bench --prefix sealed -- --sweep [--set SET[,SET ...]|all] [--games N] [--seed N[,N ...]] [ai]')
+    console.error('       npm run bench --prefix sealed -- --sweep [--set SET[,SET ...]|all] [--format sealed|premier|eternal|chaos] [--games N] [--seed N[,N ...]] [ai]')
     console.error('       npm run bench --prefix sealed -- --triage SET [SET ...]')
     console.error('       npm run bench --prefix sealed -- --fixture SET [SET ...]|all')
     console.error('       npm run bench --prefix sealed -- --rows [FILE ...] [--collected] --out ROWS.jsonl [--legal] [--view mover]')

@@ -6,9 +6,8 @@ import { settleBase } from './bases'
 import { freeSplashable, isTurnOnePlay, playedCost, removalKind, removalWeight } from './cardRoles'
 import { heuristicScorer, summarisePairing, type DeckScorer } from './scorer'
 import {
-  deckReport, deckShape, isAlignment, isRareBase, unpaidAspects, unpaidIcons, type DeckReport,
-  MAX_COPIES, MAX_COPIES_BY_RARITY, DUPLICATE_CHANCE, CHEAP_COST_MAX, BOMB_COST_MIN,
-  MAX_SPLASHES, REMOVAL_PLAYS, TURN_ONE_PLAYS,
+  copyLimit, deckReport, isAlignment, isRareBase, unpaidAspects, unpaidIcons, type DeckReport, type DeckRules, type Target,
+  CHEAP_COST_MAX, BOMB_COST_MIN, DECK_SIZE, MAX_SPLASHES, REMOVAL_PLAYS, SEALED_RULES, TURN_ONE_PLAYS,
 } from './rules'
 
 /**
@@ -28,28 +27,10 @@ const id = (c: SwuCard): string => `${c.Set}_${c.Number}`
 const cost = (c: SwuCard): number => Number(c.Cost ?? 0)
 
 /**
- * What the build aims for in a 30-card deck, as a range rather than a number, scaled with the rules
- * for a base that changes the size. Mid-cost units fill the remainder.
- *
- * A fixed target is a quota every deck hits exactly, which describes the constant rather than a
- * deck: before this, every deck had precisely 4 events and 3 upgrades, because the score's +60 for
- * being under target is far larger than the jitter that was meant to vary it. Each range stays
- * inside the legality and shape rules, so a deck built to any point in it still passes `deckReport`.
+ * A target (`DeckRules.targets`) resolved for one deck. Seeded so the shape is reproducible, and salted
+ * per target so the event count and the upgrade count do not move together.
  */
-const CHEAP_TARGET = { base: 8, spread: 1 } // 7-9, inside CHEAP_UNITS 6-10
-const BOMB_TARGET = { base: 3, spread: 0 } // BOMB_UNITS allows only 2-3, and 2 reads as light
-const EVENT_TARGET = { base: 4, spread: 1 } // 3-5, under MAX_EVENTS 6
-const UPGRADE_TARGET = { base: 3, spread: 1 } // 2-4, under MAX_UPGRADES 5
-// Fixed, unlike the others. The score tolerates `alignTarget + 2` before it pushes back, so a target
-// of 14 admits 16 of 30, which is 0.53 and outside ALIGNMENT_FRACTION's 0.4-0.5. The alignment split
-// is a legality-shaped rule rather than a matter of taste, so it does not want jitter.
-const ALIGN_TARGET = { base: 13, spread: 0 }
-
-/**
- * A target resolved for one deck. Seeded so the shape is reproducible, and salted per target so the
- * event count and the upgrade count do not move together.
- */
-function resolveTarget(seed: number, salt: number, t: { base: number; spread: number }): number {
+function resolveTarget(seed: number, salt: number, t: Target): number {
   if (t.spread === 0) return t.base
   const roll = Math.floor(seededUnit(((seed * 2246822519) ^ salt) >>> 0 || 1) * (2 * t.spread + 1))
   return t.base - t.spread + Math.min(roll, 2 * t.spread)
@@ -71,7 +52,7 @@ export interface GenerateOptions {
    *
    * A count rather than a flag because the two callers want different things from it. The coverage
    * sweep wants one copy, enough to cover a straggler; a deck built to produce a specific board wants
-   * the card **drawn**, and one copy in thirty is not a plan. Clamped to `MAX_COPIES`, since a deck
+   * the card **drawn**, and one copy in thirty is not a plan. Clamped to `copyLimit`, since a deck
    * that is quietly illegal is worse than one that fails to build.
    */
   require?: Map<string, number>
@@ -87,6 +68,8 @@ export interface GenerateOptions {
    * so its whole-set decks stay as they were.
    */
   scorer?: DeckScorer
+  /** The kind of deck to build: {@link SEALED_RULES} when absent. */
+  rules?: DeckRules
 }
 
 interface Counts {
@@ -115,9 +98,11 @@ function splashable(card: SwuCard, leader: SwuCard, base: SwuCard): boolean {
   return card.Rarity === 'Rare' || card.Rarity === 'Legendary' || removalKind(card) === 'removal'
 }
 
-/** Deterministic per-card jitter in [0, 1), so tie-breaks vary by seed but are reproducible. */
-function jitter(seed: number, card: SwuCard): number {
-  return seededUnit(((seed ^ (Number(card.Number) * 2654435761)) >>> 0) || 1)
+/** A hash of each set code, so cards sharing a collector number in a mixed pool do not share a jitter. */
+function setSalt(set: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < set.length; i++) h = Math.imul(h ^ set.charCodeAt(i), 0x01000193)
+  return h >>> 0
 }
 
 /** A built deck, its report, and the cards it splashed on purpose: the deliberate ones, and the base's free one. */
@@ -132,18 +117,25 @@ export function generateDeck(opts: GenerateOptions): BuiltDeck {
   const { leader, base, pool, seed, scorer } = opts
   const prefer = opts.prefer ?? new Set<string>()
   const require = opts.require ?? new Map<string, number>()
-  const alignment = (leader.Aspects ?? []).find(isAlignment)
-  const shape = deckShape(base, leader)
-  const scaled = (t: { base: number; spread: number }) => ({ ...t, base: shape.scale(t.base) })
+  const rules = opts.rules ?? SEALED_RULES
+  const alignment = rules.alignment && (leader.Aspects ?? []).find(isAlignment)
+  const shape = rules.shape(base, leader)
+  const scaled = (t: Target): Target => ({ ...t, base: shape.scale(t.base) })
+
+  // Deterministic per-card jitter in [0, 1), so tie-breaks vary by seed but are reproducible. A pool of one
+  // set is not salted: its decks are the same whatever the set is called.
+  const salts = new Map([...new Set(pool.map(c => c.Set))].map((set, _, sets) => [set, sets.length > 1 ? setSalt(set) : 0]))
+  const jitter = (s: number, card: SwuCard): number =>
+    seededUnit(((s ^ (Number(card.Number) * 2654435761) ^ salts.get(card.Set)!) >>> 0) || 1)
 
   // Resolved once per deck, so the shape varies between decks but is fixed while one is being built.
-  const cheapTarget = resolveTarget(seed, 1, scaled(CHEAP_TARGET))
-  const bombTarget = resolveTarget(seed, 2, scaled(BOMB_TARGET))
-  const eventTarget = resolveTarget(seed, 3, scaled(EVENT_TARGET))
-  const upgradeTarget = resolveTarget(seed, 4, scaled(UPGRADE_TARGET))
+  const cheapTarget = resolveTarget(seed, 1, scaled(rules.targets.cheapUnits))
+  const bombTarget = resolveTarget(seed, 2, scaled(rules.targets.bombUnits))
+  const eventTarget = resolveTarget(seed, 3, scaled(rules.targets.events))
+  const upgradeTarget = resolveTarget(seed, 4, scaled(rules.targets.upgrades))
   // Rounded down rather than to nearest: the score admits `alignTarget + 2`, and 11 of 25 rounded up
-  // would admit 13, which is over half.
-  const alignTarget = resolveTarget(seed, 5, { ...ALIGN_TARGET, base: Math.floor((ALIGN_TARGET.base * shape.size) / 30) })
+  // would admit 13, which is over half. Only sealed rules set one, so it is scaled from their size.
+  const alignTarget = Math.floor(((rules.alignment?.target ?? 0) * shape.size) / DECK_SIZE)
 
   const deckCards = pool.filter(c => c.Type === 'Unit' || c.Type === 'Event' || c.Type === 'Upgrade')
   const eligible = deckCards.filter(c => unpaidAspects(c, leader, base).length === 0)
@@ -181,9 +173,8 @@ export function generateDeck(opts: GenerateOptions): BuiltDeck {
     const have = counts.copies.get(id(c)) ?? 0
     if (opts.available) return have >= (opts.available.get(id(c)) ?? 0)
     if (have === 0) return false
-    if (have >= (MAX_COPIES_BY_RARITY[c.Rarity ?? 'Common'] ?? MAX_COPIES)) return true
-    const chance = DUPLICATE_CHANCE[c.Rarity ?? 'Common'] ?? 0
-    return jitter(seed * 7919 + have * 104729, c) >= chance
+    if (have >= rules.mostCopies(c)) return true
+    return jitter(seed * 7919 + have * 104729, c) >= rules.duplicateChance(c)
   }
 
   const allowed = (c: SwuCard): boolean => {
@@ -246,8 +237,8 @@ export function generateDeck(opts: GenerateOptions): BuiltDeck {
   // guaranteed to cover its card. Only eligible (penalty-free) ones can be forced.
   for (const c of eligible) {
     // Unique limits the board, not the deck: several copies are legal, and only one can be in play at a
-    // time. So a Unique is bounded by `MAX_COPIES` like any other card.
-    const want = Math.min(require.get(id(c)) ?? 0, MAX_COPIES)
+    // time. So a Unique is bounded by its copy limit like any other card.
+    const want = Math.min(require.get(id(c)) ?? 0, copyLimit(c))
     while ((counts.copies.get(id(c)) ?? 0) < want && counts.size < shape.size) add(c)
   }
 
@@ -349,7 +340,7 @@ export function generateDeck(opts: GenerateOptions): BuiltDeck {
 
   const deck: ParsedDeck = { name: `${leader.Name} (${base.Aspects?.[0] ?? 'base'})`, leader: id(leader), base: id(base), cards }
   const byIdMap = new Map(pool.map(c => [id(c), c]))
-  return { deck, report: deckReport(deck, byIdMap, { fromPool: opts.available !== undefined }), splashes, freeSplash: freeSplashed }
+  return { deck, report: deckReport(deck, byIdMap, { fromPool: opts.available !== undefined, rules }), splashes, freeSplash: freeSplashed }
 }
 
 /**

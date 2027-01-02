@@ -934,9 +934,10 @@ card in the pool**, turning the bench into a fuzzer over the whole pool:
 
 ```bash
 npm run bench --prefix sealed -- --sweep [--set SET[,SET ...]|all] [--games N] [--seed N[,N ...]] [ai]
+npm run bench --prefix sealed -- --sweep --format premier|eternal|chaos [--games N] [--seed N[,N ...]] [ai]
 ```
 
-`--set` names the sets the pool is drawn from: ASH when absent, `all` for every sealed set (see
+`--format` names a format whose decks mix sets (see "Formats that mix sets" below). `--set` names the sets the pool is drawn from: ASH when absent, `all` for every sealed set (see
 below). `--games` is games *per deck* (default 5); `ai` defaults to `random`, which is fast and pokes card
 interactions broadly (the best bug-finder). It reports the coverage numbers below and any dropped
 game, writing each as a replayable fixture. A drop here is a **finding**, a hang or throw in some
@@ -995,10 +996,9 @@ it as a plain string sort would have it.
 ### Several sets: one set per deck
 
 A pool can span several sets, because card tickets are cut by mechanic and a mechanic's cards are
-spread across every set. **Each deck still draws on one set.** The generator models a sealed pool,
-which is opened from one set, so `buildCoverageDecks` covers a multi-set pool set by set and no deck
-mixes them. Copy limits are per card id, which a card reprinted in another set would slip past, so
-decks that mix sets need rules of their own and are not built here.
+spread across every set. **Each deck still draws on one set.** A sealed pool is opened from one set,
+so `buildCoverageDecks` covers a multi-set pool set by set and no deck mixes them. Decks that do mix
+sets are built under a format of their own, below.
 
 **A reprint plays as the card it is.** A card reprinted in another set keeps its own id in the
 fixture, and the engine implements it under one id (`data/reprints.ts`). The sweep plays each deck
@@ -1024,6 +1024,43 @@ Over the nine sealed sets, `--set all --games 5 --seed 42,43,44` is **214 decks 
 none dropped, playing 2,094 of the 2,098 decked cards** (161 of 162 leaders deployed) in about 25
 seconds. Which few go unplayed moves with every card that lands, because a new ability changes the
 course of the random games; the count of them, not their names, is what stays small. HMW alone is 25 decks and 375 games, playing 238 of its 238 units, upgrades and events.
+
+### Formats that mix sets
+
+`--format` builds the sweep's decks for a named format, which brings its own sets and rules
+(`bench/formats.ts`), so it is refused alongside `--set`. It applies to the sweep only.
+
+| format | sets | decks |
+| --- | --- | --- |
+| `sealed` (default) | those `--set` names | 30 cards, each deck from one set |
+| `premier` | the sets in rotation, IC27 and IBH | 50 cards, constructed |
+| `eternal` | every set | 50 cards, constructed |
+| `chaos` | every sealed set | 30 cards, from six packs of six different sets |
+
+The rotation is the `rotation` group in `data/implementedCards.ts`, so Premier follows it when a set
+moves. Suspended cards are not modelled: a suspension is temporary, and the card still has to work.
+
+**A card is one card however many sets print it.** The format's pool (`formatPool`) holds each card once,
+under the id the engine implements, so a deck's copies are counted by card and coverage is reported by
+card rather than by printing. What makes two printings the same card is the name and subtitle
+(`cardIdentity`), not `data/reprints.ts`: that table joins only the reprints with ability text, and about
+40 cards without any are printed in several sets. A card is legal when any printing of it is in one of the
+format's sets.
+
+**Constructed decks have their own rules** (`constructedRules` in `deckgen/rules.ts`): 50 cards, moved by
+a base that changes the deck size; three copies of a card, or the number the card itself allows; no rarity
+mix and no alignment split, since nothing was opened; and a looser curve. The curve is a judgement about
+a playable deck rather than a rule of the game. These decks cover every card of the format.
+
+**Chaos decks do not aim at coverage.** There is one per leader, each from its own pool
+(`openChaosPool`) built as a player would, so what they reach is whatever was opened.
+
+With `--games 5 --seed 42,43,44`, Premier is 118 decks and 1,770 games playing 1,582 of 1,589 cards,
+Eternal 180 decks and 2,700 games playing 2,260 of 2,264, and chaos 170 decks and 2,550 games playing
+1,628 of the 1,630 it decks. Each takes under two minutes. **Constructed decks reach boards sealed ones
+do not**, above all a second copy of a unique card played onto the first.
+
+A dropped game replays with the format's pool: `replay(fixture, formatPool('premier'))`.
 
 ### The card pools: `--fixture`
 
@@ -2251,7 +2288,9 @@ eight of eighteen modules were missing.
 - `bench/decks.ts` the fixed sealed deck, built deterministically from the ASH snapshot. Both seats
   play the same list, which removes deck strength as a variable. Also every `--decks` population, and
   the `pool-built` comparison's two decks per pool with its control (`CONTROL_DECKS`).
-- `bench/coverageDecks.ts` the deck set whose union covers the whole card pool.
+- `bench/coverageDecks.ts` the deck set whose union covers the whole card pool, and the decks of a format
+  that mixes sets (`buildFormatDecks`).
+- `bench/formats.ts` the formats behind `--format`: each one's sets, deck rules, legality and card pool.
 - `bench/lockoutDecks.ts` the asymmetric wall set behind `--decks lockout`: every coverage deck facing
   one fixed, hand-built shielded-Sentinel deck (`WALL_DECK`), and the only source where the two seats
   are dealt different lists.

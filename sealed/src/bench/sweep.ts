@@ -1,7 +1,6 @@
 import '../engine/cardDefinitions' // side effect: registers every implemented card ability
-import { cardId } from '../data/cards'
 import type { SwuCard } from '../data/cards'
-import { asCardId, canonicalDeck } from '../data/printings'
+import { canonicalDeck } from '../data/printings'
 import { reprintCanonicalId } from '../data/reprints'
 import { buildCardDb } from '../engine/cardDb'
 import type { CardDb } from '../engine/types'
@@ -9,9 +8,10 @@ import type { ParsedDeck } from '../utils/parseProtectThePod'
 import { nextSeed } from '../engine/rng'
 import { COMMIT_ID } from '../buildIdentity'
 import { resolveAi } from '../ai/registry'
-import { buildCoverageDecks } from './coverageDecks'
+import { buildCoverageDecks, buildFormatDecks } from './coverageDecks'
+import { FORMATS, formatPool, type DeckFormat } from './formats'
 import { compareCardIds } from './playCoverage'
-import { poolFor } from './setPools'
+import { poolFor, sweepPool } from './setPools'
 import type { DropReason, GameResult } from './selfPlay'
 import { firstPlayerFor } from './seating'
 import { runGames, type ScheduledGame } from './gameRun'
@@ -24,21 +24,6 @@ import { runGames, type ScheduledGame } from './gameRun'
  */
 export function engineDeck(deck: ParsedDeck): ParsedDeck {
   return canonicalDeck(deck, reprintCanonicalId)
-}
-
-/**
- * The pool's cards under the ids the games play. A reprint's row is filed under the id the engine
- * implements, unless the pool also holds that card's own row, which wins: otherwise the data would
- * depend on which of the two sets happened to come last in the pool. This is also the card data a
- * fixture from a game played on this pool replays with.
- */
-export function sweepPool(pool: SwuCard[]): SwuCard[] {
-  const ids = new Set(pool.map(c => cardId(c.Set, c.Number)))
-  return pool.flatMap(card => {
-    const canonical = reprintCanonicalId(cardId(card.Set, card.Number))
-    if (!canonical) return [card]
-    return ids.has(canonical) ? [] : [asCardId(card, canonical)]
-  })
 }
 
 /** The pool's card database under the ids the games play ({@link sweepPool}). */
@@ -65,9 +50,11 @@ export interface SweepConfig {
   stepCeiling?: number
   /**
    * The cards to sweep, ASH when absent. A pool may span several sets (see `poolFor`); each set builds
-   * its own decks, so no deck mixes sets.
+   * its own decks, so no deck mixes sets. Read by sealed alone: any other format names its own pool.
    */
   pool?: SwuCard[]
+  /** The format the decks are built for: `sealed` when absent. */
+  format?: DeckFormat
 }
 
 export interface SweepFailure {
@@ -79,6 +66,7 @@ export interface SweepFailure {
 
 export interface SweepReport {
   commitId: string
+  format: DeckFormat
   /** The set codes the pool spanned, in pool order. */
   sets: string[]
   decks: number
@@ -113,11 +101,12 @@ export interface SweepReport {
 }
 
 export function runSweep(config: SweepConfig): SweepReport {
-  const pool = config.pool ?? poolFor(['ASH'])
+  const format = config.format ?? 'sealed'
+  const pool = format === 'sealed' ? config.pool ?? poolFor(['ASH']) : formatPool(format)
   // The deck set is generated once, from the first seed. Regenerating it per seed would change
   // which cards are decked at all, so `cardsDecked` would move between seeds and the union would
   // no longer be measuring the same pool. Only the GAME seeds vary.
-  const { decks } = buildCoverageDecks(pool, config.seeds[0])
+  const { decks } = format === 'sealed' ? buildCoverageDecks(pool, config.seeds[0]) : buildFormatDecks(format, config.seeds[0])
   const cardDb = sweepCardDb(pool)
   const ai = resolveAi(config.aiName ?? 'random')
 
@@ -138,8 +127,9 @@ export function runSweep(config: SweepConfig): SweepReport {
     bases.add(deck.base)
     for (const entry of deck.cards) decked.add(entry.id)
   }
-  // Games run in the engine's ids and coverage is reported in the printed ones. A deck draws on one
-  // set, so each engine id in it stands for exactly one printing.
+  // Games run in the engine's ids and coverage is reported in the printed ones. A sealed deck draws on
+  // one set, so each engine id in it stands for exactly one printing. A deck that mixes sets is built in
+  // the engine's ids already (`formatPool`), so there the two are the same.
   const sweepDecks = decks.map(deck => {
     const game = engineDeck(deck)
     const printedIds = new Map<string, string>([
@@ -198,7 +188,8 @@ export function runSweep(config: SweepConfig): SweepReport {
 
   return {
     commitId: COMMIT_ID,
-    sets: [...new Set(pool.map(c => c.Set))],
+    format,
+    sets: format === 'sealed' ? [...new Set(pool.map(c => c.Set))] : [...FORMATS[format].sets],
     decks: decks.length,
     gamesPerDeck: config.gamesPerDeck,
     seeds: [...config.seeds],
