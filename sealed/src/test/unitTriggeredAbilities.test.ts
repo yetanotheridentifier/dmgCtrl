@@ -52,7 +52,7 @@ const E = {
   ASH_072: card({ id: 'ASH_072', type: 'unit', arena: 'ground', power: 0, hp: 4, keywords: [{ name: 'Support' }] }), // Doctor Pershing
   ASH_099: card({ id: 'ASH_099', type: 'unit', arena: 'space', power: 4, hp: 6, keywords: [{ name: 'Support' }] }), // Gozanti (Sentinel stripped — granted on attack)
   ASH_209: card({ id: 'ASH_209', type: 'unit', arena: 'ground', power: 3, hp: 7, keywords: [{ name: 'Support' }] }), // Ezra Bridger
-  ASH_253: card({ id: 'ASH_253', type: 'unit', arena: 'space', power: 3, hp: 4, keywords: [{ name: 'Support' }] }), // Yellow Aces Bomber
+  ASH_253: card({ id: 'ASH_253', type: 'unit', arena: 'space', power: 2, hp: 4, keywords: [{ name: 'Support' }] }), // Yellow Aces Bomber
   // On Attack — paying a cost of your own
   ASH_059: card({ id: 'ASH_059', type: 'unit', arena: 'ground', power: 3, hp: 4, keywords: [{ name: 'Support' }] }), // Leia Organa
   ASH_172: card({ id: 'ASH_172', type: 'unit', arena: 'space', power: 3, hp: 5, keywords: [{ name: 'Saboteur' }] }), // Razor Crest
