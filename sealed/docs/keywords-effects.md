@@ -263,7 +263,8 @@ two such units can recurse forever.
 
 Both passes therefore hold a set of the instance ids they are currently computing, and answer a
 **nested request for an id already in flight** from a cheaper source: `unitKeywords` falls back to
-printed keywords alone, and `effectivePower` to printed-and-upgraded power plus "this phase" buffs.
+printed keywords alone, as does `nonAuraKeywords` with a set of its own (two copies of Oppo Rancisis
+read each other until the unique rule is answered), and `effectivePower` to printed-and-upgraded power plus "this phase" buffs.
 Neither can change a non-cyclic computation, which never re-enters the same id, and the fallbacks are
 what the recursion is trying to avoid rather than an approximation of it. `statModifier` has held the
 same guard since a pair of Kelleran Beqs blew the stack.
