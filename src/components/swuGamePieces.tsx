@@ -8,7 +8,7 @@ import { baseKey } from '../hooks/useSwuSetup'
 import SwuBaseSheet from './swuBaseSheet'
 import TimerDisplay from './shared/timerDisplay'
 import { Button, SegmentedControl, Sheet, Stepper } from './shared/controls'
-import { CARD_ASPECT_RATIO, DISABLED_BTN, EPIC_TEXT_TOP, READOUT_BOTTOM, READOUT_MIDDLE, RESULT_WORD, aboveFinger, cardBorder, cardGlow, marginButton, mutedText, rotatedArt, scaled } from './swuGameStyles'
+import { CARD_ASPECT_RATIO, DISABLED_BTN, EPIC_TEXT_TOP, READOUT_BOTTOM, READOUT_MIDDLE, RESULT_WORD, besideFinger, cardBorder, cardGlow, marginButton, mutedText, rotatedArt, scaled } from './swuGameStyles'
 
 // The pieces the one-player and two-player SWU game screens share: the base card as the damage
 // control, the epic action and Force buttons, and the sheets. Both screens change together here.
@@ -306,7 +306,7 @@ const AMOUNT_COLOUR = { '+': 'var(--color-error)', '-': 'var(--color-success)' }
 // Drawn on the page itself, over everything, so neither the card's edge nor the finger covers it,
 // and turned to read upright for the player dragging.
 function FloatingAmount({ amount }: { amount: DragAmount }) {
-  const { left, top } = aboveFinger(amount.clientX, amount.clientY, amount.turn, window.innerWidth, window.innerHeight)
+  const { left, top } = besideFinger(amount.start, amount, amount.turn, window.innerWidth, window.innerHeight)
   return createPortal(
     <span
       data-testid="drag-amount"

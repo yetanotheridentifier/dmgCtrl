@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react'
 import { distanceUp, useFrameTurn } from './useFrameTurn'
 
-type Point = { clientX: number; clientY: number }
+export type Point = { clientX: number; clientY: number }
 
 // How far the player's own view is turned clockwise on the screen: the turned frame's turn, and half
 // round more on a half turned to face the far player.
@@ -13,15 +13,15 @@ function usePlayerTurn(flipped: boolean) {
 const upFrom = (turn: number, start: Point, now: Point) => distanceUp(turn, now.clientX - start.clientX, now.clientY - start.clientY)
 
 const DEAD_ZONE = 15
-const PX_PER_STEP = 14
+const PX_PER_STEP = 16
 const MAX_VALUE = 20
 
-// The running amount of a drag, where the finger is on the screen, and how far its player's view is turned.
-export type DragAmount = {
+// The running amount of a drag, where the finger is on the screen and where it started, and how far its
+// player's view is turned.
+export type DragAmount = Point & {
   type: '+' | '-'
   value: number
-  clientX: number
-  clientY: number
+  start: Point
   turn: number
 }
 
@@ -67,7 +67,7 @@ export function useDragScrubber(
     const value = Math.min(cap, Math.round((delta - DEAD_ZONE) / PX_PER_STEP) + 2)
     dr.value = value
     dr.active = true
-    setIndicator({ type: dr.type, value, clientX: e.clientX, clientY: e.clientY, turn })
+    setIndicator({ type: dr.type, value, clientX: e.clientX, clientY: e.clientY, start: dr.start, turn })
   }
 
   const handlePointerUp = () => {
@@ -140,7 +140,7 @@ export function useCardDrag(
     const value = Math.min(max, Math.round((Math.abs(delta) - DEAD_ZONE) / PX_PER_STEP) + 1)
     dr.type = type
     dr.value = value
-    setAmount(value > 0 ? { type, value, clientX: e.clientX, clientY: e.clientY, turn } : null)
+    setAmount(value > 0 ? { type, value, clientX: e.clientX, clientY: e.clientY, start: dr.start, turn } : null)
   }
 
   const onPointerUp = () => {

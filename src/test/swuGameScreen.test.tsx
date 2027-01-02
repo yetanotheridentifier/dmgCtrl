@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
 import SwuGameScreen from '../components/swuGameScreen'
-import { AMOUNT_MARGIN, EPIC_TEXT_TOP, FINGER_GAP, READOUT_BOTTOM, aboveFinger } from '../components/swuGameStyles'
+import { AMOUNT_MARGIN, EPIC_TEXT_TOP, FINGER_GAP, READOUT_BOTTOM, besideFinger } from '../components/swuGameStyles'
 import { Base } from '../hooks/useBases'
 import { useOrientation } from '../hooks/useOrientation'
 import { useWakeLock } from '../hooks/useWakeLock'
@@ -265,22 +265,31 @@ describe('SwuGameScreen: the drag amount', () => {
   const amount = () => screen.getByTestId('drag-amount')
   const outline = () => screen.getByTestId('card-outline').style.borderColor
 
-  // Drawn over everything, so the card's edge cannot clip it, and above the finger so it is not covered.
-  it('floats above the finger, not on the card', () => {
+  // Drawn over everything, so the card's edge cannot clip it, and beside the finger so it is not covered.
+  it('floats beside the finger, not on the card', () => {
     renderGame()
     startGame()
     fireEvent.pointerDown(card(), { clientX: 400, clientY: 400, pointerId: 1 })
     fireEvent.pointerMove(card(), { clientX: 400, clientY: 340, pointerId: 1 })
     expect(card()).not.toContainElement(amount())
     expect(amount().style.position).toBe('fixed')
-    expect(amount().style.left).toBe('400px')
-    expect(amount().style.top).toBe(`${340 - FINGER_GAP}px`)
+    expect(amount().style.left).toBe(`${400 + FINGER_GAP}px`)
+    expect(amount().style.top).toBe('340px')
+  })
+
+  it('keeps the side the drag started with when the finger crosses the middle of the screen', () => {
+    renderGame()
+    startGame()
+    const middle = window.innerWidth / 2
+    fireEvent.pointerDown(card(), { clientX: middle - 20, clientY: 400, pointerId: 1 })
+    fireEvent.pointerMove(card(), { clientX: middle + 20, clientY: 340, pointerId: 1 })
+    expect(amount().style.left).toBe(`${middle + 20 + FINGER_GAP}px`)
   })
 
   it('the card lights red while adding damage and green while removing it, then goes back', () => {
     renderGame()
     startGame()
-    dragCard(300, 146)
+    dragCard(300, 125)
     fireEvent.pointerDown(card(), { clientY: 300, pointerId: 1 })
     fireEvent.pointerMove(card(), { clientY: 260, pointerId: 1 })
     expect(outline()).toBe('var(--color-error)')
@@ -292,7 +301,7 @@ describe('SwuGameScreen: the drag amount', () => {
     expect(outline()).toBe('var(--color-accent)')
   })
 
-  it('holding and dragging a damage button floats the amount above the finger too, and lights the card', () => {
+  it('holding and dragging a damage button floats the amount beside the finger too, and lights the card', () => {
     mockUserSettings.enableDamageButtons = true
     renderGame()
     startGame()
@@ -300,26 +309,46 @@ describe('SwuGameScreen: the drag amount', () => {
     fireEvent.pointerDown(plus, { clientX: 900, clientY: 300, pointerId: 1 })
     fireEvent.pointerMove(plus, { clientX: 900, clientY: 272, pointerId: 1 })
     expect(amount()).toHaveTextContent('+3')
-    expect(amount().style.top).toBe(`${272 - FINGER_GAP}px`)
+    expect(amount().style.left).toBe(`${900 - FINGER_GAP}px`)
+    expect(amount().style.top).toBe('272px')
     expect(outline()).toBe('var(--color-error)')
   })
 })
 
-describe('aboveFinger: where the drag amount goes', () => {
-  // Along the player's up: up the screen unturned, towards its right on a frame turned a quarter
-  // clockwise, and down it on a half turned round to face the far player.
+describe('besideFinger: where the drag amount goes', () => {
+  const at = (clientX: number, clientY: number) => ({ clientX, clientY })
+
+  // Level with the finger as its player sees it, on the side nearer the middle of the screen.
   it.each([
-    [0, 500, 400 - FINGER_GAP],
-    [90, 500 + FINGER_GAP, 400],
-    [180, 500, 400 + FINGER_GAP],
-    [270, 500 - FINGER_GAP, 400],
-  ])('turned %i, it sits a finger’s gap along the player’s up', (turn, left, top) => {
-    expect(aboveFinger(500, 400, turn, 1000, 800)).toEqual({ left, top })
+    ['left', 0, at(200, 400), 200 + FINGER_GAP, 400],
+    ['right', 0, at(800, 400), 800 - FINGER_GAP, 400],
+    ['left', 90, at(500, 200), 500, 200 + FINGER_GAP],
+    ['right', 90, at(500, 600), 500, 600 - FINGER_GAP],
+    ['left', 180, at(800, 400), 800 - FINGER_GAP, 400],
+    ['right', 180, at(200, 400), 200 + FINGER_GAP, 400],
+    ['left', 270, at(500, 600), 500, 600 - FINGER_GAP],
+    ['right', 270, at(500, 200), 500, 200 + FINGER_GAP],
+  ])('a finger on the player’s %s, turned %i, has it on its other side', (_, turn, finger, left, top) => {
+    expect(besideFinger(finger, finger, turn, 1000, 800)).toEqual({ left, top })
+  })
+
+  it.each([
+    [0, 500 - FINGER_GAP, 400],
+    [90, 500, 400 - FINGER_GAP],
+    [180, 500 + FINGER_GAP, 400],
+    [270, 500, 400 + FINGER_GAP],
+  ])('from the very middle, turned %i, it sits on the player’s left', (turn, left, top) => {
+    expect(besideFinger(at(500, 400), at(500, 400), turn, 1000, 800)).toEqual({ left, top })
+  })
+
+  it('takes its side from where the drag started, and its place from where the finger is', () => {
+    expect(besideFinger(at(490, 400), at(600, 300), 0, 1000, 800)).toEqual({ left: 600 + FINGER_GAP, top: 300 })
+    expect(besideFinger(at(510, 400), at(400, 300), 0, 1000, 800)).toEqual({ left: 400 - FINGER_GAP, top: 300 })
   })
 
   it('stays on the screen near its edge', () => {
-    expect(aboveFinger(5, 30, 0, 1000, 800)).toEqual({ left: AMOUNT_MARGIN, top: AMOUNT_MARGIN })
-    expect(aboveFinger(995, 790, 180, 1000, 800)).toEqual({ left: 1000 - AMOUNT_MARGIN, top: 800 - AMOUNT_MARGIN })
+    expect(besideFinger(at(490, 400), at(990, 5), 0, 1000, 800)).toEqual({ left: 1000 - AMOUNT_MARGIN, top: AMOUNT_MARGIN })
+    expect(besideFinger(at(510, 400), at(10, 795), 0, 1000, 800)).toEqual({ left: AMOUNT_MARGIN, top: 800 - AMOUNT_MARGIN })
   })
 })
 
@@ -399,7 +428,7 @@ describe('SwuGameScreen: the card', () => {
   it('dragging down removes damage, shown as a minus amount', () => {
     renderGame()
     startGame()
-    dragCard(300, 146)
+    dragCard(300, 125)
     expect(screen.getByTestId('damage')).toHaveTextContent('11')
     fireEvent.pointerDown(card(), { clientY: 200, pointerId: 1 })
     fireEvent.pointerMove(card(), { clientY: 240, pointerId: 1 })
@@ -1064,7 +1093,7 @@ describe('SwuGameScreen: casual game over', () => {
   it('shows the result, the round and the damage taken', () => {
     renderGame()
     startGame()
-    dragCard(300, 146)
+    dragCard(300, 125)
     fireEvent.click(screen.getByRole('button', { name: /^Round 1/ }))
     recordResult('Won')
     expect(gameOver()).toHaveAccessibleName('Game won')
@@ -1322,14 +1351,15 @@ describe('SwuGameScreen: two players, damage', () => {
     expect(within(theirHalf()).getByTestId('game-counter')).toHaveTextContent('24 HP left')
   })
 
-  it('on their half the amount is turned to face them, beyond their finger, and only their card lights', () => {
+  it('on their half the amount is turned to face them, beside their finger, and only their card lights', () => {
     render2p()
     hit(theirHalf())
     fireEvent.pointerDown(cardIn(theirHalf()), { clientX: 400, clientY: 100, pointerId: 1 })
     fireEvent.pointerMove(cardIn(theirHalf()), { clientX: 400, clientY: 140, pointerId: 1 })
     const amount = screen.getByTestId('drag-amount')
     expect(amount).toHaveTextContent('+3')
-    expect(amount.style.top).toBe(`${140 + FINGER_GAP}px`)
+    expect(amount.style.left).toBe(`${400 + FINGER_GAP}px`)
+    expect(amount.style.top).toBe('140px')
     expect(amount.style.transform).toContain('rotate(180deg)')
     expect(within(theirHalf()).getByTestId('card-outline').style.borderColor).toBe('var(--color-error)')
     expect(within(yourHalf()).getByTestId('card-outline').style.borderColor).toBe('var(--color-accent)')
@@ -1446,8 +1476,8 @@ describe('SwuGameScreen: two players, initiative', () => {
 
 describe('SwuGameScreen: two players, ending a game', () => {
   const dragTo = (half: HTMLElement, amount: number, flipped: boolean) => {
-    // 15px dead zone, then 14px a step from 1: 15 + 14 * (amount - 1) + 1 lands on amount.
-    const d = 16 + 14 * (amount - 1)
+    // 15px dead zone, then 16px a step from 1: 15 + 16 * (amount - 1) + 1 lands on amount.
+    const d = 16 + 16 * (amount - 1)
     fireEvent.pointerDown(cardIn(half), { clientY: 500, pointerId: 1 })
     fireEvent.pointerMove(cardIn(half), { clientY: flipped ? 500 + d : 500 - d, pointerId: 1 })
     fireEvent.pointerUp(cardIn(half), { clientY: flipped ? 500 + d : 500 - d, pointerId: 1 })
