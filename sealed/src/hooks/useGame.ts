@@ -260,6 +260,7 @@ export function useGame(playerDeck: SavedDeck, opponentDeck: SavedDeck, options:
   const historyRef = useRef<Snapshot[]>([])
   const logRef = useRef<LogEntry[]>([])
   const [canUndo, setCanUndo] = useState(false)
+  const [cancelAt, setCancelAt] = useState<number | undefined>(undefined)
   // The paced opponent's chosen action while it waits to be shown, and the cards the player drew at
   // the latest regroup (see `GameValue`).
   const [opponentAction, setOpponentAction] = useState<Action | null>(null)
@@ -316,6 +317,8 @@ export function useGame(playerDeck: SavedDeck, opponentDeck: SavedDeck, options:
     setLog(logRef.current)
     setRegroupDrawn(regroupDrawnRef.current)
     setCanUndo(pendingStepRef.current === null && historyRef.current.some(s => s.by === HUMAN))
+    const state = gameStateRef.current
+    setCancelAt(state && state.winner === null && state.activePlayer === HUMAN ? cancelPoint(historyRef.current, state) : undefined)
   }, [])
 
   /**
@@ -403,6 +406,7 @@ export function useGame(playerDeck: SavedDeck, opponentDeck: SavedDeck, options:
       setStatus('loading')
       setErrorDetail(null)
       setGameState(null)
+      setCancelAt(undefined)
       gameStateRef.current = null
       setLog([])
       logRef.current = []
@@ -567,11 +571,6 @@ export function useGame(playerDeck: SavedDeck, opponentDeck: SavedDeck, options:
     if (index >= 0) rewind(index)
   }, [rewind])
 
-  // Read from the ref during render: the history only changes alongside `gameState`, which is what
-  // re-renders, so the answer is current whenever it is read.
-  const cancelAt = gameState && gameState.winner === null && gameState.activePlayer === HUMAN
-    ? cancelPoint(historyRef.current, gameState)
-    : undefined
   const cancelChoice = cancelAt === undefined ? undefined : () => rewind(cancelAt)
 
   const rematch = useCallback(() => setGeneration(g => g + 1), [])
