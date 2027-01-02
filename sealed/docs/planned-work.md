@@ -123,12 +123,12 @@ of this section says how that is held, and names the one limit left). A new set'
 filled from swuapi.com (`--fill-swuapi`), so the filled cards show no art until swu-db serves them;
 refresh it plainly from swu-db once it does.
 
-**Settled: IC27's 4 coverage decks off the alignment split stay as they are.** IC27's 8 doubled-aspect
+**Settled: IC27's 3 coverage decks off the alignment split stay as they are.** IC27's 8 doubled-aspect
 cards can only be paid by a leader on its own-aspect base, and with one base per aspect and no
 colourless cards that pool holds 11 cards without the leader's alignment, so those decks land at
 53-67% against the 40-50% guideline. They are legal and are the only decks that cover those cards.
 Skipping them would leave the 8 uncovered, and lifting the copy caps would trade one realism rule for
-another. `THIN_ALIGNMENT` in `coverageDecks.test.ts` names the 4 and fails on any other deck that
+another. `THIN_ALIGNMENT` in `coverageDecks.test.ts` names the 3 and fails on any other deck that
 drifts off the split; do not re-open this unless IC27 gains bases or colourless cards.
 
 The shape below is kept as the map of which ticket built which mechanic.

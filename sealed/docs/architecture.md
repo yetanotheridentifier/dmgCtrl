@@ -652,10 +652,10 @@ choice opens a `Sheet`, and the only text box is the import sheet's.
   the builder's bases to that aspect, and its leaders to those not carrying it where the pool allows.
 - **A generated deck** (`generateRandomDeck`) opens a six-pack pool from the set (`deckgen/packs.ts`,
   `openPool`) and builds from it as a player would (`buildDeckFromPool`): only the copies opened, any
-  Common base of the set or a rare one the pool opened. A chosen leader is swapped into the first
-  pack's leader slot; otherwise every leader the pool opened is scored on every base it may use, and
-  the best pairing builds. Its report holds the deck to legality (size) and counts the off-aspect
-  cards, which the deck view shows.
+  Common or generic (30 HP, no ability) base of the set, or a rare one the pool opened (`isRareBase`).
+  A chosen leader is swapped into the first pack's leader slot; otherwise every leader the pool opened
+  is scored on every base it may use, and the best pairing builds. Its report
+  holds the deck to legality (size) and counts the off-aspect cards, which the deck view shows.
 - **The pool deck builder** has three parts. `deckgen/cardRoles.ts` reads a card's printed text for
   what a builder needs: removal (an event, or a unit's When Played ability, that damages, defeats,
   captures or returns to hand an enemy unit), exhaust as the weak kind, and turn-1 plays at the cost

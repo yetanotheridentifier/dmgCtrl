@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import type { SwuCard } from '../data/cards'
 import { generateDeck } from '../deckgen/generateDeck'
 import { generateRandomDeck } from '../deckgen/randomDeck'
-import { deckReport } from '../deckgen/rules'
+import { deckReport, isRareBase } from '../deckgen/rules'
+import { poolFor, SET_CODES } from '../bench/setPools'
 import { minimumDeckSize } from '../utils/parseProtectThePod'
 import { buildMatchupDecks } from '../bench/matchupDecks'
 import { buildCoverageDecks } from '../bench/coverageDecks'
@@ -51,6 +52,20 @@ function payable(card: SwuCard, leader: SwuCard, base: SwuCard): boolean {
   return [card.Aspects ?? [], ...alternatives].some(aspects =>
     [...tally(aspects)].every(([a, n]) => (supply.get(a) ?? 0) >= n))
 }
+
+describe('a base any deck of its set may use', () => {
+  const free = (code: string) => basesOf(poolFor([code])).filter(b => !isRareBase(b)).map(b => b.Name)
+
+  it('is a generic one whatever rarity it is printed at', () => {
+    expect(free('IC27')).toEqual(['City in the Clouds', 'Echo Base', 'KCM Mining Facility', 'Mos Eisley'])
+  })
+
+  it('is otherwise a Common one, so a base with its own HP or ability still has to be opened', () => {
+    for (const code of SET_CODES.filter(c => c !== 'IC27')) {
+      expect(free(code), code).toEqual(basesOf(poolFor([code])).filter(b => b.Rarity === 'Common').map(b => b.Name))
+    }
+  })
+})
 
 /** A whole-set deck (the coverage sweep's), on a Common base of the given colour or one the leader lacks. */
 function wholeSet(pool: SwuCard[], leader: SwuCard, colour?: string) {

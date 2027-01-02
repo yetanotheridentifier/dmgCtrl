@@ -1018,7 +1018,7 @@ naming one is refused with its card count. The rule is a count rather than a lis
 released later is left out without anyone adding it, and a large product not designed for sealed is
 swept anyway: IC27, at 194 cards, is a sealed set. `coverageDecks.test.ts` asserts every sealed set
 builds only rule-satisfying decks, with one named exception: on a base sharing the leader's own aspect,
-IC27's pool is too thin to keep four decks inside the 40-50% alignment split.
+IC27's pool is too thin to keep three decks inside the 40-50% alignment split.
 
 Over the nine sealed sets, `--set all --games 5 --seed 42,43,44` is **214 decks and 3,210 games with
 none dropped, playing 2,094 of the 2,098 decked cards** (161 of 162 leaders deployed) in about 25
@@ -1138,13 +1138,15 @@ aspects or by those of its Smuggle or Piloting cost. A card with a doubled aspec
 by a deck whose base repeats the leader's colour; such a one-colour deck needs one big unit rather
 than two, since SOR's Aggression and Cunning each print only one it can play. The deck is built to its
 base's size (25 on Thermal Oscillator, 40 on Data Vault) with the shape rules scaled to match, and a
-rare base counts against the deck's rares.
+rare base counts against the deck's rares. A generic base (30 HP, no ability) is never a rare one,
+whatever rarity it is printed at (`isRareBase`): IC27 prints its four as Special and its packs hold
+none, so players proxy them.
 
 For a coverage deck, `colourBases` (`deckgen/bases.ts`) offers one base per colour to build on,
 common unless that colour's seeded roll lands inside one in 25 and it prints a rare base. A pool deck
-(the matchup suites and the setup screen) builds on any Common base of the set or a rare one its pool
-opened, one candidate per colour, rarity and size, ranked by a full deck, then the fewest off-aspect
-cards, then the fewest shape rules missed. Either way `settleBase` then puts the built deck on
+(the matchup suites and the setup screen) builds on any Common or generic base of the set or a rare
+one its pool opened, one candidate per colour, rarity and size, ranked by a full deck, then the
+fewest off-aspect cards, then the fewest shape rules missed. Either way `settleBase` then puts the built deck on
 whichever base of the same colour, size and rarity its cards name most (a Homeworlds world), and
 otherwise on a seeded pick, so the suites spread across every base. A suite therefore varies with its
 seed in which base each deck sits on, not only in which cards it holds.

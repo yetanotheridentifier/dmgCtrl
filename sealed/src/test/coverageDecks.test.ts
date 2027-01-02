@@ -103,7 +103,7 @@ describe('buildCoverageDecks for every sealed set', () => {
    * land at 53-67%. A deck leaves the list once it passes, and the test fails until it does.
    */
   const THIN_ALIGNMENT: Record<string, string[]> = {
-    IC27: ['Asajj Ventress (Cunning)', 'Darth Vader (Vigilance)', 'Kylo Ren (Command)', 'Princess Leia (Cunning)'],
+    IC27: ['Asajj Ventress (Cunning)', 'Darth Vader (Vigilance)', 'Kylo Ren (Command)'],
   }
 
   it.each(SEALED_SET_CODES)('%s builds only rule-satisfying decks', code => {
