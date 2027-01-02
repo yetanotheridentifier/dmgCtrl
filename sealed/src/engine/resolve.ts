@@ -1,4 +1,5 @@
 import type { Action, AttackTarget } from './actions'
+import { note, record, unitRef, type Effect } from './journal'
 import type { Arena, EngineCard, GameState, PlayerId, UnitState } from './types'
 import type { DelayedEffect, HowPlayed, IfYouDo, IndirectDamageFollowUp, PendingChoice, PendingTrigger, PlayFromRef, PlayFromTail, PlayFromZone, TriggerContext, UpgradeRef, UsedAbility } from './types'
 import { opponentOf, updatePlayer, activeChoice, findChoice, removeChoice, hasPendingChoices, pushChoice, isFortify, isUniqueDefeat, isPlot, recordBaseActionUsed, upgradeSideId, PLAYED_FROM_HAND, PLAYED_ELSEWHERE } from './types'
@@ -42,6 +43,12 @@ export function resolve(state: GameState, action: Action): GameState {
   // resource (DJ), is settled here, once per action, rather than at each of the ways a unit can leave play.
   const swept = checkWin(sweepStateBasedDefeats(returnControlledResources(returnControlledUnits(stepped, false))))
   return rememberActor(settleChoiceControl(uniqueChecks(swept), actor), actor)
+}
+
+/** {@link resolve}, with everything it did to the board (`journal.ts`). For a reader that tells the player; the AI uses `resolve`. */
+export function resolveRecorded(state: GameState, action: Action): { state: GameState; effects: Effect[] } {
+  const { result, effects } = record(() => resolve(state, action))
+  return { state: result, effects }
 }
 
 // The trigger queue asks whether an ability's place in the order could be seen by answering the
@@ -561,6 +568,7 @@ function playUnitCard(state: GameState, owner: PlayerId, cardId: string, ready?:
     ...(physicalCardId ? { physicalCardId } : {}),
   }
 
+  note(state, { kind: 'enter', unit: unitRef(newUnit, owner) })
   let next = updatePlayer(state, owner, { units: [...state.players[owner].units, newUnit] })
   next = { ...next, instanceCounter: state.instanceCounter + 1 }
   next = recordUnitEntered(next, owner, newUnit.instanceId) // "entered play this phase"
@@ -930,6 +938,7 @@ function playEventCard(state: GameState, playerId: PlayerId, cardId: string, car
     const { resolvingSource, ...unattributed } = next
     next = { ...dealDamageToBase(unattributed, playerId, baseCost), ...(resolvingSource ? { resolvingSource } : {}) }
   }
+  note(next, { kind: 'discard', owner, cardIds: [card.id] })
   next = updatePlayer(next, owner, { discard: [...next.players[owner].discard, card.id] })
   // After the cost, so Peli Motto's "first non-unit card each phase" counts this one as the first.
   next = recordCardPlayed(next, playerId, card.id)
@@ -2720,6 +2729,7 @@ function playTopCardFree(state: GameState, owner: PlayerId, cardId: string, targ
     return playUpgradeCardOnto(next, owner, cardId, targetInstanceId)
   }
   // Event (or an upgrade with no target): temporary stub — discard with no effect.
+  note(next, { kind: 'discard', owner, cardIds: [cardId] })
   return updatePlayer(next, owner, { discard: [...next.players[owner].discard, cardId] })
 }
 
@@ -2865,6 +2875,7 @@ function playUpgradeCardOnto(state: GameState, playerId: PlayerId, cardId: strin
 /** Attach an upgrade card `playerId` owns to their own base. */
 function attachToBase(state: GameState, playerId: PlayerId, cardId: string): GameState {
   const base = state.players[playerId].base
+  note(state, { kind: 'gain', on: playerId, cardIds: [cardId] })
   return updatePlayer(state, playerId, { base: { ...base, upgrades: [...(base.upgrades ?? []), { cardId, owner: playerId }] } })
 }
 
@@ -3084,6 +3095,7 @@ function deployLeader(state: GameState, epicUsed = true): GameState {
     upgrades: [],
   }
 
+  note(state, { kind: 'enter', unit: unitRef(leaderUnit, playerId) })
   let next = updatePlayer(state, playerId, {
     leader: { ...p.leader, deployed: true, epicActionUsed: epicUsed ? true : p.leader.epicActionUsed },
     units: [...p.units, leaderUnit],
@@ -3782,6 +3794,7 @@ function drawForRegroup(state: GameState, id: PlayerId): GameState {
   const missed = Math.max(0, count - state.players[id].deck.length)
   const next = drawCards(state, id, count)
   if (missed === 0) return next
+  note(next, { kind: 'damage', on: id, amount: missed * EMPTY_DECK_DAMAGE })
   const p = next.players[id]
   return updatePlayer(next, id, { base: { ...p.base, damage: p.base.damage + missed * EMPTY_DECK_DAMAGE } })
 }

@@ -1,6 +1,7 @@
 import type { Action } from './actions'
 import type { GameState, PendingChoice, PlayerId } from './types'
 import { findChoice, opponentOf, removeChoice, updatePlayer } from './types'
+import { unrecorded } from './journal'
 import { payCost, readyResourceCount } from './resources'
 import { abilityCardIds, getCardDefinition } from './abilities'
 import { defeatCreditTokens, exhaustUnit, friendlyCreditTokens } from './effects'
@@ -152,7 +153,7 @@ export function payingStepFor(state: GameState, action: Action, run: (s: GameSta
   if (payingMeans(state, 'player', except) === 0 && payingMeans(state, 'opponent', except) === 0) return undefined
   let asked: Paying['asked']
   try {
-    asked = run({ ...state, paying: { measure: true } }, action).paying?.asked
+    asked = unrecorded(() => run({ ...state, paying: { measure: true } }, action)).paying?.asked
   } catch {
     // An action that cannot be taken throws the same way when it is run for real, which is where it is reported.
     return undefined

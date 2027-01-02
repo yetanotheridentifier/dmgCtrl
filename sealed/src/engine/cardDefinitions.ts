@@ -1,4 +1,5 @@
 import type { AbilityDef, AuraContribution, CardDefinition, EffectContext, IfYouDoContext, TriggerPoint } from './abilities'
+import { note, unitRef } from './journal'
 import { registerCard, getCardDefinition, actionAbilityKey, collectUnitTriggers, collectCardTriggers, abilityCardIds, usedAbilityOf } from './abilities'
 import { fireBatch, runAbilitiesAgain, thenAfterChoices, discardCards, discardTaken, revealedFromHand, takeControlOfUnit, giveToken, giveTokens, giveMixedTokens, moveUnitToArena, attachUpgrades, attachUnitAsUpgrade, attachCardAsUnitUpgrade, moveAttachmentToGround, upgradeAt, fireUpgradeAttached, exhaustUnit, returnUpgradeToHand, drawCards, discardFromHand, returnUnitToHand, returnOtherUpgradesToHand, returnCardFromDiscardToHand, defeatUpgrade, defeatUpgradeAt, defeatTokensOn, createTokenUnit, createTokenUnits, findUnit, searchCount, grantNextUnit, healUnit, healBase, dealDamageToBase, exhaustReadyResource, readyResource, readyUnit, openSupportChoice, leaderCanExhaust, exhaustLeader, resourceTopOfDeck, defeatBaseUpgrade, addResource, defeatResource, defeatResources, returnResourceToHand, captureUnit, baseCapturesUnit, rescueCaptured, discardCaptured, createCreditTokens, defeatCreditTokens, takeControlOfCreditTokens, friendlyCreditTokens, hasForceToken, createForceToken, defeatForceToken, forceUse, takeControlOfResource } from './effects'
 import { dealDamageToUnit, defeatUnit, defeatUnits, dealIndirectDamage, isDoomed } from './combat'
@@ -3985,6 +3986,7 @@ function moveUpgrade(s: GameState, up: UpgradeRef, targetId: string, newOwner?: 
     units: s.players[from.owner].units.map(u => (u.instanceId === up.unitId ? { ...u, upgrades: u.upgrades.filter((_, i) => i !== up.upgradeIndex) } : u)),
   })
   if (!findUnit(detached, targetId)) return s
+  note(s, { kind: 'lose', on: unitRef(from.unit, from.owner), cardIds: [moving.cardId] })
   return fireUpgradeAttached(attachUpgrades(detached, targetId, [newOwner ? { ...moving, owner: newOwner } : moving]), targetId, false, moving.cardId)
 }
 /**
@@ -7904,7 +7906,11 @@ registerCard('LAW_168', { // Haymaker
 registerCard('JTL_091', { // Apology Accepted
   ...whenPlayed('Defeat a friendly unit. You may give 2 Experience tokens to a unit.',
     (s, ctx) => unitThen(s, ctx, pickedIds(s, ctx, pickFriendly), 'defeat a friendly unit', 'harm', false)),
-  ifYouDo: (s, ctx) => (ctx.targetInstanceId ? expChoice(defeatUnit(s, ctx.targetInstanceId), ctx, allUnits(defeatUnit(s, ctx.targetInstanceId)).map(u => u.instanceId), 2, true, `${ctx.sourceInstanceId}-exp`) : s),
+  ifYouDo: (s, ctx) => {
+    if (!ctx.targetInstanceId) return s
+    const after = defeatUnit(s, ctx.targetInstanceId)
+    return expChoice(after, ctx, allUnits(after).map(u => u.instanceId), 2, true, `${ctx.sourceInstanceId}-exp`)
+  },
 })
 registerCard('JTL_055', { // You're All Clear, Kid
   ...whenPlayed('Defeat an enemy space unit with 3 or less remaining HP. If you do and an opponent controls no space units, you may give an Experience token to a unit.',
@@ -8977,7 +8983,9 @@ registerCard('HMW_004', { // Grand Moff Tarkin
   ifYouDo: (s, ctx) => {
     const opp = opponentOf(ctx.owner)
     const base = s.players[opp].base
-    return updatePlayer(s, opp, { base: { ...base, damage: Math.max(base.damage, s.cards[base.cardId]?.hp ?? 0) } })
+    const damage = Math.max(base.damage, s.cards[base.cardId]?.hp ?? 0)
+    note(s, { kind: 'damage', on: opp, amount: damage - base.damage })
+    return updatePlayer(s, opp, { base: { ...base, damage } })
   },
 })
 
@@ -14839,9 +14847,11 @@ registerPilot('JTL_213', { unit: unitThenWp('When played as a unit: You may atta
 registerPilot('JTL_049', { unit: { // L3-37
   insteadOfDefeat: (s, u, controller) => s.players[controller].units.filter(v => v.instanceId !== u.instanceId && withoutPilot(s, v, { owner: controller })).map(v => v.instanceId),
   // Declined, she is defeated after all: to the discard pile, counted as a defeat.
-  ifYouDo: (s, ctx) => (ctx.targetInstanceId
-    ? attachCardAsUnitUpgrade(s, ctx.cardId, ctx.owner, ctx.targetInstanceId)
-    : recordUnitDefeated(updatePlayer(s, ctx.owner, { discard: [...s.players[ctx.owner].discard, ctx.cardId] }), ctx.owner, ctx.cardId)),
+  ifYouDo: (s, ctx) => {
+    if (ctx.targetInstanceId) return attachCardAsUnitUpgrade(s, ctx.cardId, ctx.owner, ctx.targetInstanceId)
+    note(s, { kind: 'discard', owner: ctx.owner, cardIds: [ctx.cardId] })
+    return recordUnitDefeated(updatePlayer(s, ctx.owner, { discard: [...s.players[ctx.owner].discard, ctx.cardId] }), ctx.owner, ctx.cardId)
+  },
 } })
 
 const theGhost: Pick = (s, u) => s.cards[u.cardId]?.name === 'The Ghost'

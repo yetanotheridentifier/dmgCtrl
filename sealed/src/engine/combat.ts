@@ -1,4 +1,5 @@
 import type { DamageDealt, DamageSource, GameState, IndirectDamageFollowUp, PendingChoice, PendingTrigger, PlayerId, UnitState } from './types'
+import { note, unitRef } from './journal'
 import { opponentOf, updatePlayer, recordUnitDefeated, recordUnitDamaged, recordDamagePrevented, recordUnitLeftPlay, recordDefeatedWhileAttacking, pushChoice, recordIndirectDamageDealt, physicalCardOf } from './types'
 import type { DamagePreventionContext } from './abilities'
 import { enqueueTriggers, drainTriggers } from './triggerQueue'
@@ -140,6 +141,7 @@ export function applyUnitDamage(state: GameState, owner: PlayerId, damaged: Map<
       const shield = upgrades.find(a => a.cardId === TOKEN_SHIELD)!
       upgrades = removeFirst(upgrades, a => a.cardId === TOKEN_SHIELD)
       spentShieldOwners.push(shield.owner)
+      note(state, { kind: 'lose', on: unitRef(u, owner), cardIds: [TOKEN_SHIELD] }, source)
       extra = 0
     }
     const total = u.damage + extra
@@ -148,6 +150,7 @@ export function applyUnitDamage(state: GameState, owner: PlayerId, damaged: Map<
     const dies = total >= effectiveHp(state, next, statCtx) && !survivesNoHp(state, u)
     if (dies) defeated.push(next)
     else survivors.push(next)
+    if (extra > 0) note(state, { kind: 'damage', on: unitRef(u, owner), amount: extra }, source)
     if (extra > 0) dealt.push({ instanceId: u.instanceId, cardId: u.cardId, amount: extra, survived: !dies })
   }
 
@@ -211,6 +214,7 @@ function finishDefeats(state: GameState, owner: PlayerId, survivors: UnitState[]
     return targets.length > 0 ? [{ unit: u, targets }] : []
   })
   const replaced = new Set(replacements.map(r => r.unit))
+  for (const u of defeated) note(state, { kind: 'leave', unit: unitRef(u, owner), how: replaced.has(u) ? 'replaced' : 'defeated' })
 
   // A defeated card goes to its OWNER's discard, which is not always its controller's: a unit
   // taken with Rehabilitation is defeated back to the player it was stolen from.

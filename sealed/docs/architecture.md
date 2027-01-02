@@ -64,6 +64,22 @@ The heart of the app is a pure function pair:
   generator. Throws on engine-invariant violations (wrong phase, unknown ids,
   game over) but does not re-validate game rules.
 
+**The effect journal** (`journal.ts`) says what an action did. `resolveRecorded(state, action)` returns the
+state `resolve` would with the effects applied on the way, in order: damage, healing, upgrades and tokens
+gained and lost, changes of control, units entering and leaving play, discards and cards revealed out of
+a hand, each with the card that caused it (`resolvingSource`, or the source the damage was dealt with).
+- **It is a recorder beside the state, never a field on it.** A helper that changes the board calls
+  `note`, which does nothing unless a recording is open, and only `resolveRecorded` opens one. The AI and
+  the bench call `resolve`, so the search pays nothing for it: timed over one corpus against an engine
+  without the journal, `beam` and `beam-reply` both came out within 0.3%.
+- **A run whose result is thrown away goes inside `unrecorded`** (a look at what an ability would do), or
+  its effects are reported as if they had happened.
+- **Only what both players can see is recorded.** Draws, resourcing and moves between hidden zones have
+  no kind, so no reader has anything to redact.
+- **A new write to the board must call `note`.** `effectJournalGames.test.ts` plays random games with every
+  deck of every set and holds the journal to the board after each action, which catches one that does
+  not.
+
 Supporting modules: `types.ts` (schema), `cardDb.ts` (SWUDB payload → normalised
 static card data; two small data-patch tables feed in here: `upgradeStatOverrides.ts` *fills* the
 Power/HP the source omits for the unit upgrades of ASH, HMW, JTL, LAW, LOF, SEC and TS26 (values from
@@ -711,27 +727,23 @@ The board is drawn with art-dominant cards, not text rows:
   looked at were eligible, so its pick counts as revealed when some card looked at was not
   eligible (a search for a kind of card, which every printing reveals) and as private otherwise.
   A card an answer reveals or discards is public, and `describeActionParts` links it.
-- **What an action changed**: the engine returns a state and keeps no record of the effects it
-  applied, so an action's own line says what was chosen and nothing about what happened.
-  `logEntries` (`utils/boardDiff.ts`) is what `useGame` calls for every action, the player's and
-  the AI's: it returns the action's line followed by one `outcome` entry per change `boardChanges`
-  finds between the state before and the state after. That covers damage and healing on units and
-  bases, upgrades and tokens gained or lost, units taken, leaving and entering play, and cards
-  arriving in a discard pile. It runs in the UI only, once per logged action: nothing in the
-  engine or the AI search calls it, and `GameState` carries nothing for it. Three properties
-  follow from it being a diff:
-  - **It says what changed, never why.** It cannot name the card that caused a change or separate
-    two effects inside one action, it sees only the net of an action, and damage that lands when a
-    later choice is answered is listed under that answer.
-  - **It names only what is face up.** A line links a card that was a unit, an upgrade or a token
-    in play, or one that arrived in a discard pile. Hands, decks and resources are never read for
-    a name, so a card moving between them produces no line. A card that is revealed and stays
-    where it was leaves no trace in the state, so the diff cannot report it: such a reveal reaches
-    the log only where the answer to a choice carries the card.
-  - **It does not repeat the action.** Numbers are always stated, even when the action's line
-    already promised them, because one is the choice and the other the result. A card the action's
-    line links is not reported again for arriving: the played unit entering play, the played event
-    reaching the discard pile, the played upgrade being gained.
+- **What an action did**: an action's own line says what was chosen and nothing about what happened.
+  `useGame` resolves every action, the player's and the AI's, with `resolveRecorded`, and hands the
+  effects it returns (see **The effect journal** under [The rules engine](#the-rules-engine)) to
+  `logEntries` (`utils/effectLog.ts`): the action's line, then one `outcome` entry per effect, in the
+  order they happened. Three rules shape the lines:
+  - **Each names the card that caused it**, in brackets at the end, unless the action's line already
+    links that card, the line is about that card, or the rules did it by themselves. A defeat with no
+    cause of its own takes that of the damage before it.
+  - **A unit that leaves play gets that one line**: what the action did to it first is left out.
+  - **The action is not repeated.** Numbers are always stated, even when the action's line already
+    promised them, because one is the choice and the other the result. A card the action's line links is
+    not reported again for arriving: the played unit entering play, the played event reaching the
+    discard pile, the played upgrade being gained, a card the answer says is revealed.
+
+  Nothing here decides what to hide, because the journal holds only what both players can see. The
+  exception is a card a search reveals off a deck, which the journal does not record and the action's
+  line names by the rule above.
 
   Outcome entries sit directly after their action in the log, inside the range a history
   snapshot's `logLength` cuts back to, so undo and cancel remove them with the action. The bug
