@@ -372,8 +372,9 @@ export interface PoolChoice {
  * purpose (`generateDeck` with a scorer), then settled on the base its cards want among those of its
  * kind ({@link settleBase}).
  *
- * **Any Common base of the set is usable**, as at a sealed event, where common bases are on the table;
- * a rare base only when the pool opened it. A set printing no Common base uses what it has.
+ * **Any Common or generic base of the set is usable**, as at a sealed event, where they are on the table;
+ * a rare base ({@link isRareBase}) only when the pool opened it. A set printing only rare bases uses what
+ * it has.
  *
  * **A base never doubles an aspect its leader already supplies** unless the aspect is named: one colour
  * rarely fills a deck. A named aspect wins, even one the leader carries, since that is a player asking

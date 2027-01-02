@@ -156,8 +156,9 @@ describe('runSweep under a format', () => {
 })
 
 describe('reprints in a pool comparison', () => {
-  it('play as the card the engine implements', () => {
-    const { decks, cardDb } = benchDeckSet('pool-built', 1, 'SHD')
+  // IC27's packs hold no base at all, so both of its decks are built on a base no pool opened.
+  it.each(['SHD', 'IC27'])('play as the card the engine implements (%s)', set => {
+    const { decks, cardDb } = benchDeckSet('pool-built', 1, set)
     for (const { player, opponent } of decks) {
       for (const deck of [player, opponent]) {
         for (const id of [deck.leader, deck.base, ...deck.cards.map(e => e.id)]) {

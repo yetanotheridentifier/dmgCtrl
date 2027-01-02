@@ -126,7 +126,7 @@ describe('deckReport', () => {
     expect(deckReport(common.deck, common.byId).violations).toEqual([])
 
     const rare = build(spec)
-    rare.byId.set('TST_B', { ...BASE, Rarity: 'Rare' })
+    rare.byId.set('TST_B', { ...BASE, Rarity: 'Rare', HP: '25' })
     expect(deckReport(rare.deck, rare.byId).violations.some(v => /rare/i.test(v))).toBe(true)
   })
 
