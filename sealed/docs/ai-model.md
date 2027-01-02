@@ -251,7 +251,8 @@ every candidate.
 puts positions to the bot again with the opponent's hand traded for other cards of theirs, their
 face-down resources traded likewise, and each deck reordered, and requires the same move and the same
 candidate values. Any leak, by any route, fails it, including one added later.
-`aiHiddenInformationCorpus.test.ts` does the same over a wider sample and for every registered bot.
+`aiHiddenInformationMirror.test.ts` and `aiHiddenInformationCoverage.test.ts` do the same over a wider
+sample, and `aiHiddenInformationRegistry.test.ts` for every registered bot.
 
 Three things the view costs, all on the side of knowing less:
 

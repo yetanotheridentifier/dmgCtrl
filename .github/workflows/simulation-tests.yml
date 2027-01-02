@@ -1,7 +1,7 @@
 name: Simulation tests
 
-# Sealed's simulation tests play real games to reach their numbers: about 254s of the suite's
-# ~350s of test CPU, in seven files listed as SIMULATION_TESTS in sealed/vite.config.ts.
+# Sealed's simulation tests play real games to reach their numbers, and are most of the suite's test
+# CPU. They are the files listed as SIMULATION_TESTS in sealed/vite.config.ts.
 #
 # They run here rather than in `npm test` because a job gets its own runner, and this one
 # finishes inside the test job's window. Splitting them out of the test *job* is what makes the
@@ -48,7 +48,7 @@ jobs:
         run: |
           {
             echo "# Sealed Simulation Test Report"
-            echo "_The seven files in \`SIMULATION_TESTS\` that play real games to reach their numbers, kept out of \`npm test\` for speed._"
+            echo "_The files in \`SIMULATION_TESTS\` that play real games to reach their numbers, kept out of \`npm test\` for speed._"
           } >> "$GITHUB_STEP_SUMMARY"
           npm run test:bench --prefix sealed
 

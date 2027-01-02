@@ -24,25 +24,31 @@ import '../engine/cardDefinitions'
  * than one of two.
  */
 
+/**
+ * Who moves first is settled before the first move, so these games are cut short: the term and lethal
+ * analyses search at every decision, and playing them out takes a minute each and asserts nothing more.
+ */
+const OPENINGS = { gamesPerDeck: 1, seed: 4242, deckLimit: 2, stepCeiling: 20 }
+
 describe('an instrumented corpus opens both ways', () => {
   /** Two decks, one game each: under the old within-deck alternation both opened `player`-first. */
   it('--decisions balances the first player at one game per deck', () => {
-    const report = runDecisions({ gamesPerDeck: 1, seed: 4242, deckLimit: 2 })
+    const report = runDecisions(OPENINGS)
     expect(report.games).toBe(2)
     expect(report.gamesPlayerFirst).toBe(1)
-  }, 120_000)
+  }, 30_000)
 
   it('--terms balances the first player at one game per deck', () => {
-    const report = runTerms({ gamesPerDeck: 1, seed: 4242, deckLimit: 2 })
+    const report = runTerms(OPENINGS)
     expect(report.games).toBe(2)
     expect(report.gamesPlayerFirst).toBe(1)
-  }, 240_000)
+  }, 30_000)
 
   it('--lethal balances the first player at one game per deck', () => {
-    const report = runLethal({ gamesPerDeck: 1, seed: 4242, deckLimit: 2, oracleSamples: 0 })
+    const report = runLethal({ ...OPENINGS, oracleSamples: 0 })
     expect(report.games).toBe(2)
     expect(report.gamesPlayerFirst).toBe(1)
-  }, 240_000)
+  }, 30_000)
 
   /**
    * `--cost` and `--budget` share this corpus. It is collected once and replayed identically across
