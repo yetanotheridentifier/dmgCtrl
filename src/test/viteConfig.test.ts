@@ -88,7 +88,7 @@ describe('root vite config', () => {
    * GitHub Pages has no fallback to the app's page, so a first visit to /swu would be a 404
    * unless the build writes a real page there.
    */
-  it('writes the app page at swu/index.html and xwing/index.html too', () => {
+  it('writes the app page at each game’s address too', () => {
     const config = (configFn as unknown as (e: ConfigEnv) => UserConfig)(build)
     const found: unknown[] = []
     const walk = (p: unknown): void => {
@@ -101,7 +101,7 @@ describe('root vite config', () => {
     const emitted: { fileName: string; source: unknown }[] = []
     const bundle = { 'index.html': { type: 'asset', fileName: 'index.html', source: '<html>app</html>' } }
     plugin.generateBundle.call({ emitFile: (f: { fileName: string; source: unknown }) => emitted.push(f) }, {}, bundle)
-    expect(emitted.map(f => f.fileName).sort()).toEqual(['swu/index.html', 'xwing/index.html'])
+    expect(emitted.map(f => f.fileName).sort()).toEqual(['killteam/index.html', 'swu/index.html', 'xwing/index.html'])
     for (const f of emitted) expect(f.source).toBe('<html>app</html>')
   })
 
@@ -139,7 +139,7 @@ describe('root vite config', () => {
 
   it('keeps one install, started at the root, with a shortcut to each game', () => {
     expect(PWA_MANIFEST.start_url).toBe('.')
-    expect(PWA_MANIFEST.shortcuts?.map(s => [s.short_name, s.url])).toEqual([['SWU', 'swu/'], ['X-Wing', 'xwing/']])
+    expect(PWA_MANIFEST.shortcuts?.map(s => [s.short_name, s.url])).toEqual([['SWU', 'swu/'], ['X-Wing', 'xwing/'], ['Kill Team', 'killteam/']])
   })
 
   /**

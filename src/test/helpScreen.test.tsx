@@ -21,6 +21,7 @@ describe('HelpScreen', () => {
     ['xwingSetup', 'X-Wing help', 'Setup'],
     ['xwingLists', 'X-Wing help', 'Squad lists'],
     ['xwing', 'X-Wing help', 'Game'],
+    ['killteam', 'Kill Team help', 'Game'],
     ['gameSelect', 'Help', 'Starting the app'],
   ])('opened from %s: the %s page at %s', (source, title, section) => {
     render(<HelpScreen onBack={vi.fn()} source={source} />)
@@ -31,6 +32,7 @@ describe('HelpScreen', () => {
   it.each<[Source, string[]]>([
     ['game', ['Setup', 'Game', 'Tournament', 'Rules']],
     ['xwing', ['Setup', 'Squad lists', 'Game', 'Tournament', 'Rules']],
+    ['killteam', ['Game', 'Rules']],
     ['gameSelect', ['Starting the app', 'Install', 'About']],
   ])('the page opened from %s has the sections %j, each a heading in the content', (source, sections) => {
     render(<HelpScreen onBack={vi.fn()} source={source} />)
@@ -63,12 +65,14 @@ describe('HelpScreen', () => {
     }
   })
 
-  it('the app page holds the disclaimer for both games', () => {
+  it('the app page holds the disclaimer for every game', () => {
     render(<HelpScreen onBack={vi.fn()} source="gameSelect" />)
     const text = screen.getByTestId('help-content').textContent ?? ''
     expect(text).toMatch(/unofficial fan site/)
     expect(text).toMatch(/Fantasy Flight Games/)
     expect(text).toMatch(/Atomic Mass Games/)
+    expect(text).toMatch(/not produced by or endorsed by[^.]*Games Workshop/)
+    expect(text).toMatch(/Kill Team[^.]*Games Workshop/)
   })
 
   // --- Layout ---
@@ -162,12 +166,12 @@ describe('HelpScreen', () => {
 
   // --- Files ---
 
-  it('only the three help pages exist and are imported', () => {
+  it('only the four help pages exist and are imported', () => {
     const helpFiles = Object.keys(import.meta.glob('../../docs/*Help.md')).map(p => p.split('/').pop()).sort()
-    expect(helpFiles).toEqual(['appHelp.md', 'swuHelp.md', 'xwingHelp.md'])
+    expect(helpFiles).toEqual(['appHelp.md', 'killTeamHelp.md', 'swuHelp.md', 'xwingHelp.md'])
     const source = Object.values(import.meta.glob<string>('../components/helpScreen.tsx', { query: '?raw', import: 'default', eager: true }))[0]
     const imported = [...source.matchAll(/docs\/(\w+Help)\.md/g)].map(m => m[1]).sort()
-    expect(imported).toEqual(['appHelp', 'swuHelp', 'xwingHelp'])
+    expect(imported).toEqual(['appHelp', 'killTeamHelp', 'swuHelp', 'xwingHelp'])
   })
 
 })

@@ -189,10 +189,11 @@ describe('sizes on a landscape screen', () => {
   const sources = import.meta.glob([
     '../components/swuGameScreenView.tsx', '../components/swuTwinSunsGameView.tsx', '../components/xwingGameScreenView.tsx',
     '../components/swuGamePieces.tsx', '../components/shared/logDrawer.tsx', '../components/shared/controls.tsx',
+    '../components/killTeamGameScreenView.tsx', '../components/shared/gameColumns.tsx',
   ], { query: '?raw', import: 'default', eager: true })
 
   it('never read the viewport', () => {
-    expect(Object.keys(sources)).toHaveLength(6)
+    expect(Object.keys(sources)).toHaveLength(8)
     const viewportSized = Object.entries(sources).flatMap(([file, text]) =>
       String(text).split('\n')
         // The sheet's overhang runs on below the foot of the screen by a whole screen, on purpose.

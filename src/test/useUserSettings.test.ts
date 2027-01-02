@@ -144,11 +144,12 @@ describe('useUserSettings', () => {
   })
 
   it('loads the timer lengths the game screens set', () => {
-    stored({ bo1TimerMinutes: 30, bo3TimerMinutes: 60, xwingTimerMinutes: 80 })
+    stored({ bo1TimerMinutes: 30, bo3TimerMinutes: 60, xwingTimerMinutes: 80, killTeamTimerMinutes: 90 })
     const { result } = render()
     expect(result.current.bo1TimerMinutes).toBe(30)
     expect(result.current.bo3TimerMinutes).toBe(60)
     expect(result.current.xwingTimerMinutes).toBe(80)
+    expect(result.current.killTeamTimerMinutes).toBe(90)
   })
 
   // --- Saving ---
@@ -227,11 +228,13 @@ describe('useUserSettings', () => {
     expect(render().result.current.startScreen).toBe('gameSelect')
   })
 
-  it('leaves a stored SWU or X-Wing start screen alone', () => {
+  it('leaves a stored game as the start screen alone', () => {
     stored({ startScreen: 'swu' })
     expect(render().result.current.startScreen).toBe('swu')
     stored({ startScreen: 'xwing' })
     expect(render().result.current.startScreen).toBe('xwing')
+    stored({ startScreen: 'killteam' })
+    expect(render().result.current.startScreen).toBe('killteam')
   })
 
   it('saves the settings version with every change, so a later Game select is kept', () => {

@@ -197,6 +197,23 @@ export function onXwingGameEnded(payload: XwingGameEndedPayload): Promise<void> 
   return sendEvent('game_ended', { game: 'xwing', ...payload } as unknown as Record<string, unknown>)
 }
 
+export interface KillTeamGameEndedPayload {
+  turning_point: number
+  player_score: number
+  opponent_score: number
+  result: 'win' | 'loss' | 'draw' | null
+  elapsed_seconds: number
+  timer_expired: boolean
+}
+
+export function onKillTeamGameStarted(): Promise<void> {
+  return sendEvent('game_started', { game: 'killteam' })
+}
+
+export function onKillTeamGameEnded(payload: KillTeamGameEndedPayload): Promise<void> {
+  return sendEvent('game_ended', { game: 'killteam', ...payload })
+}
+
 export function onXwingRoundAdvanced(fromRound: number, toRound: number): Promise<void> {
   return sendEvent('xwing_round_advanced', { from_round: fromRound, to_round: toRound })
 }

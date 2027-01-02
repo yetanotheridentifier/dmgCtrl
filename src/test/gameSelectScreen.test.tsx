@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import GameSelectScreen from '../components/gameSelectScreen'
 
 const show = (props: Partial<React.ComponentProps<typeof GameSelectScreen>> = {}) =>
-  render(<GameSelectScreen lastGame={null} onSelectSwu={vi.fn()} onSelectXwing={vi.fn()} onHelp={vi.fn()} onSettings={vi.fn()} {...props} />)
+  render(<GameSelectScreen lastGame={null} onSelectSwu={vi.fn()} onSelectXwing={vi.fn()} onSelectKillTeam={vi.fn()} onHelp={vi.fn()} onSettings={vi.fn()} {...props} />)
 
 describe('GameSelectScreen', () => {
 
@@ -19,7 +19,9 @@ describe('GameSelectScreen', () => {
     expect(screen.getByRole('button', { name: 'Star Wars: Unlimited' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'X-Wing' })).toBeInTheDocument()
     expect(screen.getByAltText('Star Wars Unlimited')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kill Team' })).toBeInTheDocument()
     expect(screen.getByAltText('Star Wars X-Wing')).toBeInTheDocument()
+    expect(screen.getByAltText('Warhammer 40,000 Kill Team')).toBeInTheDocument()
   })
 
   describe('logos', () => {
@@ -31,15 +33,15 @@ describe('GameSelectScreen', () => {
       return { width: header.getUint32(16), height: header.getUint32(20) }
     }
     const rendered = (alt: string) => parseFloat(screen.getByAltText(alt).style.width)
-    const alts = ['Star Wars Unlimited', 'Star Wars X-Wing']
+    const alts = ['Star Wars Unlimited', 'Star Wars X-Wing', 'Warhammer 40,000 Kill Team']
 
-    it('draws both logos with the same on-screen area', () => {
+    it('draws every logo with the same on-screen area', () => {
       show()
-      const [swu, xwing] = alts.map(alt => {
+      const [swu, ...others] = alts.map(alt => {
         const { width, height } = native(alt)
         return rendered(alt) ** 2 * height / width
       })
-      expect(Math.abs(swu - xwing) / xwing).toBeLessThan(0.02)
+      for (const area of others) expect(Math.abs(swu - area) / area).toBeLessThan(0.02)
     })
 
     it('never draws a logo above its native pixels on a 3x screen', () => {
@@ -62,11 +64,14 @@ describe('GameSelectScreen', () => {
   it('opens each game from its tile', async () => {
     const onSelectSwu = vi.fn()
     const onSelectXwing = vi.fn()
-    show({ onSelectSwu, onSelectXwing, lastGame: 'swu' })
+    const onSelectKillTeam = vi.fn()
+    show({ onSelectSwu, onSelectXwing, onSelectKillTeam, lastGame: 'swu' })
     await userEvent.click(screen.getByRole('button', { name: 'Star Wars: Unlimited, last played' }))
     await userEvent.click(screen.getByRole('button', { name: 'X-Wing' }))
     expect(onSelectSwu).toHaveBeenCalledOnce()
     expect(onSelectXwing).toHaveBeenCalledOnce()
+    await userEvent.click(screen.getByRole('button', { name: 'Kill Team' }))
+    expect(onSelectKillTeam).toHaveBeenCalledOnce()
   })
 
   it('has Help and Settings as worded buttons in the header', async () => {

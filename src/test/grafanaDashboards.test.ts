@@ -58,7 +58,7 @@ describe('Grafana dashboards', () => {
   it('names every game the apps send in each core panel that splits games', () => {
     const core = Object.entries(dashboards).find(([file]) => file.endsWith('/dmgctrl-dashboard.json'))![1]
     const splits = rawSqls(core).filter(sql => /\bgame = '/.test(sql))
-    expect([...sentGames].sort()).toEqual(['sealed', 'swu', 'xwing'])
+    expect([...sentGames].sort()).toEqual(['killteam', 'sealed', 'swu', 'xwing'])
     expect(splits.length).toBeGreaterThanOrEqual(2)
     for (const sql of splits) {
       expect([...sentGames].filter(game => !sql.includes(`game = '${game}'`))).toEqual([])

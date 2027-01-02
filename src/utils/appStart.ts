@@ -1,22 +1,23 @@
 import type { StartScreen } from '../hooks/useUserSettings'
 
-export type Game = 'swu' | 'xwing'
-export type LaunchScreen = 'tournament' | 'xwingTournament' | 'setup' | 'xwingSetup' | 'gameSelect'
+export type Game = 'swu' | 'xwing' | 'killteam'
+export type LaunchScreen = 'tournament' | 'xwingTournament' | 'setup' | 'xwingSetup' | 'killteam' | 'gameSelect'
 export type Screen = LaunchScreen | 'xwing' | 'xwingLists' | 'game' | 'help' | 'settings'
 
-const SCREENS: Screen[] = ['gameSelect', 'xwingSetup', 'xwing', 'xwingLists', 'xwingTournament', 'setup', 'game', 'tournament', 'help', 'settings']
+const SCREENS: Screen[] = ['gameSelect', 'xwingSetup', 'xwing', 'xwingLists', 'xwingTournament', 'setup', 'game', 'tournament', 'killteam', 'help', 'settings']
 // A game lives only in memory and holds any update, so a reload never leaves one to come back to.
-const GAME_SCREENS: Screen[] = ['game', 'xwing']
+const GAME_SCREENS: Screen[] = ['game', 'xwing', 'killteam']
 const UPDATE_RESUME_KEY = 'update_resume'
 
-const GAMES: Game[] = ['swu', 'xwing']
+const GAMES: Game[] = ['swu', 'xwing', 'killteam']
 const LAST_GAME_KEY = 'last_game'
 const LAUNCHES_KEY = 'app_launches'
 
-const SETUP: Record<Game, LaunchScreen> = { swu: 'setup', xwing: 'xwingSetup' }
+// Where each game opens: its setup, or for Kill Team, which has none, its game screen.
+const OPENS: Record<Game, LaunchScreen> = { swu: 'setup', xwing: 'xwingSetup', killteam: 'killteam' }
 
-// The game an address names: dmgctrl.app/swu and /xwing, with or without the trailing slash and
-// the index.html the build writes there. Anything else names none.
+// The game an address names: dmgctrl.app/swu, /xwing and /killteam, with or without the trailing
+// slash and the index.html the build writes there. Anything else names none.
 export function gameFromPath(pathname: string, base: string): Game | null {
   if (!pathname.startsWith(base)) return null
   const first = pathname.slice(base.length).split('/')[0]
@@ -35,13 +36,12 @@ interface LaunchInputs {
 export function launchScreen({ tournamentInProgress, xwingTournamentInProgress = false, route, startScreen, lastGame }: LaunchInputs): LaunchScreen {
   if (tournamentInProgress) return 'tournament'
   if (xwingTournamentInProgress) return 'xwingTournament'
-  if (route) return SETUP[route]
-  if (startScreen === 'lastGame') return lastGame ? SETUP[lastGame] : 'gameSelect'
-  if (startScreen === 'swu' || startScreen === 'xwing') return SETUP[startScreen]
-  return 'gameSelect'
+  if (route) return OPENS[route]
+  if (startScreen === 'lastGame') return lastGame ? OPENS[lastGame] : 'gameSelect'
+  return startScreen === 'gameSelect' ? 'gameSelect' : OPENS[startScreen]
 }
 
-// A game counts as played once its setup opens.
+// A game counts as played once it opens (its setup, if it has one).
 export function readLastGame(): Game | null {
   try {
     const v = localStorage.getItem(LAST_GAME_KEY)

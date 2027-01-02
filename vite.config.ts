@@ -9,11 +9,11 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import type { Plugin } from 'vite'
 import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa'
 
-/** The games with an address of their own: dmgctrl.app/swu and dmgctrl.app/xwing. */
-const GAME_ADDRESSES = ['swu', 'xwing']
+/** The games with an address of their own, such as dmgctrl.app/swu. */
+const GAME_ADDRESSES = ['swu', 'xwing', 'killteam']
 
 /**
- * One install for both games, started at the root so it follows Settings › Start screen, with a
+ * One install for every game, started at the root so it follows Settings › Start screen, with a
  * shortcut to each game's address (Android long-press, desktop right-click). Paths are relative
  * to the manifest, so they hold under the GitHub base path too.
  */
@@ -40,6 +40,7 @@ export const PWA_MANIFEST: Partial<ManifestOptions> = {
   shortcuts: [
     { name: 'Star Wars: Unlimited', short_name: 'SWU', url: 'swu/', icons: [{ src: 'dmgCtrl-icon-192.png', sizes: '192x192', type: 'image/png' }] },
     { name: 'X-Wing', short_name: 'X-Wing', url: 'xwing/', icons: [{ src: 'dmgCtrl-icon-192.png', sizes: '192x192', type: 'image/png' }] },
+    { name: 'Kill Team', short_name: 'Kill Team', url: 'killteam/', icons: [{ src: 'dmgCtrl-icon-192.png', sizes: '192x192', type: 'image/png' }] },
   ],
 }
 
@@ -63,7 +64,7 @@ export const PWA_REGISTER_TYPE = 'prompt' as const
 
 /**
  * GitHub Pages has no fallback to the app's page, so a first visit to /swu would be a 404. The
- * build writes the app's page again at swu/index.html and xwing/index.html; the app reads the
+ * build writes the app's page again at each game's address (swu/index.html); the app reads the
  * address to open that game. Its asset paths are absolute (from `base`), so the copy works one
  * folder down, and the service worker precaches it with the rest of the HTML.
  */
