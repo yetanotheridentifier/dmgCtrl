@@ -98,6 +98,7 @@ const PWA_SHARED = fileURLToPath(new URL('../src/components/shared', import.meta
  * for that reason have a counterpart in the `test` job (`aiHiddenInformation`) on a handful of positions.
  */
 const SIMULATION_TESTS = [
+  'src/test/effectJournalGames.test.ts',
   'src/test/deckFormats.test.ts',
   'src/test/benchLethal.test.ts',
   'src/test/choicePrompt.test.ts',

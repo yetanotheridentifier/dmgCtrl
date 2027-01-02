@@ -10,14 +10,14 @@ import { initGame, fisherYates } from '../engine/initGame'
 import type { Action } from '../engine/actions'
 import type { GameState, PendingChoice, PlayerId } from '../engine/types'
 import { legalMoves } from '../engine/legalMoves'
-import { resolve } from '../engine/resolve'
+import { resolveRecorded } from '../engine/resolve'
 import { nextSeed } from '../engine/rng'
 import { OPPONENT_AI } from '../config'
 import { COMMIT_ID, RELEASE } from '../buildIdentity'
 import { opponentChooser } from './opponentChooser'
 import type { OpponentChooser } from './opponentChooser'
 import type { DescribePart } from '../utils/describeAction'
-import { logEntries } from '../utils/boardDiff'
+import { logEntries } from '../utils/effectLog'
 import { saveGameRecord } from '../data/gameRecords'
 import { consentStamp } from '../data/collection'
 import { sendForCollection } from '../data/collectionSend'
@@ -38,7 +38,7 @@ export interface LogEntry {
    */
   parts: DescribePart[]
   /**
-   * A follow-up line: something the action above it changed on the board (`boardChanges`), not an
+   * A follow-up line: something the action above it did to the board (`effectLines`), not an
    * action of its own. It sits directly after the entry for that action, so it is rewound with it.
    */
   outcome?: true
@@ -303,8 +303,8 @@ export function useGame(playerDeck: SavedDeck, opponentDeck: SavedDeck, options:
     if (!prev) return
     historyRef.current.push({ by, state: prev, logLength: logRef.current.length, movesLength: movesRef.current.length })
     movesRef.current.push({ by, action })
-    const next = resolve(prev, action)
-    logRef.current = [...logRef.current, ...logEntries(prev, next, by, action)]
+    const { state: next, effects } = resolveRecorded(prev, action)
+    logRef.current = [...logRef.current, ...logEntries(prev, by, action, effects)]
     gameStateRef.current = next
     // The regroup draw happened in this step: what left the deck is on the end of the hand.
     const drewNow = (s: GameState) => s.phase === 'regroup' && !s.pendingRegroupDraw

@@ -400,14 +400,6 @@ AI share nothing. Nothing is queued: the AI plays at a usable pace on a real pho
 
 - **Merging Sealed into the dmgCtrl PWA**, its docs included. Sealed is a separate PWA for now; the
   option is kept open by copying PWA patterns in the same shape.
-- **#579 an engine record of the effects it applies.** The correct answer to what the log's board
-  diff (`utils/boardDiff.ts`) approximates, and it **replaces** the diff rather than joining it. It is
-  also the only way to log a reveal that leaves no trace in the state (Disclose, an event revealed
-  as a cost, cards shown out of a hand with no choice) and to say which card caused a change. Held
-  back on cost: most effect helpers do not know
-  their cause, so attribution has to be threaded through `effects.ts`, and a journal on `GameState`
-  sits in the search's hot path, so landing it needs a bench run against a matched control rather
-  than a green suite.
 - **Token-unit art**, and a permanent set for ASH tokens.
 - **Dropping the `ws` override** in the root `package.json`. It holds `ws` at 8.23.4 or later because
   Cloudflare's tools pin a version with known vulnerabilities. Remove it once `miniflare` and

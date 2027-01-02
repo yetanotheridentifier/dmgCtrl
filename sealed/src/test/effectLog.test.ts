@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { boardChanges, logEntries } from '../utils/boardDiff'
+import { effectLines, logEntries } from '../utils/effectLog'
 import { describeAction, describeActionParts, partsText } from '../utils/describeAction'
 import type { DescribePart } from '../utils/describeAction'
-import { resolve } from '../engine/resolve'
+import { resolve, resolveRecorded } from '../engine/resolve'
+import { record } from '../engine/journal'
+import type { Change, Effect, UnitRef } from '../engine/journal'
+import { drawCards, resourceTopOfDeck, returnResourceToHand } from '../engine/effects'
 import { TOKEN_SHIELD } from '../engine/tokenUpgrades'
 import '../engine/cardDefinitions' // side effect: registers card behaviours
 import { state, player, unit, card, ready, CARDS } from './helpers/engineFixtures'
@@ -11,9 +14,8 @@ import type { Action } from '../engine/actions'
 import type { GameState, PendingChoice, PlayerId, PlayerState } from '../engine/types'
 
 /**
- * The log's follow-up lines: what an action changed on the board, read off the state either side of
- * it. Every card below has a name of its own, so a line that names one can be told from one that
- * does not.
+ * The log's follow-up lines: what an action did, read off the effect journal. Every card below has a
+ * name of its own, so a line that names one can be told from one that does not.
  */
 const F = {
   ...CARDS,
@@ -33,99 +35,81 @@ type Sides = { player?: Partial<PlayerState>; opponent?: Partial<PlayerState> }
 const board = (sides: Sides = {}, over: Partial<GameState> = {}): GameState =>
   state({ cards: F, players: { player: player(sides.player), opponent: player(sides.opponent) }, ...over })
 
-const lines = (before: GameState, after: GameState, named: DescribePart[] = []) => boardChanges(before, after, named).map(partsText)
-const refs = (parts: DescribePart[]) => parts.flatMap(p => (typeof p === 'string' ? [] : [p]))
+const mine: UnitRef = { instanceId: 'u1', cardId: 'MINE', controller: 'player' }
+const theirs: UnitRef = { instanceId: 'e1', cardId: 'THEIRS', controller: 'opponent' }
+/** An effect, caused by `cardId` under `controller` when one is given. */
+const fx = (change: Change, cardId?: string, controller: PlayerId = 'player'): Effect => (cardId ? { change, source: { cardId, controller } } : { change })
 
-describe('boardChanges: what the board diff reports', () => {
-  it('says nothing when nothing on the board changed', () => {
-    const s = board({ player: { units: [unit('u1', 'MINE')] } })
-    expect(boardChanges(s, s)).toEqual([])
+const parts = (effects: Effect[], named: DescribePart[] = []) => effectLines(board(), effects, named)
+const lines = (effects: Effect[], named: DescribePart[] = []) => parts(effects, named).map(partsText)
+const refs = (line: DescribePart[]) => line.flatMap(p => (typeof p === 'string' ? [] : [p]))
+
+describe('effectLines: one line for each effect, in order', () => {
+  it('says nothing when nothing happened', () => {
+    expect(lines([])).toEqual([])
   })
 
-  it('reports base damage and base healing, on either side', () => {
-    const before = board({ player: { base: { cardId: 'TST_B', damage: 7 } }, opponent: { base: { cardId: 'TST_B', damage: 2 } } })
-    const after = board({ player: { base: { cardId: 'TST_B', damage: 4 } }, opponent: { base: { cardId: 'TST_B', damage: 6 } } })
-    expect(lines(before, after)).toEqual(['Your base heals 3', "Opponent's base takes 4 damage"])
-    expect(lines(after, before)).toEqual(['Your base takes 3 damage', "Opponent's base heals 4"])
+  it.each<[string, Change, string]>([
+    ['base damage', { kind: 'damage', on: 'opponent', amount: 4 }, "Opponent's base takes 4 damage"],
+    ['base healing', { kind: 'heal', on: 'player', amount: 3 }, 'Your base heals 3'],
+    ['unit damage', { kind: 'damage', on: theirs, amount: 2 }, 'Their Trooper takes 2 damage'],
+    ['unit healing', { kind: 'heal', on: mine, amount: 2 }, 'My Trooper heals 2'],
+    ['a token gained', { kind: 'gain', on: mine, cardIds: [TOKEN_SHIELD] }, 'My Trooper gains Shield'],
+    ['several of a token gained together', { kind: 'gain', on: mine, cardIds: [TOKEN_SHIELD, TOKEN_SHIELD] }, 'My Trooper gains 2 Shield'],
+    ['an upgrade lost', { kind: 'lose', on: mine, cardIds: ['UPG'] }, 'My Trooper loses Some Upgrade'],
+    ['an upgrade on a base', { kind: 'gain', on: 'player', cardIds: ['UPG'] }, 'Your base gains Some Upgrade'],
+    ['taking control', { kind: 'control', unit: theirs, to: 'player' }, 'You take control of Their Trooper'],
+    ['the opponent taking control', { kind: 'control', unit: mine, to: 'opponent' }, 'Opponent takes control of My Trooper'],
+    ['a unit entering play', { kind: 'enter', unit: theirs }, 'Their Trooper enters play'],
+    ['an upgrade that becomes a unit', { kind: 'enter', unit: mine, moved: true }, 'My Trooper becomes a unit'],
+    ['a defeat', { kind: 'leave', unit: theirs, how: 'defeated' }, 'Their Trooper is defeated'],
+    ['a return to hand', { kind: 'leave', unit: theirs, how: 'returned' }, "Their Trooper returns to its owner's hand"],
+    ['a capture', { kind: 'leave', unit: theirs, how: 'captured' }, 'Their Trooper is captured'],
+    ['a unit that becomes an upgrade', { kind: 'leave', unit: mine, how: 'attached' }, 'My Trooper becomes an upgrade'],
+    ['a discard', { kind: 'discard', owner: 'opponent', cardIds: ['THEIRS'] }, "Their Trooper goes to opponent's discard pile"],
+    ['a reveal', { kind: 'reveal', player: 'opponent', cardIds: ['THEIRS', 'EVENT'] }, 'Opponent reveals Their Trooper, Some Event'],
+  ])('%s', (_what, change, line) => {
+    expect(lines([fx(change)])).toEqual([line])
   })
 
-  it('reports damage and healing on a unit, linked to the unit and coloured by its controller', () => {
-    const before = board({ player: { units: [unit('u1', 'MINE', { damage: 3 })] }, opponent: { units: [unit('e1', 'THEIRS')] } })
-    const after = board({ player: { units: [unit('u1', 'MINE', { damage: 1 })] }, opponent: { units: [unit('e1', 'THEIRS', { damage: 2 })] } })
-    const changes = boardChanges(before, after)
-    expect(changes.map(partsText)).toEqual(['My Trooper heals 2', 'Their Trooper takes 2 damage'])
-    expect(changes.flatMap(refs)).toEqual([
-      { cardId: 'MINE', controller: 'player', text: 'My Trooper' },
+  it('links each card, coloured by who controls it', () => {
+    expect(refs(parts([fx({ kind: 'damage', on: theirs, amount: 2 }, 'EVENT')])[0])).toEqual([
       { cardId: 'THEIRS', controller: 'opponent', text: 'Their Trooper' },
-    ])
-  })
-
-  it('reports a unit entering play', () => {
-    const before = board()
-    const after = board({ opponent: { units: [unit('e1', 'THEIRS')] } })
-    expect(lines(before, after)).toEqual(['Their Trooper enters play'])
-  })
-
-  it('reports a unit whose card reached a discard pile as defeated, once, with no separate discard line', () => {
-    const before = board({ opponent: { units: [unit('e1', 'THEIRS', { damage: 4 })] } })
-    const after = board({ opponent: { discard: ['THEIRS'] } })
-    expect(lines(before, after)).toEqual(['Their Trooper is defeated'])
-  })
-
-  it('reports a unit that left play some other way as leaving play', () => {
-    const before = board({ opponent: { units: [unit('e1', 'THEIRS')] } })
-    const after = board({ opponent: { hand: ['THEIRS'] } })
-    expect(lines(before, after)).toEqual(['Their Trooper leaves play'])
-  })
-
-  it('reports a token unit that is gone as defeated: it has no discard pile to arrive in', () => {
-    const before = board({ player: { units: [unit('t1', 'TOKEN_SPY')] } })
-    expect(lines(before, board())).toEqual(['Spy is defeated'])
-  })
-
-  it('does not report damage on a unit that left play: the defeat is the line', () => {
-    const before = board({ player: { units: [unit('u1', 'MINE', { damage: 1 })] } })
-    const after = board({ player: { discard: ['MINE'] } })
-    expect(lines(before, after)).toEqual(['My Trooper is defeated'])
-  })
-
-  it('reports a unit changing sides as taken, not as leaving and entering', () => {
-    const before = board({ opponent: { units: [unit('e1', 'THEIRS')] } })
-    const after = board({ player: { units: [unit('e1', 'THEIRS')] } })
-    expect(lines(before, after)).toEqual(['You take control of Their Trooper'])
-    expect(lines(after, before)).toEqual(['Opponent takes control of Their Trooper'])
-  })
-
-  it('reports an upgrade or token gained or lost by a unit that stays in play', () => {
-    const bare = board({ player: { units: [unit('u1', 'MINE')] } })
-    const shielded = board({ player: { units: [unit('u1', 'MINE', { upgrades: [{ cardId: TOKEN_SHIELD, owner: 'player' }] })] } })
-    const changes = boardChanges(bare, shielded)
-    expect(changes.map(partsText)).toEqual(['My Trooper gains Shield'])
-    expect(changes.flatMap(refs).map(r => r.cardId)).toEqual(['MINE', TOKEN_SHIELD])
-    expect(lines(shielded, bare)).toEqual(['My Trooper loses Shield'])
-  })
-
-  it('reports a card upgrade that fell off as lost, without a second line for its discard', () => {
-    const before = board({ player: { units: [unit('u1', 'MINE', { upgrades: [{ cardId: 'UPG', owner: 'player' }] })] } })
-    const after = board({ player: { units: [unit('u1', 'MINE')], discard: ['UPG'] } })
-    expect(lines(before, after)).toEqual(['My Trooper loses Some Upgrade'])
-  })
-
-  it('stays silent about the upgrades of a unit that was defeated with them', () => {
-    const before = board({ player: { units: [unit('u1', 'MINE', { upgrades: [{ cardId: 'UPG', owner: 'player' }] })] } })
-    const after = board({ player: { discard: ['MINE', 'UPG'] } })
-    expect(lines(before, after)).toEqual(['My Trooper is defeated'])
-  })
-
-  it('reports any other card that arrives in a discard pile, linked, and says whose pile', () => {
-    const before = board({ player: { hand: ['EVENT'] }, opponent: { deck: ['THEIRS', 'TST_U1'] } })
-    const after = board({ player: { discard: ['EVENT'] }, opponent: { deck: ['TST_U1'], discard: ['THEIRS'] } })
-    const changes = boardChanges(before, after)
-    expect(changes.map(partsText)).toEqual(['Some Event goes to your discard pile', "Their Trooper goes to opponent's discard pile"])
-    expect(changes.flatMap(refs)).toEqual([
       { cardId: 'EVENT', controller: 'player', text: 'Some Event' },
-      { cardId: 'THEIRS', controller: 'opponent', text: 'Their Trooper' },
     ])
+  })
+
+  it('keeps two effects on one unit apart, each with its own cause', () => {
+    expect(lines([fx({ kind: 'damage', on: theirs, amount: 1 }, 'EVENT'), fx({ kind: 'damage', on: theirs, amount: 2 }, 'UPG')]))
+      .toEqual(['Their Trooper takes 1 damage (Some Event)', 'Their Trooper takes 2 damage (Some Upgrade)'])
+  })
+
+  it('reports only the leaving of a unit that left play, with the cause of the damage that did it', () => {
+    expect(lines([
+      fx({ kind: 'gain', on: theirs, cardIds: [TOKEN_SHIELD] }),
+      fx({ kind: 'damage', on: theirs, amount: 9 }, 'EVENT'),
+      fx({ kind: 'leave', unit: theirs, how: 'defeated' }),
+    ])).toEqual(['Their Trooper is defeated (Some Event)'])
+  })
+
+  it('reports what happens to a unit that left play and came back', () => {
+    expect(lines([fx({ kind: 'leave', unit: mine, how: 'captured' }), fx({ kind: 'enter', unit: mine }), fx({ kind: 'damage', on: mine, amount: 1 })]))
+      .toEqual(['My Trooper is captured', 'My Trooper enters play', 'My Trooper takes 1 damage'])
+  })
+})
+
+describe('effectLines: naming the cause', () => {
+  it('leaves out a cause the action line already links', () => {
+    const named: DescribePart[] = ['Play ', { cardId: 'EVENT', controller: 'player', text: 'Some Event' }]
+    expect(lines([fx({ kind: 'heal', on: 'player', amount: 2 }, 'EVENT')], named)).toEqual(['Your base heals 2'])
+  })
+
+  it('leaves out a cause that is the card the line is about', () => {
+    expect(lines([fx({ kind: 'heal', on: mine, amount: 2 }, 'MINE')])).toEqual(['My Trooper heals 2'])
+  })
+
+  it('leaves out a cause that is no card, rather than print its id', () => {
+    expect(lines([fx({ kind: 'heal', on: 'player', amount: 2 }, 'KEYWORD_RESTORE')])).toEqual(['Your base heals 2'])
   })
 })
 
@@ -134,72 +118,53 @@ describe('boardChanges: what the board diff reports', () => {
  * action line says what was chosen and these lines say what happened (a Shield may have taken the
  * damage). A card the action line links is not reported again for arriving where the play puts it.
  */
-describe('boardChanges: not repeating the action', () => {
+describe('effectLines: not repeating the action', () => {
   const named = (cardId: string, controller: PlayerId = 'player'): DescribePart[] => ['Play ', { cardId, controller, text: F[cardId as keyof typeof F].name }]
 
-  it('does not report the played unit entering play', () => {
-    const before = board({ player: { hand: ['MINE'] } })
-    const after = board({ player: { units: [unit('u1', 'MINE')] } })
-    expect(lines(before, after, named('MINE'))).toEqual([])
-  })
-
-  it('does not report the played event reaching the discard pile', () => {
-    const before = board({ player: { hand: ['EVENT'] } })
-    const after = board({ player: { discard: ['EVENT'] } })
-    expect(lines(before, after, named('EVENT'))).toEqual([])
-  })
-
-  it('does not report the played upgrade being gained', () => {
-    const before = board({ player: { hand: ['UPG'], units: [unit('u1', 'MINE')] } })
-    const after = board({ player: { units: [unit('u1', 'MINE', { upgrades: [{ cardId: 'UPG', owner: 'player' }] })] } })
-    expect(lines(before, after, ['Play ', { cardId: 'UPG', controller: 'player', text: 'Some Upgrade' }, ' on ', { cardId: 'MINE', controller: 'player', text: 'My Trooper' }])).toEqual([])
+  it.each<[string, Change, string]>([
+    ['the played unit entering play', { kind: 'enter', unit: mine }, 'MINE'],
+    ['the played event reaching the discard pile', { kind: 'discard', owner: 'player', cardIds: ['EVENT'] }, 'EVENT'],
+    ['the played upgrade being gained', { kind: 'gain', on: mine, cardIds: ['UPG'] }, 'UPG'],
+    ['the card an answer reveals', { kind: 'reveal', player: 'player', cardIds: ['MINE'] }, 'MINE'],
+  ])('does not report %s', (_what, change, played) => {
+    expect(lines([fx(change)], named(played))).toEqual([])
   })
 
   it('still reports a second copy arriving: one naming accounts for one card', () => {
-    const before = board({ player: { hand: ['EVENT', 'EVENT'] } })
-    const after = board({ player: { discard: ['EVENT', 'EVENT'] } })
-    expect(lines(before, after, named('EVENT'))).toEqual(['Some Event goes to your discard pile'])
+    expect(lines([fx({ kind: 'discard', owner: 'player', cardIds: ['EVENT', 'EVENT'] })], named('EVENT'))).toEqual(['Some Event goes to your discard pile'])
   })
 
-  it('still reports what happened to a unit the action names: an attack line does not hide its outcome', () => {
-    const before = board({ player: { units: [unit('u1', 'MINE')] }, opponent: { units: [unit('e1', 'THEIRS', { damage: 3 })] } })
-    const after = board({ player: { units: [unit('u1', 'MINE', { damage: 3 })] }, opponent: { discard: ['THEIRS'] } })
-    const attack: DescribePart[] = ['Attack ', { cardId: 'THEIRS', controller: 'opponent', text: 'Their Trooper' }, ' with ', { cardId: 'MINE', controller: 'player', text: 'My Trooper' }]
-    expect(lines(before, after, attack)).toEqual(['My Trooper takes 3 damage', 'Their Trooper is defeated'])
+  it('still reports what happened to a unit the action names', () => {
+    expect(lines([fx({ kind: 'leave', unit: theirs, how: 'defeated' })], named('THEIRS', 'opponent'))).toEqual(['Their Trooper is defeated'])
   })
 })
 
-describe('logEntries: the action, then what it changed', () => {
-  /**
-   * The case the ticket was filed from: Grassroots Resistance deals 3 and heals 3. The action line
-   * says so, and the follow-ups state both outcomes anyway, which is the rule above.
-   */
-  it('Grassroots Resistance: the damage and the heal are both stated as outcomes', () => {
+/** What the log holds after `action`, resolved by the engine. */
+const logged = (s: GameState, by: PlayerId, action: Action) => logEntries(s, by, action, resolveRecorded(s, action).effects)
+
+describe('logEntries: the action, then what it did', () => {
+  /** Grassroots Resistance deals 3 and heals 3. Both are stated as outcomes, and both name the event. */
+  it('Grassroots Resistance: the damage and the heal are both outcomes, and name the card', () => {
     const played = resolve(board({
       player: { resources: ready(10), hand: ['ASH_258'], base: { cardId: 'TST_B', damage: 7 } },
       opponent: { units: [unit('e', 'THEIRS')] },
     }), { type: 'playEvent', handIndex: 0 })
-    const action: Action = { type: 'acceptChoice', choiceId: played.pendingChoices![0].id, targetInstanceId: 'e' }
-    const entries = logEntries(played, resolve(played, action), 'player', action)
+    const entries = logged(played, 'player', { type: 'acceptChoice', choiceId: played.pendingChoices![0].id, targetInstanceId: 'e' })
     expect(entries.map(e => e.text)).toEqual([
       'Deal 3 to Their Trooper, heal 3 from your base',
-      'Their Trooper takes 3 damage',
-      'Your base heals 3',
+      'Their Trooper takes 3 damage (Grassroots Resistance)',
+      'Your base heals 3 (Grassroots Resistance)',
     ])
     expect(entries.map(e => e.outcome ?? false)).toEqual([false, true, true])
     expect(entries.every(e => e.by === 'player')).toBe(true)
   })
 
-  it('an attack says what it did to both units and to the base', () => {
+  it('an attack says what it did to both units and to the base, without naming the attacker again', () => {
     const s = board({ player: { units: [unit('u1', 'MINE')] }, opponent: { units: [unit('e1', 'THEIRS')] } })
-    const onUnit: Action = { type: 'attack', attackerId: 'u1', target: { kind: 'unit', instanceId: 'e1' } }
-    expect(logEntries(s, resolve(s, onUnit), 'player', onUnit).map(e => e.text)).toEqual([
-      'Attack Their Trooper with My Trooper',
-      'My Trooper takes 3 damage',
-      'Their Trooper takes 2 damage',
-    ])
-    const onBase: Action = { type: 'attack', attackerId: 'u1', target: { kind: 'base' } }
-    expect(logEntries(s, resolve(s, onBase), 'player', onBase).map(e => e.text)).toEqual([
+    const onUnit = logged(s, 'player', { type: 'attack', attackerId: 'u1', target: { kind: 'unit', instanceId: 'e1' } }).map(e => e.text)
+    expect(onUnit[0]).toBe('Attack Their Trooper with My Trooper')
+    expect(onUnit.slice(1).sort()).toEqual(['My Trooper takes 3 damage', 'Their Trooper takes 2 damage'])
+    expect(logged(s, 'player', { type: 'attack', attackerId: 'u1', target: { kind: 'base' } }).map(e => e.text)).toEqual([
       'Attack base with My Trooper',
       "Opponent's base takes 2 damage",
     ])
@@ -207,20 +172,18 @@ describe('logEntries: the action, then what it changed', () => {
 
   it('a played unit is one line: the play, with nothing repeated under it', () => {
     const s = board({ player: { resources: ready(5), hand: ['MINE'] } })
-    const action: Action = { type: 'playUnit', handIndex: 0 }
-    expect(logEntries(s, resolve(s, action), 'player', action).map(e => e.text)).toEqual(['Play My Trooper (0)'])
+    expect(logged(s, 'player', { type: 'playUnit', handIndex: 0 }).map(e => e.text)).toEqual(['Play My Trooper (0)'])
   })
 
   it('keeps text and parts in step for every entry', () => {
     const s = board({ player: { units: [unit('u1', 'MINE')] }, opponent: { units: [unit('e1', 'THEIRS')] } })
-    const action: Action = { type: 'attack', attackerId: 'u1', target: { kind: 'unit', instanceId: 'e1' } }
-    for (const e of logEntries(s, resolve(s, action), 'player', action)) expect(partsText(e.parts)).toBe(e.text)
+    for (const e of logged(s, 'player', { type: 'attack', attackerId: 'u1', target: { kind: 'unit', instanceId: 'e1' } })) expect(partsText(e.parts)).toBe(e.text)
   })
 })
 
 /**
  * Cards made public by the answer to a choice are linked in the action line itself, since the choice
- * carries which card it was: nothing in the state records a reveal.
+ * carries which card it was.
  */
 describe('reveals and discards the action itself names are links', () => {
   const asked = (by: PlayerId, choice: PendingChoice, sides: Sides) => board(sides, { activePlayer: by, pendingChoices: [choice] })
@@ -239,8 +202,7 @@ describe('reveals and discards the action itself names are links', () => {
     const parts = describeActionParts(s, 'opponent', action, { redact: true })
     expect(partsText(parts)).toBe('Discard Their Trooper')
     expect(refs(parts)).toEqual([{ cardId: 'THEIRS', controller: 'opponent', text: 'Their Trooper' }])
-    const after = board({ opponent: { hand: ['H_HAND'], discard: ['THEIRS'] } })
-    expect(lines(s, after, parts)).toEqual([])
+    expect(effectLines(s, resolveRecorded(s, action).effects, parts)).toEqual([])
   })
 
   it('joins back to the plain description for every linked answer', () => {
@@ -260,19 +222,19 @@ describe('hidden information never reaches the log', () => {
   const namesSecret = (e: { text: string; parts: DescribePart[] }) =>
     SECRETS.some(id => e.text.includes(F[id as keyof typeof F].name) || e.text.includes(id) || refs(e.parts).some(r => r.cardId === id))
 
-  const hiddenMoves: [string, Sides, Sides][] = [
-    ['the opponent draws', { opponent: { deck: ['H_DECK', 'TST_U1'] } }, { opponent: { deck: ['TST_U1'], hand: ['H_DECK'] } }],
-    ['the player draws', { player: { deck: ['H_DECK', 'TST_U1'] } }, { player: { deck: ['TST_U1'], hand: ['H_DECK'] } }],
-    ['the opponent resources a card from hand', { opponent: { hand: ['H_HAND'] } }, { opponent: { resources: [{ cardId: 'H_HAND', exhausted: false }] } }],
-    ['the opponent resources the top of their deck', { opponent: { deck: ['H_DECK'] } }, { opponent: { deck: [], resources: [{ cardId: 'H_DECK', exhausted: false }] } }],
-    ['the opponent puts a card from hand on their deck', { opponent: { hand: ['H_HAND'], deck: ['TST_U1'] } }, { opponent: { deck: ['H_HAND', 'TST_U1'] } }],
-    ['the opponent takes a resource back into hand', { opponent: { resources: [{ cardId: 'H_RES', exhausted: false }] } }, { opponent: { hand: ['H_RES'] } }],
-    ['a deck is reordered', { opponent: { deck: ['H_DECK', 'TST_U1', 'TST_U2'] } }, { opponent: { deck: ['TST_U2', 'TST_U1', 'H_DECK'] } }],
-    ['a resource is exhausted', { opponent: { resources: [{ cardId: 'H_RES', exhausted: false }] } }, { opponent: { resources: [{ cardId: 'H_RES', exhausted: true }] } }],
+  const hiddenMoves: [string, Sides, (s: GameState) => GameState][] = [
+    ['the opponent draws', { opponent: { deck: ['H_DECK', 'TST_U1'] } }, s => drawCards(s, 'opponent', 1)],
+    ['the player draws', { player: { deck: ['H_DECK', 'TST_U1'] } }, s => drawCards(s, 'player', 1)],
+    ['the opponent resources a card from hand', { opponent: { hand: ['H_HAND'] } }, s => resolve({ ...s, activePlayer: 'opponent', phase: 'regroup' }, { type: 'resourceCard', handIndex: 0 })],
+    ['the opponent resources the top of their deck', { opponent: { deck: ['H_DECK'] } }, s => resourceTopOfDeck(s, 'opponent')],
+    ['the opponent takes a resource back into hand', { opponent: { resources: [{ cardId: 'H_RES', exhausted: false }] } }, s => returnResourceToHand(s, 'opponent', 0)],
   ]
 
-  it.each(hiddenMoves)('the diff says nothing when %s', (_what, from, to) => {
-    expect(boardChanges(board(from), board(to))).toEqual([])
+  it.each(hiddenMoves)('nothing is recorded when %s', (_what, from, move) => {
+    const before = board(from)
+    const { result, effects } = record(() => move(before))
+    expect(result.players, 'the card did move').not.toEqual(before.players)
+    expect(effects).toEqual([])
   })
 
   /** The opponent's own action line, which `redact` governs, for each answer that moves a hidden card. */
@@ -315,15 +277,14 @@ describe('hidden information never reaches the log', () => {
   it("resolving the opponent's resource pick logs that they resourced and nothing else", () => {
     const s = board({ opponent: { hand: ['H_HAND', 'THEIRS'] } }, { activePlayer: 'opponent', phase: 'regroup' })
     const action: Action = { type: 'resourceCard', handIndex: 0 }
-    const entries = logEntries(s, resolve(s, action), 'opponent', action)
+    const entries = logged(s, 'opponent', action)
     expect(entries.map(e => e.text)).toEqual(['Resource a card'])
     expect(entries.some(namesSecret)).toBe(false)
   })
 
   /**
    * Every step of every filed report, which is real play against the real engine. A linked card must
-   * be one the player could see: in play or in a discard pile either side of the action, or a card
-   * the player themselves held. And no line by the opponent may name a card of theirs that was in a
+   * be one the player could see: in play or in a discard pile either side of the action. And no line by the opponent may name a card of theirs that was in a
    * hidden zone both before and after, unless it is public somewhere too.
    */
   describe('over the filed reports', () => {
@@ -346,7 +307,7 @@ describe('hidden information never reaches the log', () => {
       report.moves.forEach((move, i) => {
         const before = steps[i], after = steps[i + 1]
         const seen = new Set([...publicIds(before), ...publicIds(after)])
-        for (const entry of logEntries(before, after, move.by, move.action).filter(e => e.outcome)) {
+        for (const entry of logged(before, move.by, move.action).filter(e => e.outcome)) {
           outcomes++
           for (const ref of refs(entry.parts)) expect(seen.has(ref.cardId), `move ${i}: "${entry.text}" links ${ref.cardId}`).toBe(true)
         }
@@ -364,7 +325,7 @@ describe('hidden information never reaches the log', () => {
         const seen = new Set([...publicIds(before), ...publicIds(after)])
         const seenNames = new Set([...seen].map(id => before.cards[id]?.name))
         const stayedHidden = [...hiddenIds(before.players.opponent)].filter(id => hiddenIds(after.players.opponent).has(id) && !seen.has(id) && !seenNames.has(before.cards[id]?.name))
-        for (const entry of logEntries(before, after, 'opponent', move.action)) {
+        for (const entry of logged(before, 'opponent', move.action)) {
           checked++
           secrets += stayedHidden.length
           for (const id of stayedHidden) {

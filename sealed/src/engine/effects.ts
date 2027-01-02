@@ -1,4 +1,5 @@
 import type { CaptureHolder, CapturedCard, DamageDealt, DamageSource, DiscardedFrom, GameState, IfYouDo, NextUnitGrant, PendingTrigger, PlayerId, ResourceState, TriggerContext, UnitState, UpgradeAttachment, UsedAbility } from './types'
+import { note, unitRef } from './journal'
 import { baseHostId, upgradeSideId, baseHostOwner, opponentOf, updatePlayer, pushChoice, recordBaseDamagedBy, recordBaseDamaged, recordCardsDrawn, recordDiscarded, recordTokenCreated, recordTokenUpgradeGiven, recordUpgradeDefeated, recordUnitEntered, recordUnitHealed, recordBaseHealed, recordUnitLeftPlay, baseAbilityCardIds, physicalCardOf } from './types'
 import { TOKEN_SHIELD } from './tokenUpgrades'
 import { isTokenCard } from './tokenUnits'
@@ -157,6 +158,7 @@ export function takeControlOfUnit(state: GameState, from: PlayerId, to: PlayerId
   // (Rey: "opponents can't take control of this unit") — no source-tracing needed, unlike the other
   // actions below, which a unit's own side can just as easily aim at an enemy.
   if (protectedFromEnemyAbility(state, unit, from, to, 'takeControl')) return state
+  note(state, { kind: 'control', unit: unitRef(unit, from), to })
   const cardOwner = unit.owner ?? from
   const moved: UnitState = cardOwner === to
     ? { ...unit, owner: undefined, controlUntil: undefined }
@@ -274,6 +276,7 @@ export function giveTokens(state: GameState, instanceId: string, tokenId: string
 export function attachUpgrades(state: GameState, instanceId: string, upgrades: UnitState['upgrades'], played = false): GameState {
   const found = findUnit(state, instanceId)
   if (!found || upgrades.length === 0) return state
+  note(state, { kind: 'gain', on: unitRef(found.unit, found.owner), cardIds: upgrades.map(u => u.cardId) })
   return patchUnit(state, found.owner, instanceId, u => ({
     ...u,
     upgrades: [...u.upgrades, ...upgrades],
@@ -322,6 +325,7 @@ function putAttachmentInGround(state: GameState, up: UpgradeAttachment): GameSta
     isLeader: state.cards[up.cardId]?.type === 'leader',
     upgrades: [],
   }
+  note(state, { kind: 'enter', unit: unitRef(moved, up.owner), moved: true })
   const next = { ...state, instanceCounter: state.instanceCounter + 1 }
   return updatePlayer(next, up.owner, { units: [...next.players[up.owner].units, moved] })
 }
@@ -335,6 +339,7 @@ export function moveAttachmentToGround(state: GameState, hostId: string, index: 
   const found = findUnit(state, hostId)
   const up = found?.unit.upgrades[index]
   if (!found || !up?.unitCard) return state
+  note(state, { kind: 'lose', on: unitRef(found.unit, found.owner), cardIds: [up.cardId] })
   const detached = patchUnit(state, found.owner, hostId, u => ({ ...u, upgrades: u.upgrades.filter((_, i) => i !== index) }))
   return putAttachmentInGround(detached, up)
 }
@@ -359,6 +364,7 @@ export function attachUnitAsUpgrade(state: GameState, unitId: string, hostId: st
   const found = findUnit(state, unitId)
   if (!found || unitId === hostId || !findUnit(state, hostId)) return state
   const { owner: controller, unit } = found
+  note(state, { kind: 'leave', unit: unitRef(unit, controller), how: 'attached' })
   let next = updatePlayer(state, controller, { units: state.players[controller].units.filter(u => u.instanceId !== unitId) })
   for (const up of unit.upgrades) next = sendAttachmentFromPlay(next, up, 'discard')
   const lost = unit.upgrades.filter(up => state.cards[up.cardId]?.type !== 'token' && !escapesDefeat(up))
@@ -569,6 +575,7 @@ export function dealDamageToBase(state: GameState, player: PlayerId, rawAmount: 
   }
   if (dealt <= 0) return state
   let next: GameState = { ...state, players: { ...state.players, [player]: { ...p, base: { ...p.base, damage: p.base.damage + dealt } } } }
+  note(state, { kind: 'damage', on: player, amount: dealt }, source)
   next = recordBaseDamaged(next, player, dealt) // "an enemy base was damaged this phase" (Baylan Skoll)
   const dealer = damageDealer(state, source, combat !== undefined)
   // Which unit damaged an opponent's base: the attacker, or the unit whose ability this is (Moff Gideon
@@ -704,6 +711,7 @@ export function healUnit(state: GameState, instanceId: string, amount: number): 
   // "Each friendly unit that was healed this phase" (Barriss Offee) — recorded here, which is the
   // one place a unit is healed, so every source of healing counts.
   const amountHealed = Math.min(amount, found.unit.damage)
+  note(state, { kind: 'heal', on: unitRef(found.unit, found.owner), amount: amountHealed })
   const healed = recordUnitHealed(patchUnit(state, found.owner, instanceId, u => ({ ...u, damage: u.damage - amountHealed })), instanceId)
   // "When 1 or more damage is healed from this unit" (Silver Angel), with what the heal removed.
   const unit = findUnit(healed, instanceId)!.unit
@@ -771,9 +779,11 @@ function removeResources(state: GameState, controller: PlayerId, indices: number
     return r
   })
   let next = updatePlayer(state, controller, { resources })
+  // A card returned to a hand from a resource zone is never shown, so only a defeat is noted.
   for (const i of [...leaving].sort((a, b) => a - b)) {
     const { cardId, owner = controller } = p.resources[i]
     const o = next.players[owner]
+    if (to === 'discard') note(state, { kind: 'discard', owner, cardIds: [cardId] })
     next = updatePlayer(next, owner, to === 'hand' ? { hand: [...o.hand, cardId] } : { discard: [...o.discard, cardId] })
   }
   return next
@@ -809,6 +819,7 @@ export function healBase(state: GameState, player: PlayerId, amount: number, by:
   if (p.base.damage === 0 || amount <= 0 || baseHealingSuppressed(state)) return state
   // Recorded and raised here, the one place a base is healed, so every source of healing counts.
   const amountHealed = Math.min(amount, p.base.damage)
+  note(state, { kind: 'heal', on: player, amount: amountHealed })
   const healed = recordBaseHealed({ ...state, players: { ...state.players, [player]: { ...p, base: { ...p.base, damage: p.base.damage - amountHealed } } } }, player)
   // "When you heal damage from your base" (Darth Sidious), once per heal, with what it removed. Only a
   // heal the base's owner causes counts: the user's reading of "you heal", pending a judge ruling.
@@ -916,6 +927,8 @@ export function createTokenUnit(state: GameState, owner: PlayerId, tokenCardId: 
     isLeader: false,
     upgrades: shielded ? [{ cardId: TOKEN_SHIELD, owner }] : [],
   }
+  note(state, { kind: 'enter', unit: unitRef(token, owner) })
+  if (shielded) note(state, { kind: 'gain', on: unitRef(token, owner), cardIds: [TOKEN_SHIELD] })
   // A created token enters play, so it counts for "units that entered play this phase" (Padmé Amidala).
   // A Shielded token arrives with a Shield token, which is a token upgrade given to a unit; the token
   // UNIT itself is not one, which is the distinction `tokenUpgradesGiven` draws against `tokensCreated`.
@@ -973,6 +986,7 @@ export function returnUnitToHand(state: GameState, instanceId: string): GameStat
     if (protectedFromEnemyAbility(state, u, owner, state.resolvingSource?.controller, 'return')) return state
     // The card returns to its OWNER's hand, which may not be its controller (a stolen unit).
     const cardOwner = u.owner ?? owner
+    note(state, { kind: 'leave', unit: unitRef(u, owner), how: 'returned' })
     let next = updatePlayer(state, owner, { units: state.players[owner].units.filter(x => x.instanceId !== instanceId) })
     if (!isTokenCard(physicalCardOf(u))) {
       next = updatePlayer(next, cardOwner, { hand: [...next.players[cardOwner].hand, physicalCardOf(u)] })
@@ -1041,6 +1055,7 @@ export function putUnitIntoPlay(state: GameState, owner: PlayerId, cardId: strin
       },
     },
   }
+  note(state, { kind: 'enter', unit: { instanceId, cardId, controller: owner } })
   // Each card put into play is its own arrival, so each gets its own batch, as a created token does.
   next = recordUnitEntered(next, owner, instanceId)
   return fireBatch(next, collectArrivalTriggers(next, undefined, owner, instanceId))
@@ -1121,6 +1136,7 @@ export function discardCaptured(state: GameState, holder: CaptureHolder, cardId:
   if (idx === -1) return state
   const { owner } = list[idx]
   const next = setCapturedListAt(state, holder, [...list.slice(0, idx), ...list.slice(idx + 1)])
+  note(state, { kind: 'discard', owner, cardIds: [cardId] })
   return updatePlayer(next, owner, { discard: [...next.players[owner].discard, cardId] })
 }
 
@@ -1143,6 +1159,7 @@ function attemptCapture(state: GameState, targetInstanceId: string, guardianOwne
     const replaced = getCardDefinition(id)?.captureReplacement?.(state, target)
     if (replaced) return { state: replaced }
   }
+  note(state, { kind: 'leave', unit: unitRef(target, controller), how: 'captured' })
   let next = updatePlayer(state, controller, { units: state.players[controller].units.filter(u => u.instanceId !== targetInstanceId) })
   for (const up of target.upgrades) next = sendAttachmentFromPlay(next, up, 'discard')
   const lostUpgrades = target.upgrades.filter(u => state.cards[u.cardId]?.type !== 'token' && !escapesDefeat(u))
@@ -1249,6 +1266,7 @@ export function discardCards(state: GameState, owner: PlayerId, from: DiscardedF
  */
 export function discardTaken(state: GameState, owner: PlayerId, from: DiscardedFrom, cardIds: string[]): GameState {
   if (cardIds.length === 0) return state
+  note(state, { kind: 'discard', owner, cardIds })
   const next = recordDiscarded(updatePlayer(state, owner, { discard: [...state.players[owner].discard, ...cardIds] }), owner, from, cardIds)
   const ctx: TriggerContext = { discard: { player: owner, from, cardIds } }
   const heard = [owner, opponentOf(owner)].flatMap(p => [...collectPlayerTriggers(next, 'whenDiscard', p, ctx), ...collectUnitsTrigger(next, 'whenDiscard', p, ctx)])
@@ -1265,6 +1283,7 @@ export function discardTaken(state: GameState, owner: PlayerId, from: DiscardedF
  */
 export function revealedFromHand(state: GameState, player: PlayerId, cardIds: string[]): GameState {
   if (cardIds.length === 0) return state
+  note(state, { kind: 'reveal', player, cardIds })
   const ctx: TriggerContext = { reveal: { player, cardIds } }
   return fireBatch(state, [...collectPlayerTriggers(state, 'whenReveal', player, ctx), ...collectUnitsTrigger(state, 'whenReveal', player, ctx)])
 }
@@ -1284,7 +1303,8 @@ export function revealedFromHand(state: GameState, player: PlayerId, cardIds: st
 export function defeatTokensOn(state: GameState, owner: PlayerId, instanceId: string, tokenCardId: string): GameState {
   const host = state.players[owner].units.find(u => u.instanceId === instanceId)
   const spent = host?.upgrades.filter(a => a.cardId === tokenCardId) ?? []
-  if (spent.length === 0) return state
+  if (!host || spent.length === 0) return state
+  note(state, { kind: 'lose', on: unitRef(host, owner), cardIds: spent.map(a => a.cardId) })
   const next = updatePlayer(state, owner, {
     units: state.players[owner].units.map(u =>
       u.instanceId === instanceId ? { ...u, upgrades: u.upgrades.filter(a => a.cardId !== tokenCardId) } : u,
@@ -1305,6 +1325,7 @@ export function defeatUpgrade(state: GameState, instanceId: string, cardId: stri
   const idx = found.unit.upgrades.findIndex(a => a.cardId === cardId)
   if (idx === -1) return state
   const removed = found.unit.upgrades[idx]
+  note(state, { kind: 'lose', on: unitRef(found.unit, found.owner), cardIds: [cardId] })
 
   const next = patchUnit(state, found.owner, instanceId, u => ({ ...u, upgrades: u.upgrades.filter((_, i) => i !== idx) }))
   return defeatAttachment(next, removed)
@@ -1363,12 +1384,14 @@ export function defeatUpgradeAt(state: GameState, instanceId: string, index: num
     if (!removed) return state
     const instead = replaceable ? offerDefeatInstead(state, baseOwner, removed.cardId) : undefined
     if (instead) return instead
+    note(state, { kind: 'lose', on: baseOwner, cardIds: [removed.cardId] })
     return defeatAttachment(next, removed)
   }
   const found = findUnit(state, instanceId)
   const removed = found?.unit.upgrades[index]
   if (!found || !removed) return state
   if (upgradeProtectedFromEnemyAbility(state, instanceId, index, state.resolvingSource?.controller, 'defeat')) return state
+  note(state, { kind: 'lose', on: unitRef(found.unit, found.owner), cardIds: [removed.cardId] })
   const next = patchUnit(state, found.owner, instanceId, u => ({ ...u, upgrades: u.upgrades.filter((_, i) => i !== index) }))
   return defeatAttachment(next, removed)
 }
@@ -1388,6 +1411,7 @@ export function returnUpgradeToHand(state: GameState, instanceId: string, index:
     const { next, removed } = detachBaseUpgrade(state, baseOwner, index)
     if (!removed) return state
     if (state.cards[removed.cardId]?.type === 'token') return defeatUpgradeAt(state, instanceId, index)
+    note(state, { kind: 'lose', on: baseOwner, cardIds: [removed.cardId] })
     return sendAttachmentFromPlay(next, removed, 'hand')
   }
   const found = findUnit(state, instanceId)
@@ -1395,6 +1419,7 @@ export function returnUpgradeToHand(state: GameState, instanceId: string, index:
   if (!found || !removed) return state
   if (state.cards[removed.cardId]?.type === 'token') return defeatUpgradeAt(state, instanceId, index)
   if (upgradeProtectedFromEnemyAbility(state, instanceId, index, state.resolvingSource?.controller, 'return')) return state
+  note(state, { kind: 'lose', on: unitRef(found.unit, found.owner), cardIds: [removed.cardId] })
   const next = patchUnit(state, found.owner, instanceId, u => ({ ...u, upgrades: u.upgrades.filter((_, i) => i !== index) }))
   return sendAttachmentFromPlay(next, removed, 'hand')
 }
@@ -1432,6 +1457,7 @@ export function returnOtherUpgradesToHand(state: GameState, instanceId: string, 
   if (!found) return state
   const returned = found.unit.upgrades.filter(u => u.cardId !== exceptCardId && state.cards[u.cardId]?.type !== 'token')
   if (returned.length === 0) return state
+  note(state, { kind: 'lose', on: unitRef(found.unit, found.owner), cardIds: returned.map(u => u.cardId) })
 
   let next = patchUnit(state, found.owner, instanceId, u => ({
     ...u,

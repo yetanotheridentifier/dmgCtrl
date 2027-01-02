@@ -1,4 +1,5 @@
 import type { GameState, PendingTrigger, PlayerId } from './types'
+import { unrecorded } from './journal'
 import type { Action } from './actions'
 import { pushChoice, hasPendingChoices } from './types'
 import { collectAbilityUsed, runPendingTrigger, triggerAbility, usedAbilityOf } from './abilities'
@@ -110,7 +111,7 @@ function inertNow(state: GameState, trigger: PendingTrigger): boolean {
   // a change and every trigger would look actionable.
   const waiting = (state.pendingTriggers ?? []).filter(t => t.id !== trigger.id)
   const from: GameState = { ...state, pendingTriggers: waiting }
-  return runPendingTrigger(from, trigger) === from
+  return unrecorded(() => runPendingTrigger(from, trigger)) === from
 }
 
 /** Two boards that differ in nothing. Shared structure is the common case, so identity is tried first. */
@@ -183,8 +184,8 @@ function orderShows(state: GameState, trigger: PendingTrigger, others: PendingTr
     drainTriggers({ ...bare, pendingTriggers: [{ ...first, layer: 0, picked: true }, { ...second, layer: 0, picked: false }] })
   probing = true
   try {
-    return others.some(other =>
-      !sameOutcome(ordered(trigger, other), ordered(other, trigger), trigger.controller, { nodes: PROBE_NODES }))
+    return unrecorded(() => others.some(other =>
+      !sameOutcome(ordered(trigger, other), ordered(other, trigger), trigger.controller, { nodes: PROBE_NODES })))
   } catch {
     return true
   } finally {
