@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import XwingListsScreen from '../components/xwingListsScreen'
 import type { XwingList } from '../hooks/useXwingLists'
 import { isUpdateHeld } from '../components/shared/updateHold'
+import { xwaPilots } from '../data/xwaCards'
 
 const VALID_XWS = JSON.stringify({
   name: 'Scum Syndicate',
@@ -90,6 +91,7 @@ const mockXwingLists = vi.hoisted(() => ({
   lists: [] as XwingList[],
   saveList: vi.fn(() => 'new-id'),
   renameList: vi.fn(),
+  repriceList: vi.fn(),
   removeList: vi.fn(),
 }))
 vi.mock('../hooks/useXwingLists', () => ({
@@ -115,6 +117,7 @@ beforeEach(() => {
   mockXwingLists.lists = []
   mockXwingLists.saveList.mockClear()
   mockXwingLists.renameList.mockClear()
+  mockXwingLists.repriceList.mockClear()
   mockXwingLists.removeList.mockClear()
 })
 
@@ -169,6 +172,36 @@ describe('XwingListsScreen', () => {
     renderScreen()
     await user.click(screen.getByTestId('list-rename-btn-l1'))
     expect(screen.getByTestId('list-rename-input-l1')).toHaveValue('Scum Syndicate')
+  })
+
+  // --- Points that have changed since the list was saved ---
+
+  const at = (id: string, off = 0) => ({ name: id, ship: xwaPilots[id].ship, points: xwaPilots[id].points + off })
+
+  it('a list at today\'s costs shows no points note', () => {
+    mockXwingLists.lists = [{ id: 'l1', name: 'Ghost', pilots: [at('kananjarrus'), at('mirandadoni'), at('lothalrebel')] }]
+    renderScreen()
+    expect(screen.queryByTestId('list-points-l1')).not.toBeInTheDocument()
+  })
+
+  it('a list now over 50 shows its saved total, its total now, and Update points re-prices it', async () => {
+    const user = userEvent.setup()
+    const ids = ['kananjarrus', 'mirandadoni', 'lothalrebel', 'cavernangelszealot']
+    const now = ids.reduce((n, id) => n + xwaPilots[id].points, 0)
+    const unknown = { name: 'notapilot', ship: 't65xwing', points: 0 }
+    mockXwingLists.lists = [{ id: 'l1', name: 'Ghost', pilots: [...ids.map(id => at(id, -1)), unknown] }]
+    renderScreen()
+    expect(screen.getByTestId('list-meta-l1')).toHaveTextContent(`${now - 4} pts`)
+    expect(screen.getByTestId('list-points-l1')).toHaveTextContent(`Points changed · now ${now}, ${now - 50} over 50`)
+    await user.click(screen.getByRole('button', { name: 'Update points' }))
+    expect(mockXwingLists.repriceList).toHaveBeenCalledWith('l1', [...ids.map(id => at(id)), unknown])
+  })
+
+  it('a list over 50 with nothing to update is marked without the button', () => {
+    mockXwingLists.lists = [{ id: 'l1', name: 'Ghost', pilots: [at('kananjarrus'), at('mirandadoni'), at('lothalrebel'), at('cavernangelszealot')] }]
+    renderScreen()
+    expect(screen.getByTestId('list-points-l1')).toHaveTextContent(/^\d+ over 50$/)
+    expect(screen.queryByRole('button', { name: 'Update points' })).not.toBeInTheDocument()
   })
 
   it('saving a rename calls renameList with the new name and closes the input', async () => {

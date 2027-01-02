@@ -76,7 +76,13 @@ Each saved list shows its faction symbol, name, points, ship count, faction and 
 - **Rename**: edit the name in place, then **Save name** or **Cancel**. A name already used by another list is not accepted.
 - **Delete**: asks you to confirm, naming the list.
 
-Points totals on Squad Lists and setup are the costs the list was saved with. They do not update when pilot points change until you edit and save the list. A tournament keeps its own copy of each list, so editing or deleting a saved list does not change a tournament under way.
+Points totals on Squad Lists and setup are the costs the list was saved with. When pilot points have changed since, the list says so under its total, such as "Points changed · now 53, 3 over 50":
+
+- **Update points** saves the list at today's costs. Setup works out the deficit from the saved total, so update a list before playing it.
+- A list over 50 or under 46 at today's costs is marked in red, and stays marked until you **Edit** it back to 46 to 50.
+- A pilot the app doesn't know keeps the points it was saved with.
+
+A tournament keeps its own copy of each list, so editing or deleting a saved list does not change a tournament under way.
 
 ## Game
 
@@ -84,7 +90,7 @@ The game screen is landscape only: held in portrait it stays landscape on the ph
 
 ### Ships
 
-Every ship in each list has a tile, with its faction symbol before the pilot's name. Tap a ship to damage it; tap again or long-press to destroy (the centre panel says so before the game).
+Every ship in each list has a tile, with its silhouette and its faction symbol before the pilot's name. Tap a ship to damage it; tap again or long-press to destroy (the centre panel says so before the game).
 
 - **Damaged** shows half its points scored, such as "Half · 2 of 5", and gives the other player half the ship's points (rounded down)
 - **Destroyed** gives the rest of the points, strikes the name through and shows the dmgCtrl mark in place of the faction symbol; the tile stays in place

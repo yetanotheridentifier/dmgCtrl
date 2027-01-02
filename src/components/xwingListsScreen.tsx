@@ -16,7 +16,7 @@ import { parseXwsText } from '../utils/parseXwsText'
 import type { XwingPilot } from '../utils/parseXwsText'
 import { displayPilots } from '../utils/displayPilots'
 import { listDetail, pilotSummary } from '../utils/xwingListInfo'
-import { atCurrentCost, listProblems } from '../utils/xwingListRules'
+import { atCurrentCost, listProblems, pointsCheck } from '../utils/xwingListRules'
 
 interface Props {
   onBack: () => void
@@ -43,7 +43,7 @@ const panelStyle: React.CSSProperties = { background: 'var(--color-surface)', bo
 
 export default function XwingListsScreen({ onBack, onHelp, startWith }: Props) {
   const { isPortrait } = useOrientation()
-  const { lists, saveList, renameList, removeList } = useXwingLists()
+  const { lists, saveList, renameList, repriceList, removeList } = useXwingLists()
   const [mode, setMode] = useState<Mode>(startWith === 'import' ? { kind: 'import' } : { kind: 'lists' })
   // The paste outlives a trip to the builder to fix it, and is dropped on the way back to the lists.
   const [importText, setImportText] = useState('')
@@ -96,6 +96,7 @@ export default function XwingListsScreen({ onBack, onHelp, startWith }: Props) {
               lists={lists}
               onEdit={() => setMode({ kind: 'build', editing: list })}
               onRename={name => renameList(list.id, name)}
+              onReprice={() => repriceList(list.id, atCurrentCost(list.pilots))}
               onDelete={() => removeList(list.id)}
             />
           ))}
@@ -105,16 +106,18 @@ export default function XwingListsScreen({ onBack, onHelp, startWith }: Props) {
   )
 }
 
-function ListCard({ list, lists, onEdit, onRename, onDelete }: {
+function ListCard({ list, lists, onEdit, onRename, onReprice, onDelete }: {
   list: XwingList
   lists: XwingList[]
   onEdit: () => void
   onRename: (name: string) => void
+  onReprice: () => void
   onDelete: () => void
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [renameError, setRenameError] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const points = pointsCheck(list.pilots)
   const t = (id: string) => `list-${id}-${list.id}`
 
   const saveRename = () => {
@@ -134,6 +137,12 @@ function ListCard({ list, lists, onEdit, onRename, onDelete }: {
         <div style={{ fontSize: '1.1rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{list.name}</div>
       </div>
       <div data-testid={t('meta')} style={mutedStyle}>{listDetail(list.pilots, list.faction)}</div>
+      {points.message && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', borderRadius: '12px', padding: '6px 6px 6px 12px', minHeight: '32px', fontSize: '0.85rem', ...(points.illegal ? { background: 'rgba(var(--color-error-rgb), 0.12)', color: 'var(--color-error)' } : { background: 'rgba(var(--color-warning-rgb), 0.18)', color: 'var(--color-warning)' }) }}>
+          <span data-testid={t('points')}>{points.message}</span>
+          {points.changed && <Button onClick={onReprice} style={{ flexShrink: 0 }}>Update points</Button>}
+        </div>
+      )}
       <div style={{ fontSize: '0.8rem', lineHeight: 1.5, color: 'var(--color-text-body)' }}>{pilotSummary(list.pilots)}</div>
       {renaming !== null ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

@@ -138,6 +138,26 @@ export function atCurrentCost(pilots: XwingPilot[]): XwingPilot[] {
   return pilots.map(p => (xwaPilots[p.name] ? { ...p, points: xwaPilots[p.name].points } : p))
 }
 
+export interface PointsCheck {
+  // Any pilot's cost differs from the one saved, even if the total comes out the same.
+  changed: boolean
+  // What a saved list's card says about its points; null when there is nothing to say.
+  message: string | null
+  // Outside 46 to 50 at today's costs.
+  illegal: boolean
+}
+
+// A saved list against today's costs. A pilot the table doesn't know counts as saved, so it never
+// flags a list by itself.
+export function pointsCheck(pilots: XwingPilot[]): PointsCheck {
+  const current = atCurrentCost(pilots)
+  const now = listPoints(current)
+  const changed = current.some((p, i) => p.points !== pilots[i].points)
+  const limit = now > POINTS_MAX ? `${now - POINTS_MAX} over ${POINTS_MAX}` : now < POINTS_MIN ? `${POINTS_MIN - now} under ${POINTS_MIN}` : null
+  const change = changed ? `Points changed · ${now === listPoints(pilots) ? 'still' : 'now'} ${now}` : null
+  return { changed, message: [change, limit].filter(Boolean).join(', ') || null, illegal: limit !== null }
+}
+
 // "<Faction> list N", N the lowest number no saved list uses; "List N" with no faction.
 export function defaultListName(faction: string | undefined, names: string[]): string {
   const prefix = faction ? `${factionName(faction)} list` : 'List'

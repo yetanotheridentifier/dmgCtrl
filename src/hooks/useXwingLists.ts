@@ -57,6 +57,15 @@ function useXwingListsState() {
     })
   }
 
+  // A saved list's pilots at new costs. Not a save: nothing was built, so nothing is counted.
+  function repriceList(id: string, pilots: XwingPilot[]) {
+    setLists(prev => {
+      const next = prev.map(l => (l.id === id ? { ...l, pilots } : l))
+      save(next)
+      return next
+    })
+  }
+
   function removeList(id: string) {
     setLists(prev => {
       const next = prev.filter(f => f.id !== id)
@@ -66,7 +75,7 @@ function useXwingListsState() {
     })
   }
 
-  return { lists, saveList, renameList, removeList }
+  return { lists, saveList, renameList, repriceList, removeList }
 }
 
 type XwingListsValue = ReturnType<typeof useXwingListsState>

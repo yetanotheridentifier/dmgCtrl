@@ -12,6 +12,7 @@ import { resolveXwsName } from '../utils/resolveXwsName'
 import { shipNames } from '../utils/xwaNames'
 import { xwaPilots } from '../data/xwaCards'
 import { FactionIcon } from './factionIcon'
+import { ShipIcon } from './shipIcon'
 
 export type GameOverReason = 'score' | 'time' | 'rounds' | 'extra'
 
@@ -131,7 +132,8 @@ function ShipTile({ entry, name, testId, full, disabled, gameOver, onAdvance }: 
   entry: ShipEntry
   name: string
   testId: string
-  // A full-width row shows the ship type and points; a paired tile shows the points under the name.
+  // A full-width row shows the ship type and points; a paired tile shows the points under the name,
+  // with a smaller silhouette beside them so the name keeps the tile's width.
   full: boolean
   disabled: boolean
   gameOver: boolean
@@ -198,11 +200,15 @@ function ShipTile({ entry, name, testId, full, disabled, gameOver, onAdvance }: 
         touchAction: 'manipulation',
       }}
     >
-      <span style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
+      {full && <ShipIcon ship={entry.pilot.ship} size={44} style={{ color: colours.sub }} />}
+      <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
         <span style={{ fontSize: full ? '16px' : '14px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', textDecoration: destroyed ? 'line-through' : undefined }}>
           {destroyed ? <DestroyedMark /> : <FactionIcon faction={xwaPilots[entry.pilot.name]?.faction} size={14} style={NAME_LEAD} />}{name}
         </span>
-        <span style={{ fontSize: '12px', color: colours.sub }}>{status}</span>
+        <span style={{ fontSize: '12px', color: colours.sub, display: 'flex', alignItems: 'center', justifyContent: 'space-between', whiteSpace: 'nowrap' }}>
+          {status}
+          {!full && <ShipIcon ship={entry.pilot.ship} size={22} />}
+        </span>
       </span>
       {full && <span style={{ fontSize: '20px', fontWeight: 300, color: colours.sub }}>{pts}</span>}
     </button>

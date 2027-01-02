@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { marked } from 'marked'
+import { availableParallelism } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { VitePWA } from 'vite-plugin-pwa'
 import type { Plugin } from 'vite'
@@ -110,6 +111,16 @@ const SIMULATION_TESTS = [
   'src/test/aiHiddenInformationCorpus.test.ts',
 ]
 
+/**
+ * How many test files run at once: Vitest's own default of one fewer than the machine's threads, but
+ * never more than 8. The suite is CPU-bound, so past the physical cores more workers only slow each
+ * other down: on 8 cores and 16 threads the full suite took 420s with 8 workers and 428s to 459s with
+ * 15, and at 15 tests overran their timeouts. CI's 4-vCPU runners are below the cap.
+ */
+export function maxTestWorkers(threads: number): number {
+  return Math.min(8, Math.max(1, threads - 1))
+}
+
 // Served at https://dmgctrl.app/sealed — base must match so built asset URLs resolve.
 export default defineConfig({
   base: '/sealed/',
@@ -165,6 +176,7 @@ export default defineConfig({
     // docblock, which is local to the file and fails loudly rather than silently.
     environment: 'node',
     setupFiles: './src/test/setup.ts',
+    maxWorkers: maxTestWorkers(availableParallelism()),
     exclude: ['node_modules/**'],
     projects: [
       {
