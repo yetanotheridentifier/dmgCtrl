@@ -14,6 +14,8 @@ import { unpadded, withArt } from '../data/bundledSets'
 import { cardId, fromSearchRow, fromSwuApiRow, isToken, SWUAPI_URL, type SwuApiCard, type SwuCard } from '../data/cards'
 import { SET_PROGRESS } from '../data/implementedCards'
 import { normalPrintings } from '../data/normalPrintings'
+import { asCardId } from '../data/printings'
+import { reprintCanonicalId } from '../data/reprints'
 
 /**
  * The card pools the bench can draw on: one bundled fixture per set, and the rules for naming a list
@@ -101,6 +103,21 @@ export function poolFor(codes: readonly string[]): SwuCard[] {
     const cards = FIXTURES[code]
     if (!cards) throw new Error(`No fixture for ${code}: write one with --fixture ${code}`)
     return cards
+  })
+}
+
+/**
+ * The pool's cards under the ids the games play. A reprint's row is filed under the id the engine
+ * implements, unless the pool also holds that card's own row, which wins: otherwise the data would
+ * depend on which of the two sets happened to come last in the pool. This is also the card data a
+ * fixture from a game played on this pool replays with.
+ */
+export function sweepPool(pool: SwuCard[]): SwuCard[] {
+  const ids = new Set(pool.map(c => cardId(c.Set, c.Number)))
+  return pool.flatMap(card => {
+    const canonical = reprintCanonicalId(cardId(card.Set, card.Number))
+    if (!canonical) return [card]
+    return ids.has(canonical) ? [] : [asCardId(card, canonical)]
   })
 }
 

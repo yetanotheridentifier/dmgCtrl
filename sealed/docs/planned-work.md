@@ -416,10 +416,6 @@ AI share nothing. Nothing is queued: the AI plays at a usable pace on a real pho
   certain loss and the player chooses. When games are transmitted back, measure how often each answer
   is chosen, and how often players concede on their own; if one answer dominates, the offer may be
   replaced by that behaviour outright.
-- **#591 decks across sets**, for Premier (the default format), Eternal and chaos sealed. The sweep and
-  the deck generator build one set per deck, because they model sealed. Mixing sets needs copy limits
-  by card rather than by id, a coverage report that maps one engine id back to several printings,
-  per-format set legality, and deck-shape rules of its own.
 - **Unique rule at the moment of arrival.** The defeat is the next thing answered, but it is raised as
   the step ends, so abilities that resolve without a choice in the same step still see both copies (a
   regroup's "when the regroup phase starts" abilities after a unit is handed back, the rest of an attack

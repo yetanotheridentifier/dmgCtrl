@@ -34,7 +34,7 @@ import vaneFriendlyUpgrade from '../fixtures/reports/vaneFriendlyUpgrade.json'
 import vaneFriendlyUpgradeCards from '../fixtures/reports/vaneFriendlyUpgradeCards.json'
 import warriorAmbushDecline from '../fixtures/reports/warriorAmbushDecline.json'
 import { buildCardDb } from '../../engine/cardDb'
-import { sweepPool } from '../../bench/sweep'
+import { sweepPool } from '../../bench/setPools'
 import { resolve } from '../../engine/resolve'
 import '../../engine/cardDefinitions' // side-effect: registers every implemented card
 import { cardId as cardIdOf, type SwuCard } from '../../data/cards'

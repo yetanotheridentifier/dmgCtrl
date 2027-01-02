@@ -13,6 +13,7 @@ import { buildCoverageDecks } from './coverageDecks'
 import { buildLockoutDecks } from './lockoutDecks'
 import { buildMatchupDecks } from './matchupDecks'
 import { poolFor } from './setPools'
+import { engineDeck, sweepCardDb } from './sweep'
 import '../engine/cardDefinitions' // side effect: registers every implemented card ability
 
 /**
@@ -160,11 +161,12 @@ export function benchDeckSet(source: DeckSource, seed: number, set = 'ASH'): { d
   const mirrored = (list: ParsedDeck[]): DeckMatchup[] => list.map(d => ({ player: d, opponent: d }))
   if (source === 'pool-built' || source === 'pool-random') {
     const cards = set === 'ASH' ? SET : poolFor([set])
-    const pools = poolDecks(seed, cards)
+    // A set other than ASH holds reprints, which play as the card the engine implements (`engineDeck`).
+    const pools = poolDecks(seed, cards).map(p => ({ built: engineDeck(p.built), random: engineDeck(p.random) }))
     const decks = source === 'pool-built'
       ? pools.map(p => ({ player: p.built, opponent: p.random, sided: true }))
       : mirrored(pools.map(p => p.random))
-    return { decks, cardDb: buildCardDb(cards) }
+    return { decks, cardDb: sweepCardDb(cards) }
   }
   const cardDb = buildCardDb(SET)
   if (source === 'mirror') return { decks: mirrored([buildBenchDeck(SET)]), cardDb }

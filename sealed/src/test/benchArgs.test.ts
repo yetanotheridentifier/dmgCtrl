@@ -165,6 +165,18 @@ describe('bench argument parsing', () => {
       expect(args.aiA).toBe('greedy')
       expect(args.poolSets).toEqual(['LAW'])
     })
+
+    it('takes a format, sealed when none is named', () => {
+      expect(parseArgs(['--sweep']).format).toBe('sealed')
+      expect(parseArgs(['--sweep', '--format', 'premier', 'greedy'])).toMatchObject({ format: 'premier', aiA: 'greedy' })
+      expect(() => parseArgs(['--sweep', '--format', 'pauper'])).toThrow('--format must be one of')
+      expect(() => parseArgs(['--matrix', '--format', 'premier'])).toThrow('--format applies to --sweep only')
+    })
+
+    it('refuses a set list with a format that names its own', () => {
+      expect(() => parseArgs(['--sweep', '--format', 'premier', '--set', 'LAW'])).toThrow('names its own sets')
+      expect(parseArgs(['--sweep', '--format', 'sealed', '--set', 'LAW']).poolSets).toEqual(['LAW'])
+    })
   })
 
   /**

@@ -19,6 +19,9 @@ import { alternativeAspects } from '../engine/cardDb'
  *
  * Both kinds hold for a **whole-set** deck (the coverage sweep's). A deck built from an opened pool is
  * held to its size alone: the shape is what it aims for, and an off-aspect card is a splash.
+ *
+ * The constants here are the sealed rules. A {@link DeckRules} bundles what differs between sealed and
+ * constructed: {@link SEALED_RULES}, the default throughout, and {@link constructedRules}.
  */
 
 export const ALIGNMENTS = ['Heroism', 'Villainy']
@@ -179,6 +182,105 @@ export function deckShape(base: SwuCard, leader: SwuCard): DeckShape {
   }
 }
 
+/**
+ * What makes two rows the same card: what it is, its name and its subtitle, which is how the game counts
+ * copies. A card printed in several sets has an id in each, and `data/reprints.ts` joins only the
+ * printings the engine has to (those with ability text), so a copy limit read from ids or from that table
+ * would miss every vanilla reprint. Units, events and upgrades are not told apart, because a source lists
+ * one printing of Snapshot Reflexes as an event.
+ */
+export function cardIdentity(card: SwuCard): string {
+  const kind = card.Type === 'Leader' || card.Type === 'Base' ? card.Type : ''
+  return [kind, card.Name, card.Subtitle ?? ''].join('|').toLowerCase()
+}
+
+/** Copies of a card a deck may hold: {@link MAX_COPIES}, or what the card says (Swarming Vulture Droid, 15). */
+export function copyLimit(card: SwuCard): number {
+  const printed = /A deck can have up to (\d+) copies of this card/i.exec(card.FrontText ?? '')
+  return printed ? Number(printed[1]) : MAX_COPIES
+}
+
+/** A target the build aims for, drawn per deck from `base - spread` to `base + spread`. */
+export interface Target {
+  base: number
+  spread: number
+}
+
+/** How a kind of deck is built and checked. */
+export interface DeckRules {
+  shape: (base: SwuCard, leader: SwuCard) => DeckShape
+  /**
+   * What the build aims for at the format's usual size, scaled with the shape for a base that changes it.
+   * Mid-cost units fill the remainder.
+   *
+   * Ranges rather than numbers, because a fixed target is a quota every deck hits exactly: the score's
+   * bonus for being under target is far larger than the jitter meant to vary it. Each range stays inside
+   * the shape's own, so a deck built to any point in it still passes `deckReport`.
+   */
+  targets: { cheapUnits: Target; bombUnits: Target; events: Target; upgrades: Target }
+  /** Cards of the leader's alignment to aim for, and the fraction they must fall in. Absent: any split. */
+  alignment?: { target: number; fraction: Range }
+  /** The most copies the generator takes of a card, at or under {@link copyLimit}. */
+  mostCopies: (card: SwuCard) => number
+  /** Chance that a card already in the deck gets another copy, rolled per copy. */
+  duplicateChance: (card: SwuCard) => number
+  /** Whether the format allows the card. Absent: the pool the deck is built from is the limit. */
+  isLegal?: (card: SwuCard) => boolean
+}
+
+export const SEALED_RULES: DeckRules = {
+  shape: deckShape,
+  targets: {
+    cheapUnits: { base: 8, spread: 1 }, // 7-9, inside CHEAP_UNITS 6-10
+    bombUnits: { base: 3, spread: 0 }, // BOMB_UNITS allows only 2-3, and 2 reads as light
+    events: { base: 4, spread: 1 }, // 3-5, under MAX_EVENTS 6
+    upgrades: { base: 3, spread: 1 }, // 2-4, under MAX_UPGRADES 5
+  },
+  // The score tolerates the target + 2 before it pushes back, so a target of 14 admits 16 of 30, which
+  // is 0.53 and outside the fraction.
+  alignment: { target: 13, fraction: ALIGNMENT_FRACTION },
+  mostCopies: card => MAX_COPIES_BY_RARITY[card.Rarity ?? 'Common'] ?? MAX_COPIES,
+  duplicateChance: card => DUPLICATE_CHANCE[card.Rarity ?? 'Common'] ?? 0,
+}
+
+export const CONSTRUCTED_DECK_SIZE = 50
+/** The curve and type limits of a 50-card constructed deck. Judgements about a playable deck, not rules of the game. */
+const CONSTRUCTED_SHAPE = { cheapUnits: { min: 10, max: 22 }, bombUnits: { min: 0, max: 6 }, events: 18, upgrades: 10 }
+
+/**
+ * Constructed (Premier, Eternal): 50 cards, moved by the base as a sealed deck's 30 are. Nothing was
+ * opened, so rarity limits nothing, a card worth playing is played in several copies, and the leader's
+ * alignment sets no split. Cards are still paid for by the leader and base: an off-aspect card is legal,
+ * but the generator does not build one in, and the report names it.
+ */
+export function constructedRules(isLegal: (card: SwuCard) => boolean): DeckRules {
+  return {
+    shape: base => {
+      const size = minimumDeckSize(`${base.Set}_${base.Number}`) - DECK_SIZE + CONSTRUCTED_DECK_SIZE
+      const ratio = size / CONSTRUCTED_DECK_SIZE
+      const range = (r: Range): Range => ({ min: Math.floor(r.min * ratio), max: Math.ceil(r.max * ratio) })
+      return {
+        size,
+        cheapUnits: range(CONSTRUCTED_SHAPE.cheapUnits),
+        bombUnits: range(CONSTRUCTED_SHAPE.bombUnits),
+        maxEvents: Math.ceil(CONSTRUCTED_SHAPE.events * ratio),
+        maxUpgrades: Math.ceil(CONSTRUCTED_SHAPE.upgrades * ratio),
+        rarity: {},
+        scale: n => Math.round(n * ratio),
+      }
+    },
+    targets: {
+      cheapUnits: { base: 15, spread: 3 },
+      bombUnits: { base: 3, spread: 1 },
+      events: { base: 11, spread: 4 },
+      upgrades: { base: 4, spread: 2 },
+    },
+    mostCopies: copyLimit,
+    duplicateChance: () => 0.75,
+    isLegal,
+  }
+}
+
 export interface DeckReport {
   ok: boolean
   size: number
@@ -210,13 +312,16 @@ function expand(deck: ParsedDeck, byId: Map<string, SwuCard>): SwuCard[] {
  * are what the generator aims for, not what a pool can always give, and an off-aspect card is a splash
  * that pays its penalty, counted in `offAspect` rather than broken. Copies are limited by what was
  * opened, which in sealed may be more than three.
+ *
+ * Copies are counted by card, not by id, so two printings of one card share its limit.
  */
-export function deckReport(deck: ParsedDeck, byId: Map<string, SwuCard>, opts: { fromPool?: boolean } = {}): DeckReport {
+export function deckReport(deck: ParsedDeck, byId: Map<string, SwuCard>, opts: { fromPool?: boolean; rules?: DeckRules } = {}): DeckReport {
+  const rules = opts.rules ?? SEALED_RULES
   const leader = byId.get(deck.leader)
   const base = byId.get(deck.base)
   if (!leader || !base) throw new Error('deckReport: missing leader/base card data')
   const cards = expand(deck, byId)
-  const shape = deckShape(base, leader)
+  const shape = rules.shape(base, leader)
   const leaderAlignment = (leader.Aspects ?? []).find(isAlignment)
 
   const counts = {
@@ -240,8 +345,14 @@ export function deckReport(deck: ParsedDeck, byId: Map<string, SwuCard>, opts: {
 
   if (cards.length !== shape.size) violations.push(`size ${cards.length} != ${shape.size}`)
   if (opts.fromPool) return report()
-  for (const entry of deck.cards) {
-    if (entry.count > MAX_COPIES) violations.push(`${entry.count} copies of ${entry.id} (> ${MAX_COPIES})`)
+  const copies = new Map<string, number>()
+  for (const c of cards) copies.set(cardIdentity(c), (copies.get(cardIdentity(c)) ?? 0) + 1)
+  for (const c of new Map(cards.map(c => [cardIdentity(c), c])).values()) {
+    const count = copies.get(cardIdentity(c))!
+    if (count > copyLimit(c)) violations.push(`${count} copies of ${c.Set}_${c.Number} (> ${copyLimit(c)})`)
+  }
+  for (const c of new Set([leader, base, ...cards])) {
+    if (rules.isLegal && !rules.isLegal(c)) violations.push(`${c.Set}_${c.Number} is not legal in the format`)
   }
   if (offCards.length > 0) {
     const c = offCards[0]
@@ -255,8 +366,9 @@ export function deckReport(deck: ParsedDeck, byId: Map<string, SwuCard>, opts: {
   for (const [name, r] of Object.entries(shape.rarity)) {
     if (!inRange(rarity[name] ?? 0, r)) violations.push(`${name.toLowerCase()} ${rarity[name] ?? 0} not in ${r.min}-${r.max}`)
   }
-  if (leaderAlignment && !inRange(alignmentFraction, ALIGNMENT_FRACTION)) {
-    violations.push(`alignment fraction ${alignmentFraction.toFixed(2)} not in ${ALIGNMENT_FRACTION.min}-${ALIGNMENT_FRACTION.max}`)
+  const split = rules.alignment?.fraction
+  if (leaderAlignment && split && !inRange(alignmentFraction, split)) {
+    violations.push(`alignment fraction ${alignmentFraction.toFixed(2)} not in ${split.min}-${split.max}`)
   }
 
   return report()

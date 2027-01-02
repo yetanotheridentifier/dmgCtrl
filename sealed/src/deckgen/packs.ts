@@ -93,10 +93,10 @@ function sheets(cards: SwuCard[]): Sheets {
 
 const pick = (from: SwuCard[], rand: () => number): SwuCard | undefined => from[Math.floor(rand() * from.length)]
 
-/** `n` different cards from `from`, or as many as it holds. */
-function pickDistinct(from: SwuCard[], n: number, rand: () => number): SwuCard[] {
+/** `n` different entries of `from` in a random order, or as many as it holds. */
+function pickDistinct<T>(from: T[], n: number, rand: () => number): T[] {
   const left = [...from]
-  const out: SwuCard[] = []
+  const out: T[] = []
   while (out.length < n && left.length > 0) out.push(left.splice(Math.floor(rand() * left.length) % left.length, 1)[0])
   return out
 }
@@ -139,9 +139,24 @@ export interface PoolOptions {
 
 /** Open a sealed pool from one set's card list: every card opened, duplicates included. Seeded. */
 export function openPool(cards: SwuCard[], seed: number, opts: PoolOptions = {}): SwuCard[] {
+  return openPacks(Array.from({ length: opts.packs ?? 6 }, () => cards), seededRandom(seed), opts.leader)
+}
+
+/**
+ * Open a **chaos sealed** pool: each pack from a different set, of the card lists given, coming round
+ * again only when there are more packs than sets. A named leader's pack is one of its own set. Seeded.
+ */
+export function openChaosPool(sets: SwuCard[][], seed: number, opts: PoolOptions = {}): SwuCard[] {
   const rand = seededRandom(seed)
-  const opened = Array.from({ length: opts.packs ?? 6 }, () => openPack(cards, rand))
-  if (opts.leader && opened.length > 0) opened[0] = { ...opened[0], leader: opts.leader }
+  const own = sets.filter(cards => opts.leader && cards[0]?.Set === opts.leader.Set)
+  const order = [...own, ...pickDistinct(sets.filter(cards => !own.includes(cards)), sets.length, rand)]
+  return openPacks(Array.from({ length: opts.packs ?? 6 }, (_, i) => order[i % order.length]), rand, opts.leader)
+}
+
+/** Open one pack from each card list in turn, with `leader` swapped into the first. */
+function openPacks(packs: SwuCard[][], rand: () => number, leader?: SwuCard): SwuCard[] {
+  const opened = packs.map(cards => openPack(cards, rand))
+  if (leader && opened.length > 0) opened[0] = { ...opened[0], leader }
   return opened.flatMap(p => [p.leader, p.base, ...p.commons, ...p.uncommons, p.rare, p.foil])
     .filter((c): c is SwuCard => c !== undefined)
 }
