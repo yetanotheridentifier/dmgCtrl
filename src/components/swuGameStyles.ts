@@ -1,4 +1,5 @@
 import type { Base } from '../hooks/useBases'
+import type { Point } from '../hooks/useDragScrubber'
 import type { MatchResult } from '../hooks/useMatch'
 import type { ForceTokenDisplay } from '../hooks/useUserSettings'
 
@@ -36,19 +37,24 @@ export const READOUT_BOTTOM = EPIC_TEXT_TOP - 1
 // Where the damage readout's middle falls, for the shading.
 export const READOUT_MIDDLE = READOUT_BOTTOM - 15
 
-// How far beyond the finger a drag's amount floats, and how close it may come to the screen's edge.
+// How far to the side of the finger a drag's amount floats, and how close it may come to the screen's edge.
 export const FINGER_GAP = 70
 export const AMOUNT_MARGIN = 32
 
 const clamp = (n: number, low: number, high: number) => Math.round(Math.min(high, Math.max(low, n)))
 
-// Where on the screen a drag's amount has its middle: a finger's gap along its player's up (the view
-// turned `turn` degrees clockwise) from the finger, kept on a screen `width` by `height`.
-export function aboveFinger(clientX: number, clientY: number, turn: number, width: number, height: number) {
+// Where on the screen a drag's amount has its middle: level with the finger as its player sees it (the
+// view turned `turn` degrees clockwise), kept on a screen `width` by `height`. It sits on the player's
+// right when the drag started left of the middle, and on their left otherwise. The start decides, so
+// the amount does not change sides under a finger that crosses the middle.
+export function besideFinger(start: Point, finger: Point, turn: number, width: number, height: number) {
   const radians = (turn * Math.PI) / 180
+  const right = { x: Math.cos(radians), y: Math.sin(radians) }
+  const startedRightBy = Math.round((start.clientX - width / 2) * right.x + (start.clientY - height / 2) * right.y)
+  const gap = startedRightBy < 0 ? FINGER_GAP : -FINGER_GAP
   return {
-    left: clamp(clientX + FINGER_GAP * Math.sin(radians), AMOUNT_MARGIN, width - AMOUNT_MARGIN),
-    top: clamp(clientY - FINGER_GAP * Math.cos(radians), AMOUNT_MARGIN, height - AMOUNT_MARGIN),
+    left: clamp(finger.clientX + gap * right.x, AMOUNT_MARGIN, width - AMOUNT_MARGIN),
+    top: clamp(finger.clientY + gap * right.y, AMOUNT_MARGIN, height - AMOUNT_MARGIN),
   }
 }
 

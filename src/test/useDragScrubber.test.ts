@@ -1,7 +1,7 @@
 import React from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { renderHook, act } from '@testing-library/react'
-import { useDragScrubber } from '../hooks/useDragScrubber'
+import { useCardDrag, useDragScrubber } from '../hooks/useDragScrubber'
 
 // Minimum viable mock events -- only the fields the hook reads
 const pointerDown = (clientY: number) => ({
@@ -104,6 +104,23 @@ describe('useDragScrubber -- single tap', () => {
     act(() => { result.current.handleClick('-')() })
     expect(onDecrement).toHaveBeenCalledOnce()
     expect(onDecrement).toHaveBeenCalledWith(1)
+  })
+
+})
+
+describe('drag distance -- 16px a point past the 15px dead zone', () => {
+
+  it.each([[15, 2], [31, 3], [47, 4], [175, 12]])('a button dragged %ipx reads %i', (px, value) => {
+    const { result } = renderHook(() => useDragScrubber(vi.fn(), vi.fn(), 20, 20))
+    drag(result, '+', 300 - px)
+    expect(result.current.dragIndicator?.value).toBe(value)
+  })
+
+  it.each([[15, 1], [31, 2], [47, 3], [175, 11]])('the card dragged %ipx reads %i', (px, value) => {
+    const { result } = renderHook(() => useCardDrag(vi.fn(), vi.fn(), vi.fn(), 20, 20, true))
+    act(() => { result.current.onPointerDown(pointerDown(300) as unknown as React.PointerEvent<HTMLElement>) })
+    act(() => { result.current.onPointerMove(pointerMove(300 - px) as unknown as React.PointerEvent<HTMLElement>) })
+    expect(result.current.amount?.value).toBe(value)
   })
 
 })
