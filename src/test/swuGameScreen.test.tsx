@@ -1348,9 +1348,9 @@ describe('SwuGameScreen: two players, damage', () => {
   it('dragging up on their card, from their side, adds damage', () => {
     render2p()
     hit(theirHalf())
-    fireEvent.pointerDown(cardIn(theirHalf()), { clientY: 100, pointerId: 2 })
-    fireEvent.pointerMove(cardIn(theirHalf()), { clientY: 140, pointerId: 2 })
-    fireEvent.pointerUp(cardIn(theirHalf()), { clientY: 140, pointerId: 2 })
+    fireEvent.pointerDown(cardIn(theirHalf()), { clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(cardIn(theirHalf()), { clientY: 140, pointerId: 1 })
+    fireEvent.pointerUp(cardIn(theirHalf()), { clientY: 140, pointerId: 1 })
     expect(damageIn(theirHalf())).toHaveTextContent('3')
     expect(damageIn(yourHalf())).toHaveTextContent('0')
   })
