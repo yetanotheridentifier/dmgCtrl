@@ -130,9 +130,15 @@ export const MAX_SPLASHES = 2
  */
 export const RARE_BASE_CHANCE = 1 / 25
 
-/** A base from a pack's rare slot rather than its common one: Rare, Legendary or Special. */
+/** A base with 30 HP and no ability: one differs from another of its aspect only in name. */
+const isGenericBase = (base: SwuCard): boolean => Number(base.HP) === 30 && !base.FrontText
+
+/**
+ * A base a pool has to open: one neither Common nor generic. A generic base is on the table whatever its
+ * printed rarity: IC27 prints its own as Special and puts no base in its packs, so players proxy them.
+ */
 export function isRareBase(base: SwuCard): boolean {
-  return (base.Rarity ?? 'Common') !== 'Common'
+  return (base.Rarity ?? 'Common') !== 'Common' && !isGenericBase(base)
 }
 
 type Range = { min: number; max: number }
