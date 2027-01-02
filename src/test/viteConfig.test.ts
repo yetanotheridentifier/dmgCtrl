@@ -161,6 +161,10 @@ describe('root vite config', () => {
       expect(urls).toEqual(expect.arrayContaining(images))
     })
 
+    it('precaches fonts, so the ship silhouettes draw offline', () => {
+      expect(PWA_WORKBOX.globPatterns?.join()).toMatch(/[{,]ttf[,}]/)
+    })
+
     it('precaches the splash, game select and SWU game images by name', async () => {
       const { urls } = await precached(PWA_WORKBOX.globPatterns ?? [])
       expect(urls).toEqual(expect.arrayContaining([

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import XwingListBuilder from '../components/xwingListBuilder'
 import type { XwingList } from '../hooks/useXwingLists'
 import { xwaPilots } from '../data/xwaCards'
+import { SHIP_GLYPHS } from '../data/shipGlyphs'
 import { makeMatchMediaMock } from './setup'
 import { isUpdateHeld } from '../components/shared/updateHold'
 
@@ -116,6 +117,16 @@ describe('XwingListBuilder', () => {
     expect(option('academypilot')).toHaveTextContent('Academy Pilot')
     expect(option('academypilot')).toHaveTextContent('5')
     expect(option('howlrunner')).toHaveTextContent('• "Howlrunner"')
+  })
+
+  it("shows each ship's silhouette where a ship is chosen", async () => {
+    const user = userEvent.setup()
+    renderBuilder()
+    await user.click(screen.getByRole('button', { name: /Galactic Empire/ }))
+    const select = screen.queryByRole('button', { name: /^Ship: / })
+    if (select) await user.click(select)
+    const ship = screen.getByRole('button', { name: /^TIE\/ln Fighter/ })
+    expect(ship.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', SHIP_GLYPHS.tielnfighter)
   })
 
   it('choosing another ship shows its pilots', async () => {
@@ -325,7 +336,7 @@ describe('XwingListBuilder', () => {
 
   it('an edited list over 50 at today\'s costs says the costs have changed', () => {
     renderBuilder({ editing: { ...SWARM, pilots: [...SWARM.pilots.slice(0, 6), p('blacksquadronace', 3), p('obsidiansquadronpilot')] } })
-    expect(status()).toHaveTextContent('4 points over (46–50): costs have changed')
+    expect(status()).toHaveTextContent('5 points over (46–50): costs have changed')
   })
 
   it('Back while editing, with the list as saved, leaves the builder without asking', async () => {

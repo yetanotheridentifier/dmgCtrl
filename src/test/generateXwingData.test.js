@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'fs'
-import { extractXwingData, renderModule } from '../../scripts/generate-xwing-data.mjs'
+import { extractShipGlyphs, extractXwingData, renderGlyphs, renderModule } from '../../scripts/generate-xwing-data.mjs'
 
 const fixture = readFileSync(new URL('./fixtures/yasbCards.coffee', import.meta.url), 'utf-8')
 
@@ -89,5 +89,36 @@ describe('renderModule', () => {
     expect(source).toContain('export const xwaPilots: Record<string, XwaPilot> = {')
     expect(source).toContain('export const xwaShips: Record<string, string> = {')
     expect(source).toContain('  "t65xwing": "T-65 X-wing",')
+  })
+})
+
+describe('extractShipGlyphs', () => {
+  const css = [
+    'i.xwing-miniatures-ship-t65xwing:before {\n  content: "x"; }',
+    'i.xwing-miniatures-ship-tieinterceptor:before {\n  content: "I"; }',
+    'i.xwing-miniatures-ship-delta7aethersprite:before {\n  content: "\\\\"; }',
+  ].join('\n')
+
+  it('gives each ship its character in the ship font', () => {
+    expect(extractShipGlyphs(css, { t65xwing: 'T-65 X-wing' })).toEqual({ t65xwing: 'x' })
+  })
+
+  it('reads a CSS escape as the character it stands for', () => {
+    expect(extractShipGlyphs(css, { delta7aethersprite: 'Delta-7 Aethersprite' })).toEqual({ delta7aethersprite: '\\' })
+  })
+
+  it('finds a ship the font names differently from YASB', () => {
+    expect(extractShipGlyphs(css, { tieininterceptor: 'TIE/in Interceptor' })).toEqual({ tieininterceptor: 'I' })
+  })
+
+  it('refuses a ship with no glyph, so a pin move cannot lose one silently', () => {
+    expect(() => extractShipGlyphs(css, { newship: 'New Ship' })).toThrow('newship')
+  })
+
+  it('renders a typed table naming the commit', () => {
+    const source = renderGlyphs({ t65xwing: 'x' }, 'abc123')
+    expect(source).toContain('raithos/xwing@abc123')
+    expect(source).toContain('export const SHIP_GLYPHS: Record<string, string> = {')
+    expect(source).toContain('  "t65xwing": "x",')
   })
 })
